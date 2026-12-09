@@ -1,0 +1,2813 @@
+# Write your own adapter
+
+This file tells you how to write an adapter for a framework that has no `@vitrant` adapter, such as Svelte, Solid, Lit, Astro, or a server template engine. Read [core/overview.md](core/overview.md) first, because it defines the words that this file uses.
+
+## Contents
+
+- [Basics](#basics)
+- [Advanced](#advanced)
+- [Troubleshooting](#troubleshooting)
+- [API reference](#api-reference)
+
+## Basics
+
+Read this when you start an adapter. These sections are enough to render published pages, run edit mode, and pass the conformance suite.
+
+### What an adapter is
+
+An adapter is the code between your framework and Vitrant. Vitrant gives you a tree of projected nodes. Your adapter draws that tree with the components of the site. In edit mode, it also tells the admin what it drew.
+
+The code samples of this file use no framework. A block is a function that returns HTML text. This works as it is for a JavaScript template engine. For a component framework, replace the function with a component and keep every other rule.
+
+All `@vitrant` packages are JavaScript. A server in another language can read published JSON from the [read routes](core/delivery.md#the-read-routes) and draw it with its own templates. The edit page still needs your blocks in JavaScript, because the browser draws the draft. You then write each block twice, and the suite tests the JavaScript copy only.
+
+A web component framework can render into shadow trees. Always render the blocks into the light DOM, because the session reads annotations, rectangles, and typed text there.
+
+An adapter has these duties:
+
+| Duty | What you do | The name that does the work |
+| --- | --- | --- |
+| Block registry | Map each block type to a component. | `createBlockRegistry()` |
+| Node list | Decide for each node what to draw. | `nodeListDecisionOf()` |
+| Slots | Draw the child nodes of a slot in their order. | `slotList()`, `slotAttributes()` |
+| Placed variants | Draw the `content` slot of a `ref` node. | `REFERENCE_CONTENT_SLOT` |
+| Block context | Give each block its context. | `createBlockContext()` |
+| Error isolation | Keep the page when one block throws. | `blockErrorAttributes()`, `blockFailure()` |
+| Unknown blocks | Draw a placeholder in edit mode and nothing for visitors. | `unknownBlockAttributes()` |
+| Annotations | Mark elements in edit mode only. | `annotationAttributes()` |
+| Reactive binding | Render each tree the admin sends, then report it. | `createEditSession()` |
+| Stable elements | Keep an element when its node stays. | the keyed update of your framework |
+| Server render and hydration | Write the same markup on the server and the client. | your framework |
+| Conformance | Pass every case of the suite. | `registerConformanceSuite()` |
+
+The edit session does the pointer events, the context menu, the keys, the paste, the typing on the page, the carets of colleagues, the rectangles, and the scrolling. Never write your own code for these.
+
+Follow these rules:
+
+- Never add an element, a class, or a style of your own to a production page, because the look of the site belongs to the project.
+- Never write a `data-vitrant-*` attribute outside edit mode, because visitors must get clean markup.
+- Never filter the node tree yourself. Always ask `nodeListDecisionOf()`, because it knows hidden, unknown, and imported nodes.
+- Always escape every value from Vitrant before you write it into HTML, because editors type these values.
+- Always pass links and rich text through the helpers, because the helpers refuse addresses that run code.
+- Never send a token or a secret to code that runs in the browser.
+- Always keep the element of a node across renders in edit mode, because a replaced element ends the typing of the editor.
+
+### The packages you build on
+
+| Entry | Purpose | Runs in |
+| --- | --- | --- |
+| `@vitrant/core` | Types of nodes, snapshots, and schemas. Messages, annotation names, the edit mode runtime, content sources, and rendering rules. | server, browser |
+| `@vitrant/core/server` | Everything of `@vitrant/core`, plus the parts that need Node: the disk source, the webhook check, and the visitor cookie. | server |
+| `@vitrant/devkit` | Manifest build, lint, push, and types, and the command `vitrant-schema`. | Node |
+| `@vitrant/devkit/browser` | The manifest build, lint, and types without Node. | browser |
+| `@vitrant/devkit/conformance` | The tests that your adapter must pass. | your test runner |
+
+All packages are ES modules. Use Node 24.22.1 or later. Never use Node 24.22.0, because it has a known vulnerability.
+
+Always import `@vitrant/core` in code that reaches the browser, because `@vitrant/core/server` loads Node modules. Always keep `@vitrant/core` and `@vitrant/devkit` at the same version.
+
+```bash
+npm install @vitrant/core
+npm install --save-dev @vitrant/devkit @types/node happy-dom typescript vitest
+```
+
+### Build your adapter step by step
+
+Do the steps in this order. Each step names its files and has one check.
+
+| Step | Add these files | Section that shows them | Check |
+| --- | --- | --- | --- |
+| 1. Package | `package.json`, `tsconfig.json` | this section | `npm install` ends without an error. |
+| 2. Block contract | `src/html.ts`, `src/block.ts`, `src/render.ts` | [The block contract](#the-block-contract), [Render a snapshot](#render-a-snapshot) | `npx tsc -p tsconfig.json` prints nothing. |
+| 3. Published page | `src/server-page.ts`, `scripts/check-page.ts` | [Render a snapshot](#render-a-snapshot) | The script prints status 200 and the page markup. |
+| 4. Render cases | `src/morph.ts`, `test/fixture-blocks.ts`, `test/adapter-under-test.ts`, `test/conformance.test.ts` (first form) | [Edit mode](#edit-mode-on-the-edit-session), [The conformance suite](#the-conformance-suite) | `8 failed`, `26 passed`, `3 skipped` |
+| 5. Session cases | `src/edit-view.ts`, `test/edit-connect.ts`, `test/conformance.test.ts` (second form) | [Edit mode](#edit-mode-on-the-edit-session), [The conformance suite](#the-conformance-suite) | `36 passed`, `1 skipped` |
+| 6. Hydration | `test/hydrate.ts`, `test/conformance.test.ts` (final form) | [Hydration](#hydration), [The conformance suite](#the-conformance-suite) | `38 passed` |
+| 7. Edit page | `src/edit-page.ts`, `edit.html` | [Edit mode](#edit-mode-on-the-edit-session) | The page shows in the admin and a click selects a block. |
+
+The test command of steps 4 to 6 is:
+
+```bash
+npx vitest run --maxWorkers=1
+```
+
+The 8 failures of step 4 are the cases that need an edit session: `entry-properties-session`, `handshake`, `inline-editing`, `pointer-forwarding`, `pointer-drag-forwarding`, `pointer-contextmenu`, `pointer-contextmenu-area`, and `key-forwarding`. Each fails with `No "vitrant.handshake.offer" message arrived within 2000ms.`
+
+File `package.json`:
+
+```json
+{
+  "name": "@acme/vitrant-adapter",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./server": { "types": "./dist/server.d.ts", "default": "./dist/server.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@vitrant/core": "^0.33.0"
+  },
+  "devDependencies": {
+    "@vitrant/devkit": "^0.33.0",
+    "@types/node": "^24",
+    "happy-dom": "^21.0.4",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.0"
+  }
+}
+```
+
+File `tsconfig.json`:
+
+```json
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "nodenext",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["src", "test", "scripts"]
+}
+```
+
+### Render a snapshot
+
+A snapshot is the published JSON of one entry. Its `root` is the list of projected nodes that you draw. Publish already removed hidden blocks and resolved links, assets, and lists.
+
+The node list is the heart of the adapter. `renderNodes()` asks `nodeListDecisionOf()` about each node and follows the answer.
+
+| `decision.action` | When | What you draw |
+| --- | --- | --- |
+| `omit` | A hidden or imported node outside edit mode. An unknown type or a broken variant outside edit mode. | Nothing. |
+| `reference` | A placed variant, a node of type `ref`. | The nodes of its `content` slot. When `decision.annotated` is `true`, put one `div` with the annotation attributes around them. |
+| `unresolved-reference` | Edit mode only. The variant cannot be shown. | A placeholder with `unresolvedAttributes()`. |
+| `unknown-block` | Edit mode only. The registry has no component for the type. | A placeholder with `unknownBlockAttributes()`, and report it. |
+| `block` | All other nodes. | The component of the type. |
+
+File `src/render.ts`:
+
+```ts
+import {
+  annotationAttributes,
+  blockErrorAttributes,
+  createBlockContext,
+  isEditMode,
+  nodeListDecisionOf,
+  type ProjectedNode,
+  REFERENCE_CONTENT_SLOT,
+  type RenderEnvironment,
+  slotAttributes,
+  slotList,
+  unknownBlockAttributes,
+  unresolvedAttributes,
+} from '@vitrant/core'
+import type { Block, Blocks } from './block.ts'
+import { attributes, escapeText } from './html.ts'
+
+export interface RenderOptions {
+  readonly blocks: Blocks
+  readonly environment: RenderEnvironment
+  readonly onBlockError?: (error: unknown, node: ProjectedNode) => void
+  readonly onUnknownBlock?: (node: ProjectedNode) => void
+}
+
+export function renderNodes(nodes: readonly ProjectedNode[], options: RenderOptions): string {
+  return nodes.map((node) => renderNode(node, options)).join('')
+}
+
+function renderNode(node: ProjectedNode, options: RenderOptions): string {
+  const mode = options.environment.renderMode
+  const block = options.blocks.get(node.type)
+  const decision = nodeListDecisionOf(node, mode, options.blocks)
+  switch (decision.action) {
+    case 'omit':
+      return ''
+    case 'reference': {
+      const content = renderNodes(slotList(node.slots, REFERENCE_CONTENT_SLOT), options)
+      return decision.annotated ? `<div${attributes(annotationAttributes(node, mode))}>${content}</div>` : content
+    }
+    case 'unresolved-reference':
+      return `<div${attributes(unresolvedAttributes(node, mode))}>Reference could not be resolved (${escapeText(decision.reason)}).</div>`
+    case 'unknown-block':
+      options.onUnknownBlock?.(node)
+      return `<div${attributes(unknownBlockAttributes(node, mode))}>Unknown block type "${escapeText(decision.type)}"</div>`
+    case 'block':
+      return block === undefined ? '' : renderBlock(node, block, options)
+  }
+}
+
+function renderBlock(node: ProjectedNode, block: Block, options: RenderOptions): string {
+  const mode = options.environment.renderMode
+  try {
+    return block({
+      node,
+      context: createBlockContext(node, options.environment),
+      environment: options.environment,
+      annotate: (field) => attributes(annotationAttributes(node, mode, field)),
+      annotateSlot: (slot) => attributes(slotAttributes(node, mode, slot)),
+      slot: (name) => renderNodes(slotList(node.slots, name), options),
+    })
+  } catch (error) {
+    options.onBlockError?.(error, node)
+    if (!isEditMode(options.environment)) {
+      return ''
+    }
+    return `<div${attributes(blockErrorAttributes(node, mode, error))}>Block "${escapeText(node.type)}" failed to render.</div>`
+  }
+}
+```
+
+The server page reads the resolution of an address from a content source and draws the snapshot. `createApiContentSource()` reads the published content of the Vitrant API. It needs no token. The other sources and all resolution kinds are in [core/delivery.md](core/delivery.md#content-sources).
+
+File `src/server-page.ts`:
+
+```ts
+import {
+  assetBaseUrlOf,
+  createApiContentSource,
+  DEFAULT_API_URL,
+  DEFAULT_ASSET_BASE_URL,
+  type EntrySnapshot,
+  type ImageWidthPolicy,
+  nonEmpty,
+  type RenderEnvironment,
+  type RenderMode,
+  ROOT_PATH,
+} from '@vitrant/core'
+import type { Blocks } from './block.ts'
+import { renderNodes } from './render.ts'
+
+export interface PageOptions {
+  readonly blocks: Blocks
+  readonly assetBaseUrl?: string
+  readonly imageWidths?: ImageWidthPolicy
+  readonly renderMode?: RenderMode
+  readonly experiments?: Readonly<Record<string, string>>
+}
+
+export function snapshotEnvironment(snapshot: EntrySnapshot, options: PageOptions): RenderEnvironment {
+  return {
+    siteId: snapshot.siteId,
+    locale: snapshot.locale,
+    route: snapshot.path ?? ROOT_PATH,
+    renderMode: options.renderMode ?? 'production',
+    experiments: options.experiments,
+    links: snapshot.links,
+    assets: snapshot.assets,
+    headings: snapshot.headings,
+    properties: snapshot.properties,
+    assetBaseUrl: options.assetBaseUrl ?? DEFAULT_ASSET_BASE_URL,
+    imageWidths: options.imageWidths,
+  }
+}
+
+export function renderSnapshot(snapshot: EntrySnapshot, options: PageOptions): string {
+  return renderNodes(snapshot.root, {
+    blocks: options.blocks,
+    environment: snapshotEnvironment(snapshot, options),
+    onBlockError: (error, node) => console.error(`Block "${node.type}" failed to render.`, error),
+  })
+}
+
+export interface PageAnswer {
+  readonly status: number
+  readonly html?: string
+  readonly location?: string
+}
+
+export async function answerPage(path: string, locale: string, options: PageOptions): Promise<PageAnswer> {
+  const apiUrl = nonEmpty(process.env['VITRANT_API_URL']) ?? DEFAULT_API_URL
+  const source = createApiContentSource({ baseUrl: apiUrl, siteId: process.env['VITRANT_SITE_ID'] ?? '' })
+  const page = { ...options, assetBaseUrl: options.assetBaseUrl ?? assetBaseUrlOf({}, apiUrl, process.env) }
+  const resolution = await source.resolve(path, locale)
+  if (resolution.kind === 'redirect') {
+    return { status: resolution.status, location: resolution.to }
+  }
+  if (resolution.kind === 'site-not-found') {
+    console.error(resolution.message)
+    return { status: 503 }
+  }
+  if (resolution.kind === 'page') {
+    return { status: 200, html: renderSnapshot(resolution.snapshot, page) }
+  }
+  if (resolution.kind === 'not-found' && resolution.snapshot !== undefined) {
+    return { status: 404, html: renderSnapshot(resolution.snapshot, page) }
+  }
+  return { status: 404 }
+}
+```
+
+`snapshotEnvironment()` fills the render environment from the snapshot. The environment is the one input of all blocks.
+
+| Key of `RenderEnvironment` | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `siteId` | `SiteId` | required | `context.siteId` |
+| `locale` | `string` | required | `context.locale` |
+| `route` | `string` | required | `context.route`. A menu has no path, so give `/`. |
+| `renderMode` | `'production' \| 'preview' \| 'edit'` | required | Controls placeholders and annotations. |
+| `links` | `Record<entryId, path>` | required | Resolves internal links. A missing entry gives no link. |
+| `assetBaseUrl` | `string` | required | The start of every image and file address. `DEFAULT_ASSET_BASE_URL` is `/assets`. |
+| `assets` | `Record<assetId, AssetResolution>` | none | Version, signature, size, alt text, and placeholder of each asset. |
+| `assetToken` | `string` | none | Signs assets of a draft in edit mode. |
+| `headings` | `SnapshotHeading[]` | empty list | `context.headings` |
+| `properties` | `object` | empty object | `context.entry.properties` |
+| `experiments` | `Record<string, string>` | empty object | `context.experiments` |
+| `imageWidths` | `ImageWidthPolicy` | none | Keeps image widths inside the list that the API accepts. |
+
+The browser must reach the addresses below `assetBaseUrl`. `assetBaseUrlOf({}, apiUrl, env)` from `@vitrant/core` gives the base that the integrations use. A base on your own origin needs a route that serves the files. See [core/integration.md](core/integration.md#file-routes-and-the-file-base).
+
+The environment variables of this sample are:
+
+| Name | Required | Default | Effect | Example | Browser-safe |
+| --- | --- | --- | --- | --- | --- |
+| `VITRANT_API_URL` | in production | `http://127.0.0.1:4400` | The address of the Vitrant API. | `https://vitrant.example.com` | yes |
+| `VITRANT_SITE_ID` | yes | none | The site to read. | `demo` | yes |
+| `VITRANT_ASSET_BASE_URL` | when the browser cannot reach the API address | `<API address>/assets` | The start of image and file addresses. | `https://vitrant.example.com/assets` | yes |
+
+The full list of variables is in [core/delivery.md](core/delivery.md#environment-variables-and-runtime-options).
+
+File `scripts/check-page.ts`:
+
+```ts
+import { defineBlocks } from '../src/block.ts'
+import { escapeText } from '../src/html.ts'
+import { answerPage } from '../src/server-page.ts'
+
+const blocks = defineBlocks({ hero: ({ node }) => `<h1>${escapeText(node.props['headline'])}</h1>` })
+
+const [path = '/', locale] = process.argv.slice(2)
+if (locale === undefined) {
+  throw new Error('Give a path and a language of the site, such as: / de')
+}
+
+console.log(await answerPage(path, locale, { blocks }))
+```
+
+Run it with a published home page:
+
+```bash
+VITRANT_API_URL=http://localhost:4400 VITRANT_SITE_ID=demo node scripts/check-page.ts / en
+```
+
+`en` is an example. Pass a language of your site. `source.describeSite()` lists them, with the default language.
+
+The output is `{ status: 200, html: '...' }`. A `status: 404` without `html` means that the path is not published. A `status: 503` means that the API does not know the site id, and the log line says where to fix it.
+
+Handle these cases:
+
+| Case | Result of the sample |
+| --- | --- |
+| Empty page, `root: []` | An empty string. Draw your page frame around it. |
+| `redirect` | The status and the target of Vitrant. Send both. |
+| `not-found` with a snapshot | Draw the 404 entry of the editor with status 404. |
+| `not-found` without a snapshot | Draw your own 404 page, with a way on: a link to the home page, and to the search results page when the site has search. See [core/editing.md](core/editing.md#look-and-layout). |
+| `file` | The sample answers 404. Answer file routes as [core/integration.md](core/integration.md#file-routes-and-the-file-base) tells. |
+| A second language | Pass its tag as `locale`. The snapshot carries the links of that language. |
+| A country | Pass the tag of language and country, such as `de-at`, as `locale`. |
+| A second site | Pass its id in `siteId`. Never share a content source between sites. |
+
+### The block contract
+
+A block receives one projected node and one block context. The context is the same in every framework.
+
+| Key of the context | Type | Meaning |
+| --- | --- | --- |
+| `siteId`, `locale`, `route` | `string` | The site, the language tag, and the path. |
+| `renderMode` | `'production' \| 'preview' \| 'edit'` | Which render this is. `isEditMode(context)` tests for `edit`. |
+| `nodeId` | `NodeId` | The `sourceNodeId` of the node. One variant placed twice has one `nodeId`. |
+| `occurrenceId` | `OccurrenceId` | Unique on the page. Use it as list key. |
+| `headings` | `SnapshotHeading[]` | The headings of the page, in order. |
+| `entry.properties` | `object` | The template values of the entry. Read only. |
+| `experiments` | `Record<string, string>` | The experiment parts of this render. |
+| `assetUrl(ref, { width?, format? })` | `string` | The address of an image or a file. |
+| `resolveLink(ref)` | `{ href, external, rel? } \| undefined` | The address of a link value. |
+
+Build it with `createBlockContext(node, environment)` from `@vitrant/core`. Its keys are getters on the environment, so a context follows a changed environment. Never copy the context into a plain object when your framework keeps components alive.
+
+To set the anchor of a heading block, find the heading of the occurrence: `context.headings.find((heading) => heading.occurrenceId === context.occurrenceId)?.anchor`. Write it as the `id` of the heading element.
+
+The sample adapter adds four helpers to the node and the context:
+
+| Prop | Type | Meaning |
+| --- | --- | --- |
+| `environment` | `RenderEnvironment` | For the image helper, which needs the asset tables. |
+| `annotate(field?)` | `string` | The annotation attributes of the block, or of one field. Empty outside edit mode. |
+| `annotateSlot(slot)` | `string` | The annotation attributes of a slot element. Empty outside edit mode. |
+| `slot(name)` | `string` | The markup of the child nodes of a slot. |
+
+File `src/html.ts`:
+
+```ts
+export function escapeText(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+export function attributes(pairs: Readonly<Record<string, string | undefined>>): string {
+  return Object.entries(pairs)
+    .filter((pair): pair is [string, string] => pair[1] !== undefined)
+    .map(([name, value]) => ` ${name}="${escapeText(value).replace(/"/g, '&quot;')}"`)
+    .join('')
+}
+```
+
+File `src/block.ts`:
+
+```ts
+import { type BlockContext, type BlockRegistry, createBlockRegistry, type ProjectedNode, type RenderEnvironment } from '@vitrant/core'
+
+export interface BlockProps {
+  readonly node: ProjectedNode
+  readonly context: BlockContext
+  readonly environment: RenderEnvironment
+  readonly annotate: (field?: string) => string
+  readonly annotateSlot: (slot: string) => string
+  readonly slot: (name: string) => string
+}
+
+export type Block = (props: BlockProps) => string
+
+export type Blocks = BlockRegistry<Block>
+
+export function defineBlocks(blocks: Readonly<Record<string, Block>>): Blocks {
+  return createBlockRegistry(blocks)
+}
+```
+
+Obey these rules in every block:
+
+- Always render with every field missing, because a draft can be incomplete.
+- Always render one root element in edit mode, because the admin selects that element.
+- Never keep data of one render in a module variable, because a server renders many pages at once.
+- Never change `node.props`, because the same object can appear twice on one page.
+
+A component framework gives these four helpers as functions, directives, or components. Spread the attribute object of `annotationAttributes()` onto the element. Give the slot helper a way to choose the tag of the wrapper, because a list needs `ul` and a table row needs `tr`.
+
+### The block registry
+
+A registry maps block types to components.
+
+| Function | Signature | Behavior |
+| --- | --- | --- |
+| `createBlockRegistry` | `<T>(components: Record<string, T>) => BlockRegistry<T>` | Uses own keys only, so a type such as `constructor` is unknown. |
+| `mergeBlockRegistries` | `<T>(...registries: BlockRegistry<T>[]) => BlockRegistry<T>` | A type in a later registry wins. |
+
+A `BlockRegistry<T>` has `get(type)`, which returns `T | undefined`, `has(type)`, and `types()`.
+
+```ts
+import { createBlockRegistry, mergeBlockRegistries } from '@vitrant/core'
+
+const shared = createBlockRegistry<() => string>({ hero: () => '<header></header>' })
+const campaign = createBlockRegistry<() => string>({ hero: () => '<header data-campaign></header>' })
+
+export const registry = mergeBlockRegistries(shared, campaign)
+```
+
+Never register a component for the type `ref`, because the node list draws placed variants. The registry keys must equal the `type` values of the block schemas. [Build the integration](#build-the-integration) shows how to write the registry from the schema files.
+
+### Slots
+
+A slot is a named list of child nodes in `node.slots`. Read it with `slotList(node.slots, name)` from `@vitrant/core`. It returns an empty list for a missing slot. Draw the list with your node list, so child blocks get the same decisions as root blocks.
+
+| Case | Production and preview | Edit mode |
+| --- | --- | --- |
+| Slot with blocks | The blocks, in the order of the list. | The blocks inside an element with the slot annotation. |
+| Empty or missing slot | Your choice. Leave the wrapper out when it has no style. | Always an element with the slot annotation, so the editor can add a block. |
+
+The slot element must directly hold the child blocks. It can be the own container element of the block, such as a `ul`, or one extra wrapper that you add in edit mode only.
+
+### Error isolation and unknown blocks
+
+One broken block must not stop the page. Catch the error of each block on its own.
+
+| Case | Production and preview | Edit mode | Report to the admin |
+| --- | --- | --- | --- |
+| A block throws | Nothing | `<div>` with `blockErrorAttributes()` and the text `Block "<type>" failed to render.` | `session.reportError(blockFailure(error, node))` |
+| Unknown type | Nothing | `<div>` with `unknownBlockAttributes()` and the text `Unknown block type "<type>"` | `session.reportUnknownBlocks(type, [occurrenceId])` |
+| Broken variant | Nothing | `<div>` with `unresolvedAttributes()` and the text `Reference could not be resolved (<reason>).` | none |
+
+The reason of a broken variant is `missing-entry`, `cycle`, or `chain-too-long`.
+
+`blockErrorAttributes()`, `unknownBlockAttributes()`, and `unresolvedAttributes()` add their marker in every render mode. Call them in edit mode only. The sample reaches the last two only in edit mode, because `nodeListDecisionOf()` answers `omit` otherwise. It tests the mode itself for the error case.
+
+- Always log a block error on the server, because the visitor sees nothing.
+- Always report each failure one time, not on every render.
+- Never write the error message into a production page, because it can hold private data.
+
+In a component framework, use its error boundary around each block. An error boundary often works in the browser only. Test the server render with a throwing block, which the case `error-isolation` does.
+
+### Render helpers
+
+Vitrant gives you plain objects for the values that need rules. Your adapter turns them into the elements of your framework. Behavior of each value is in [core/delivery.md](core/delivery.md#rendering-helpers).
+
+| Value | Helper | Returns | When there is nothing |
+| --- | --- | --- | --- |
+| Link | `context.resolveLink(ref)` | `{ href, external, rel? }` | `undefined`. Draw no link. |
+| Asset address | `context.assetUrl(ref, options)` | `string` | Always a string. Test the value of the field first. |
+| Image | `vitrantImageOf(environment, ref, options, blockType)` | `{ attributes, placeholder?, focal? }` | `undefined`. Draw no image. |
+| Rich text | `richTextPlanOf(value)` | a tree of items | `[]` |
+| Table | `tablePlanOf(value)` | `{ caption?, header, rows }` | `undefined` |
+| Text | `hasText(value)` | `true` for a string with content | `false` |
+| Embed | `resolveEmbed()` then `embedOf()` | state and frame | state `unknown` |
+| Form | `readFormValues()`, `submitVitrantForm()` | values, result | a result with `ok: false` |
+
+#### Rich text
+
+`richTextPlanOf()` takes a rich text document or a string. A string becomes paragraphs. It joins adjacent text runs, so server and client make the same text nodes. It keeps a link only when the address is safe.
+
+| Item | Keys | Draw |
+| --- | --- | --- |
+| text | `kind: 'text'`, `key`, `text` | The escaped text. |
+| block | `kind: 'node'`, `key`, `type`, `children` | `paragraph`, `bulletList`, `orderedList`, `listItem`, `blockquote`, `hardBreak` |
+| heading | `kind: 'node'`, `type: 'heading'`, `level` from 1 to 6, `children` | A heading of that level. The default level is 2. |
+| mark | `kind: 'mark'`, `key`, `type`, `children` | `bold`, `italic`, `underline`, `strike`, `code` |
+| link | `kind: 'mark'`, `type: 'link'`, `href`, `children` | A link with that `href`. |
+
+File `src/rich-text.ts`:
+
+```ts
+import { type RichTextPlan, type RichTextPlanItem, richTextPlanOf } from '@vitrant/core'
+import { attributes, escapeText } from './html.ts'
+
+const NODE_TAGS = { paragraph: 'p', bulletList: 'ul', orderedList: 'ol', listItem: 'li', blockquote: 'blockquote' } as const
+const MARK_TAGS = { bold: 'strong', italic: 'em', underline: 'u', strike: 's', code: 'code' } as const
+
+export function richTextHtml(value: unknown): string {
+  return planHtml(richTextPlanOf(value))
+}
+
+export function planHtml(plan: RichTextPlan): string {
+  return plan.map(itemHtml).join('')
+}
+
+function itemHtml(item: RichTextPlanItem): string {
+  if (item.kind === 'text') {
+    return escapeText(item.text)
+  }
+  const children = planHtml(item.children)
+  if (item.kind === 'mark') {
+    return item.type === 'link'
+      ? `<a${attributes({ href: item.href })}>${children}</a>`
+      : `<${MARK_TAGS[item.type]}>${children}</${MARK_TAGS[item.type]}>`
+  }
+  if (item.type === 'hardBreak') {
+    return '<br>'
+  }
+  const tag = item.type === 'heading' ? `h${item.level}` : NODE_TAGS[item.type]
+  return `<${tag}>${children}</${tag}>`
+}
+```
+
+#### Images, tables, embeds, and forms
+
+| Option of `vitrantImageOf` | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `widths` | `number[]` | the widths of the block, then the default list | The candidates of `srcset`. |
+| `sizes` | `string` | `100vw` | The `sizes` attribute. |
+| `format` | `AssetFormat` | none | Asks the asset service for one format. |
+| `alt` | `string` | the alt text of the reference, then of the library, then empty | The `alt` attribute. |
+| `loading` | `'lazy' \| 'eager'` | `lazy` | Use `eager` for the first image of a page. |
+
+`attributes` holds `src`, `srcset`, `sizes`, `alt`, `width?`, `height?`, `loading`, and `decoding`. `width` and `height` are present when publish knows the size. `focal` is `{ x, y }` from 0 to 1. Use it as the object position in CSS.
+
+A table plan has `header` cells with `key`, `column`, `align`, `scope`, and `label`. Each row has `cells` with `key`, `column`, `align`, and `content`, which is a rich text plan.
+
+An embed has three states. `unknown` means that no provider accepts the address. `consent` means that the visitor must agree first, so draw a button and no frame. `granted` has the `frame` attributes. A server render must pass `false` as the grant, so no third party loads before the visitor agrees.
+
+A form block posts to a route of your frontend, and that route relays the body to the API. The `form` value of the payload is the `occurrenceId` of the form block. The `site` and `locale` values are those of the page. `path` is the content path of the page, `snapshot.path`, never the address of the request: on a page in a second language the address answers 404 `form-not-found`. Send `startedAt`, the time at which the form appeared, and move the focus to the first field with an issue. A form in a menu also sends `menu`. Post to the forms route below your base path. A form field without a name draws nothing outside edit mode, and a notice in edit mode. See [core/delivery.md](core/delivery.md#forms).
+
+These blocks use all the helpers. They assume block types `hero`, `prose`, `data-table`, `embed`, and `form`.
+
+File `src/content-blocks.ts`:
+
+```ts
+import {
+  createEmbedProviderRegistry,
+  embedOf,
+  FORM_FIELDS_SLOT,
+  hasText,
+  type LinkRef,
+  resolveEmbed,
+  slotList,
+  tablePlanOf,
+  vitrantImageOf,
+} from '@vitrant/core'
+import { type Blocks, defineBlocks } from './block.ts'
+import { attributes, escapeText } from './html.ts'
+import { planHtml, richTextHtml } from './rich-text.ts'
+
+const providers = createEmbedProviderRegistry()
+
+export const contentBlocks: Blocks = defineBlocks({
+  hero: ({ node, context, environment, annotate }) => {
+    const { headline, button, buttonLabel, image } = node.props
+    const anchor = context.headings.find((heading) => heading.occurrenceId === context.occurrenceId)?.anchor
+    const link = button === undefined ? undefined : context.resolveLink(button as LinkRef)
+    const picture = vitrantImageOf(environment, image, { sizes: '(min-width: 64rem) 50vw, 100vw' }, node.type)
+    const media =
+      picture === undefined
+        ? ''
+        : `<img${attributes(Object.fromEntries(Object.entries(picture.attributes).map(([name, value]) => [name, String(value)])))}>`
+    const action =
+      link === undefined || !hasText(buttonLabel)
+        ? ''
+        : `<a${attributes({ href: link.href, rel: link.rel?.join(' ') })}>${escapeText(buttonLabel)}</a>`
+    return `<header${annotate()}><h1${attributes({ id: anchor })}${annotate('headline')}>${escapeText(headline)}</h1>${action}${media}</header>`
+  },
+  prose: ({ node, annotate }) => `<div${annotate()}>${richTextHtml(node.props['body'])}</div>`,
+  'data-table': ({ node, annotate }) => {
+    const table = tablePlanOf(node.props['table'])
+    if (table === undefined) {
+      return `<div${annotate()}></div>`
+    }
+    const caption = table.caption === undefined ? '' : `<figcaption>${escapeText(table.caption)}</figcaption>`
+    const head = table.header
+      .map((cell) => `<th${attributes({ scope: cell.scope, 'data-align': cell.align })}>${escapeText(cell.label)}</th>`)
+      .join('')
+    const rows = table.rows
+      .map((row) => {
+        const cells = row.cells.map((cell) => `<td${attributes({ 'data-align': cell.align })}>${planHtml(cell.content)}</td>`).join('')
+        return `<tr>${cells}</tr>`
+      })
+      .join('')
+    const body = `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`
+    return `<figure${annotate()}>${caption}<div class="table-scroll" tabindex="0">${body}</div></figure>`
+  },
+  embed: ({ node, annotate }) => {
+    const url = node.props['url']
+    const target = typeof url === 'string' ? resolveEmbed(providers, url) : undefined
+    const embed = embedOf(target, false, {}, async () => {})
+    if (embed.state === 'unknown') {
+      return `<div${annotate()}></div>`
+    }
+    if (embed.frame === undefined) {
+      return `<div${annotate()}><button type="button"${attributes({ 'data-embed': String(url) })}>Load ${escapeText(embed.label)}</button></div>`
+    }
+    const { src, title, loading, allow, referrerpolicy, sandbox } = embed.frame
+    return `<div${annotate()}><iframe${attributes({ src, title, loading, allow, referrerpolicy, sandbox, allowfullscreen: '' })}></iframe></div>`
+  },
+  form: ({ node, annotate, annotateSlot, slot }) => {
+    const fields = slotList(node.slots, FORM_FIELDS_SLOT).length === 0 ? '' : slot(FORM_FIELDS_SLOT)
+    const honeypot = '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>'
+    return `<form${annotate()}${attributes({ 'data-form': node.occurrenceId })}><div${annotateSlot(FORM_FIELDS_SLOT)}>${fields}</div>${honeypot}<button type="submit">Send</button><p role="status"></p></form>`
+  },
+})
+```
+
+The markup above is complete without script. This client file adds the form submission and the embed consent. Call both functions after the page loads.
+
+File `src/client.ts`:
+
+```ts
+import { createEmbedProviderRegistry, createSessionConsent, embedOf, readFormValues, resolveEmbed, submitVitrantForm } from '@vitrant/core'
+
+export interface PageFacts {
+  readonly siteId: string
+  readonly locale: string
+  readonly path: string
+}
+
+const providers = createEmbedProviderRegistry()
+const consent = createSessionConsent()
+
+export function startForms(page: PageFacts): void {
+  const startedAt = Date.now()
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-form]')) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      const status = form.querySelector('[role="status"]') as HTMLElement
+      const result = await submitVitrantForm('/_vitrant/forms', {
+        site: page.siteId,
+        locale: page.locale,
+        path: page.path,
+        form: form.dataset['form'] ?? '',
+        values: readFormValues(form),
+        startedAt,
+      })
+      status.textContent = result.ok ? 'Thank you.' : [result.message, ...result.issues.map((issue) => issue.message)].join(' ')
+      const first = result.ok ? undefined : result.issues[0]
+      const field = first === undefined ? null : form.elements.namedItem(first.field)
+      if (field instanceof HTMLElement) {
+        field.focus()
+      }
+    })
+  }
+}
+
+export function startEmbeds(): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-embed]')) {
+    const target = resolveEmbed(providers, button.dataset['embed'] ?? '')
+    if (target === undefined) {
+      continue
+    }
+    const show = (): void => {
+      const embed = embedOf(target, consent.granted(target.provider), {}, async () => {})
+      if (embed.frame === undefined || !button.isConnected) {
+        return
+      }
+      const frame = document.createElement('iframe')
+      for (const [name, value] of Object.entries(embed.frame)) {
+        frame.setAttribute(name, value === true ? '' : String(value))
+      }
+      button.replaceWith(frame)
+    }
+    button.addEventListener('click', () => void consent.request(target.provider))
+    consent.subscribe(show)
+    show()
+  }
+}
+```
+
+The words of these two files, such as `Send`, `Load`, and `Thank you.`, are English examples. The status line also shows the `message` of Vitrant, which exists in English and German only for a field, and in English only for the whole form. Write your own words per `code`, in each language of the site. See [core/delivery.md](core/delivery.md#the-words-your-own-code-writes) and [core/delivery.md](core/delivery.md#send-it).
+
+The route `/_vitrant/forms` of `client.ts` is a route of your server. See [core/integration.md](core/integration.md#the-routes-of-an-integration).
+
+To verify the helpers, render a page that has a rich text link with the address `javascript:alert(1)`. The page must show the text without a link.
+
+### Edit mode on the edit session
+
+In edit mode the admin frames your edit page. The page and the admin talk with messages. `createEditSession()` from `@vitrant/core` does the whole page side: handshake, tree store, rectangles, pointer, keys, paste, inline editing, carets, and scrolling.
+
+Your adapter does four things with it:
+
+1. Subscribe to the tree with `session.subscribe()`.
+2. Render the tree with `renderMode: 'edit'`.
+3. Call `session.reportRendered()` after the DOM changed.
+4. Report failed and unknown blocks.
+
+The order of step 3 matters. `reportRendered()` acknowledges the tree and measures the elements. A call before the DOM changed reports old rectangles, and the admin draws its outlines in the wrong place. In a framework that updates the DOM later, call it from the callback that runs after the update.
+
+`session.subscribe()` does not call the listener at once. It calls it for each new tree.
+
+Take these values from `session.store.state` for each render:
+
+| State key | Goes into the environment as |
+| --- | --- |
+| `links` | `links` |
+| `assets`, `assetToken` | `assets`, `assetToken` |
+| `properties` | `properties` |
+| `experiments` | `experiments` |
+
+The admin sends no headings. Compute them with `projectedHeadings(roots, manifest)` from `@vitrant/core`. Without a manifest, give an empty list.
+
+The elements of a node must stay the same elements across renders. A component framework does this when you use `occurrenceId` as the key of each list item. The sample writes HTML text, so it needs its own update function. `morph()` changes the live DOM to match the new markup. It keeps elements with the same tag and annotation keys. It does not touch the element that the editor types into.
+
+File `src/morph.ts`:
+
+```ts
+const INLINE_EDITING = 'data-vitrant-inline-editing'
+const KEY_ATTRIBUTES = ['data-vitrant-occurrence', 'data-vitrant-field', 'data-vitrant-slot']
+
+export function morph(root: Element, html: string): void {
+  const template = root.ownerDocument.createElement('template')
+  template.innerHTML = html
+  morphChildren(root, template.content)
+}
+
+function keyOf(node: Node): string {
+  if (node.nodeType !== 1) {
+    return String(node.nodeType)
+  }
+  const element = node as Element
+  return [element.tagName, ...KEY_ATTRIBUTES.map((name) => element.getAttribute(name))].join(' ')
+}
+
+function morphChildren(current: Node, next: Node): void {
+  const spare: Node[] = [...current.childNodes]
+  const wanted: Node[] = [...next.childNodes]
+  wanted.forEach((node, index) => {
+    const found = spare.findIndex((candidate) => keyOf(candidate) === keyOf(node))
+    const kept = found === -1 ? undefined : spare.splice(found, 1)[0]
+    const placed = kept ?? node
+    if (current.childNodes[index] !== placed) {
+      current.insertBefore(placed, current.childNodes[index] ?? null)
+    }
+    if (kept !== undefined) {
+      morphNode(kept, node)
+    }
+  })
+  for (const node of spare) {
+    current.removeChild(node)
+  }
+}
+
+function morphNode(current: Node, next: Node): void {
+  if (current.nodeType !== 1) {
+    if (current.nodeValue !== next.nodeValue) {
+      current.nodeValue = next.nodeValue
+    }
+    return
+  }
+  const from = current as Element
+  const to = next as Element
+  if (from.hasAttribute(INLINE_EDITING)) {
+    return
+  }
+  for (const name of from.getAttributeNames()) {
+    if (!to.hasAttribute(name)) {
+      from.removeAttribute(name)
+    }
+  }
+  for (const name of to.getAttributeNames()) {
+    const value = to.getAttribute(name) ?? ''
+    if (from.getAttribute(name) !== value) {
+      from.setAttribute(name, value)
+    }
+  }
+  morphChildren(from, to)
+}
+```
+
+File `src/edit-view.ts`:
+
+```ts
+import {
+  blockFailure,
+  DEFAULT_ASSET_BASE_URL,
+  type EditSession,
+  type ImageWidthPolicy,
+  type Manifest,
+  projectedHeadings,
+  type ProjectedNode,
+  type SiteId,
+} from '@vitrant/core'
+import type { Blocks } from './block.ts'
+import { morph } from './morph.ts'
+import { renderNodes } from './render.ts'
+
+export interface EditViewOptions {
+  readonly session: EditSession
+  readonly root: Element
+  readonly blocks: Blocks
+  readonly siteId: SiteId
+  readonly locale: string
+  readonly route: string
+  readonly assetBaseUrl?: string
+  readonly imageWidths?: ImageWidthPolicy | undefined
+  readonly manifest?: Manifest
+  readonly links?: Readonly<Record<string, string>>
+}
+
+export function openEditView(options: EditViewOptions): () => void {
+  const { session, root, blocks, siteId, locale, route, manifest } = options
+  const reported = new Set<string>()
+  const once = (key: string, report: () => void): void => {
+    if (!reported.has(key)) {
+      reported.add(key)
+      report()
+    }
+  }
+  const show = (roots: readonly ProjectedNode[]): void => {
+    const state = session.store.state
+    const failures: (() => void)[] = []
+    const html = renderNodes(roots, {
+      blocks,
+      environment: {
+        siteId,
+        locale,
+        route,
+        renderMode: 'edit',
+        links: { ...options.links, ...state.links },
+        assets: state.assets,
+        assetToken: state.assetToken,
+        properties: state.properties,
+        experiments: state.experiments,
+        headings: manifest === undefined ? [] : projectedHeadings(roots, manifest),
+        assetBaseUrl: options.assetBaseUrl ?? DEFAULT_ASSET_BASE_URL,
+        imageWidths: options.imageWidths,
+      },
+      onBlockError: (error, node) => {
+        const failure = blockFailure(error, node)
+        failures.push(() => once(`${node.occurrenceId} ${failure.message}`, () => session.reportError(failure)))
+      },
+      onUnknownBlock: (node) => {
+        failures.push(() => once(node.occurrenceId, () => session.reportUnknownBlocks(node.type, [node.occurrenceId])))
+      },
+    })
+    morph(root, html)
+    for (const report of failures) {
+      report()
+    }
+    session.reportRendered()
+  }
+  return session.subscribe(show)
+}
+```
+
+While the editor types, the session keeps the old value of that field in the tree that you receive. So your render does not move the caret. Never keep your own copy of the typed text.
+
+The edit page starts the session in the browser. It is a page of your own at the route `/_vitrant/edit`.
+
+File `src/edit-page.ts`:
+
+```ts
+import {
+  asSiteId,
+  createEditSession,
+  createWindowTransport,
+  describeSessionState,
+  EDIT_PAGE_STYLES,
+  editLocaleOf,
+  editPathOf,
+  type ImageWidthPolicy,
+  type LocaleSite,
+  type Manifest,
+  parentOriginHint,
+} from '@vitrant/core'
+import type { Blocks } from './block.ts'
+import { openEditView } from './edit-view.ts'
+
+export interface EditPageSettings {
+  readonly site: LocaleSite
+  readonly siteId: string
+  readonly frontendId: string
+  readonly deploymentId: string
+  readonly adminOrigins: readonly string[]
+  readonly assetBaseUrl: string
+  readonly blocks: Blocks
+  readonly imageWidths?: ImageWidthPolicy | undefined
+  readonly manifest: Manifest
+}
+
+export function startEditPage(settings: EditPageSettings): () => void {
+  const root = document.querySelector('#edit-root') as Element
+  const status = document.querySelector('#edit-status') as HTMLElement
+  const framed = window.parent !== window
+  const styles = document.createElement('style')
+  styles.textContent = EDIT_PAGE_STYLES
+  document.head.append(styles)
+  if (!framed) {
+    status.textContent = describeSessionState(undefined, framed)
+    return () => styles.remove()
+  }
+  const query = Object.fromEntries(new URLSearchParams(window.location.search))
+  const locale = editLocaleOf(settings.site, query)
+  const route = editPathOf(settings.site, query)
+  const session = createEditSession({
+    transport: createWindowTransport({
+      self: window,
+      peer: window.parent,
+      allowedOrigins: settings.adminOrigins,
+      peerOriginHint: parentOriginHint(window),
+    }),
+    frontendId: settings.frontendId,
+    deploymentId: settings.deploymentId,
+    route,
+    root,
+    window,
+  })
+  const stopStatus = session.onState((state) => {
+    status.textContent = describeSessionState(state, framed)
+    status.hidden = status.textContent === ''
+  })
+  const stopView = openEditView({
+    session,
+    root,
+    blocks: settings.blocks,
+    siteId: asSiteId(settings.siteId),
+    locale,
+    route,
+    assetBaseUrl: settings.assetBaseUrl,
+    manifest: settings.manifest,
+    imageWidths: settings.imageWidths,
+  })
+  return () => {
+    stopStatus()
+    stopView()
+    session.dispose()
+    styles.remove()
+  }
+}
+```
+
+File `edit.html`:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Edit</title>
+  </head>
+  <body>
+    <p id="edit-status" role="status"></p>
+    <div id="edit-root"></div>
+    <script type="module" src="/edit.js"></script>
+  </body>
+</html>
+```
+
+`lang="en"` in this file is an example. Write the default language of the site there, or let your server fill it from `source.describeSite()`.
+
+`/edit.js` is the bundle that your build tool makes from a module that calls `startEditPage()`. Add the styles of the site to this page, so the editor sees the real look.
+
+| Setting of `startEditPage` | Where the value comes from | Browser-safe |
+| --- | --- | --- |
+| `site` | The languages of the site: `locales`, `defaultLocale`, `localePrefix`, and `localeParameter` and `countries` when the site has them. `source.describeSite()` returns them. | yes |
+| `siteId` | `VITRANT_SITE_ID` | yes |
+| `frontendId` | The **Frontend id** of the site. It must equal the id of your manifest. | yes |
+| `deploymentId` | The deployment id of your manifest. | yes |
+| `adminOrigins` | `adminOriginsOf({}, process.env, apiUrl)` on the server. | yes |
+| `assetBaseUrl` | The same base as the published pages. | yes |
+| `blocks` | Your registry. | yes |
+| `manifest` | The manifest of your build. | yes |
+
+The server must send these headers with the edit page:
+
+```ts
+import { adminOriginsOf, frameAncestorsPolicy } from '@vitrant/core'
+
+export function editPageHeaders(env: Readonly<Record<string, string | undefined>>): Readonly<Record<string, string>> {
+  const origins = adminOriginsOf({}, env, env['VITRANT_API_URL'])
+  return {
+    'content-security-policy': frameAncestorsPolicy(origins),
+    'cache-control': 'no-store',
+  }
+}
+```
+
+| Name | Required | Default | Effect | Example | Browser-safe |
+| --- | --- | --- | --- | --- | --- |
+| `VITRANT_ADMIN_ORIGINS` | in production | local development origins and the API origin | The admin origins, as a comma list. | `https://admin.example.com` | yes |
+
+- Never send `X-Frame-Options` with the edit page, because it stops the canvas.
+- Never redirect from the edit page, because the admin then loses the connection.
+- Never put the edit page behind a cookie banner or a login wall, because the editor cannot pass it.
+- Never load the edit bundle on a production page, because visitors must not pay for it.
+
+To verify the edit page, open its address in the browser without the admin. It shows `This page is the editing surface. Open it from the admin.` Then set the **Frontend URL** of the site and open a page in the admin. The blocks show, a click selects one, and a second click on an inline text lets you type.
+
+### Annotations in edit mode
+
+An annotation is a `data-vitrant-*` attribute. It tells the admin which element shows which block, field, or slot. Annotations exist in edit mode only. The admin view of them is in [core/editing.md](core/editing.md#annotations).
+
+| Helper | Put the result on | Returns outside edit mode |
+| --- | --- | --- |
+| `annotationAttributes(node, renderMode)` | The one outermost element of a block. | `{}` |
+| `annotationAttributes(node, renderMode, field)` | The element that holds the value of an inline field and nothing else. | `{}` |
+| `slotAttributes(node, renderMode, slot)` | The element that directly holds the child blocks of a slot. | `{}` |
+| `unknownBlockAttributes(node, renderMode)` | The unknown block placeholder. | the marker. Do not call it. |
+| `blockErrorAttributes(node, renderMode, error)` | The error placeholder. | the marker. Do not call it. |
+| `unresolvedAttributes(node, renderMode)` | The broken variant placeholder. | the marker. Do not call it. |
+
+In edit mode, never put an annotated element inside a `<button>` or a `<summary>`, and never annotate one of them: a typed space presses it and ends the typing. Draw another element with the same style there, see [core/editing.md](core/editing.md#the-element-of-an-inline-field). An empty field element gets `display: inline-block` from the editor, so tell your users the CSS of [Empty fields](core/editing.md#empty-fields).
+
+These are all the attributes. `ANNOTATION_ATTRIBUTES` from `@vitrant/core` holds the names.
+
+| Attribute | Key in `ANNOTATION_ATTRIBUTES` | Element | Value | Who writes it |
+| --- | --- | --- | --- | --- |
+| `data-vitrant-occurrence` | `occurrence` | block, field, slot, placeholder | `node.occurrenceId` | the helpers |
+| `data-vitrant-node` | `node` | block, field, slot, placeholder | `node.sourceNodeId` | the helpers |
+| `data-vitrant-field` | `field` | field | the field key | the helpers |
+| `data-vitrant-slot` | `slot` | slot | the slot key | the helpers |
+| `data-vitrant-editable` | `editable` | block, field, slot of a node with `editable: false` | `false` | the helpers |
+| `data-vitrant-hidden` | `hidden` | block of a hidden node | the rule types of `node.hiddenBy`, joined with a space | the helpers |
+| `data-vitrant-provisional` | `provisional` | block of a provisional node | empty | the helpers |
+| `data-vitrant-unknown-block` | `unknownBlock` | placeholder | the block type | the helpers |
+| `data-vitrant-block-error` | `blockError` | placeholder | the error message | the helpers |
+| `data-vitrant-unresolved` | `unresolved` | placeholder | `missing-entry`, `cycle`, or `chain-too-long` | the helpers |
+| `data-vitrant-inline-editing` | `inlineEditing` | the field element in use | empty | the edit session |
+| `data-vitrant-context-complete` | `contextComplete` | the context fixture of the suite | `true` or `false` | your test fixture |
+| `data-vitrant-context` | `contextValue` | six elements in the context fixture | one context value | your test fixture |
+| `data-vitrant-context-headings` | `contextHeadings` | the context fixture | the number of headings | your test fixture |
+
+The edit session adds three style or layer attributes of its own to the page: `data-vitrant-placeholders`, `data-vitrant-cursor-layer`, and `data-vitrant-cursor`. Do not remove these elements.
+
+In edit mode the markup of a block looks like this:
+
+```html
+<section data-vitrant-occurrence="o1" data-vitrant-node="n1">
+  <h2 data-vitrant-occurrence="o1" data-vitrant-node="n1" data-vitrant-field="title">Our work</h2>
+  <ul data-vitrant-occurrence="o1" data-vitrant-node="n1" data-vitrant-slot="items"></ul>
+</section>
+```
+
+- Always put only the value inside a field element, because the session reads its whole text.
+- Never add white space around the value in a template that keeps it.
+- Never show a fallback text for an empty field in edit mode. `EDIT_PAGE_STYLES` shows the field name in an empty element.
+- Always give a multiline field the CSS `white-space: pre-line`.
+- Never put a block annotation on an element with `display: contents`, because it has no box.
+
+### The conformance suite
+
+The suite does not check the look. Check your pages as [core/editing.md](core/editing.md#look-and-layout) says: each slot with each count up to its maximum, each table at 390 px, and the 404 page.
+
+The conformance suite is a list of 37 cases in `@vitrant/devkit/conformance`. Each case mounts or renders your adapter and checks the result. An adapter that passes every case gives Vitrant what it needs.
+
+You give the suite an object of type `AdapterUnderTest`.
+
+| Key | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `name` | `string` | required | Shows in the test names. |
+| `mount` | `(input: MountInput) => Promise<MountedAdapter>` | required | Renders in a DOM, and runs edit mode when the input has a transport. |
+| `renderToString` | `(input: MountInput) => Promise<string>` | required | The server render. |
+| `hydrate` | `(input, serverHtml) => Promise<HydratedAdapter>` | none | Without it, `hydration-parity` is skipped. |
+| `capabilities` | `string[]` | none | With `experiments`, the two experiment cases run. |
+| `frameworkAttributes` | `string[]` | none | Attributes that your framework writes itself. The suite ignores them when it compares markup. |
+
+`MountInput` has these keys:
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `roots` | `ProjectedNode[]` | The tree to render. Empty when a transport sends the tree. |
+| `context` | `MountContext` | `siteId`, `locale`, `route`, `renderMode`, and optional `headings`, `properties`, `experiments`. |
+| `transport` | `Transport` | Present for an edit session. Create the session over it. |
+| `links` | `Record<string, string>` | The link table of the environment. |
+| `assets` | `Record<string, AssetResolution>` | The asset table of the environment. |
+
+A `MountedAdapter` has these members:
+
+| Member | What it must do |
+| --- | --- |
+| `html()` | Return the markup of the container, without the container element. |
+| `root` | The container element. The session cases dispatch events on it. |
+| `replaceTree(roots)` | Render another tree and resolve after the DOM changed. |
+| `applyPatch(patch)` | Apply the patch with `applyTreePatch(roots, patch, FIXTURE_ENTRY_ID)`, render, and resolve after the DOM changed. |
+| `rects()` | Return `collectRects(container)`. |
+| `unmount()` | Dispose the session and remove the container. Later calls must fail. |
+
+A `HydratedAdapter` also has `serverElements` and `hydrationProblems()`. See [Hydration](#hydration).
+
+#### The fixture blocks
+
+The suite renders trees of 8 block types. Your test must register a component of your framework for each. `CONFORMANCE_BLOCK_TYPES` holds the type names, and `CONFORMANCE_BLOCKS` holds their schemas.
+
+| Key | Type | Fields and slots | What the component must render |
+| --- | --- | --- | --- |
+| `text` | `conformance/text` | `body` | The text of `body` in an element with the field annotation, inside the block element. |
+| `container` | `conformance/container` | `title`, slot `items` | `title` with the field annotation when present, the `items` slot inside the block element, and one `input` element. |
+| `throws` | `conformance/throws` | none | It throws during the render. |
+| `contextEcho` | `conformance/context-echo` | none | In edit mode: `data-vitrant-context-complete` (`true` when `missingBlockContextKeys(context)` is empty), `data-vitrant-context-headings` with the number of headings, and six elements with `data-vitrant-context` that hold `siteId`, `locale`, `route`, `renderMode`, `nodeId`, `occurrenceId`, in this order. Outside edit mode: the element only. |
+| `propertyEcho` | `conformance/property-echo` | none | `context.entry.properties.title`, or nothing, in every mode. |
+| `experimentsEcho` | `conformance/experiments-echo` | none | `experimentsEchoText(context.experiments)`, or the text `experiments:none` when that is empty. |
+| `linkEcho` | `conformance/link-echo` | `label`, `link` | One `a` element with `label` as its only text. From `context.resolveLink(link)`: `href`, `data-external` with `true` or `false`, and `rel` joined with spaces. No attribute when the link does not resolve. |
+| `assetEcho` | `conformance/asset-echo` | `label`, `asset`, `width`, `format` | An `a` element with `label` as text and `href` from `context.assetUrl(asset, options)`. Pass `width` only when it is a number and `format` only when it is a string. |
+
+File `test/fixture-blocks.ts`:
+
+```ts
+import { CONFORMANCE_BLOCK_TYPES, experimentsEchoText, RESOLUTION_ATTRIBUTES } from '@vitrant/devkit/conformance'
+import { ANNOTATION_ATTRIBUTES, type AssetFormat, type AssetRef, isEditMode, type LinkRef, missingBlockContextKeys } from '@vitrant/core'
+import { type Blocks, defineBlocks } from '../src/block.ts'
+import { attributes, escapeText } from '../src/html.ts'
+
+export const fixtureBlocks: Blocks = defineBlocks({
+  [CONFORMANCE_BLOCK_TYPES.text]: ({ node, annotate }) =>
+    `<p${annotate()}><span${annotate('body')}>${escapeText(node.props['body'])}</span></p>`,
+  [CONFORMANCE_BLOCK_TYPES.container]: ({ node, annotate, annotateSlot, slot }) => {
+    const title = node.props['title']
+    const heading = title === undefined ? '' : `<h2${annotate('title')}>${escapeText(title)}</h2>`
+    return `<section${annotate()}>${heading}<div${annotateSlot('items')}>${slot('items')}</div><input type="text" aria-label="Conformance input"></section>`
+  },
+  [CONFORMANCE_BLOCK_TYPES.throws]: () => {
+    throw new Error('conformance fixture throws on purpose')
+  },
+  [CONFORMANCE_BLOCK_TYPES.contextEcho]: ({ context, annotate }) => {
+    if (!isEditMode(context)) {
+      return `<div${annotate()}></div>`
+    }
+    const marks = {
+      [ANNOTATION_ATTRIBUTES.contextComplete]: String(missingBlockContextKeys(context).length === 0),
+      [ANNOTATION_ATTRIBUTES.contextHeadings]: String(context.headings.length),
+    }
+    const values = [context.siteId, context.locale, context.route, context.renderMode, context.nodeId, context.occurrenceId]
+    const echoes = values.map((value) => `<span${attributes({ [ANNOTATION_ATTRIBUTES.contextValue]: value })}></span>`).join('')
+    return `<div${annotate()}${attributes(marks)}>${echoes}</div>`
+  },
+  [CONFORMANCE_BLOCK_TYPES.propertyEcho]: ({ context, annotate }) =>
+    `<p${annotate()}>${escapeText(context.entry.properties['title'])}</p>`,
+  [CONFORMANCE_BLOCK_TYPES.experimentsEcho]: ({ context, annotate }) =>
+    `<p${annotate()}>${escapeText(experimentsEchoText(context.experiments) || 'experiments:none')}</p>`,
+  [CONFORMANCE_BLOCK_TYPES.linkEcho]: ({ node, context, annotate }) => {
+    const link = context.resolveLink(node.props['link'] as LinkRef)
+    const marks = {
+      [RESOLUTION_ATTRIBUTES.href]: link?.href,
+      [RESOLUTION_ATTRIBUTES.rel]: link?.rel?.join(' '),
+      [RESOLUTION_ATTRIBUTES.external]: link === undefined ? undefined : String(link.external),
+    }
+    return `<a${annotate()}${attributes(marks)}>${escapeText(node.props['label'])}</a>`
+  },
+  [CONFORMANCE_BLOCK_TYPES.assetEcho]: ({ node, context, annotate }) => {
+    const { asset, width, format, label } = node.props
+    const url = context.assetUrl(asset as AssetRef, {
+      ...(typeof width === 'number' ? { width } : {}),
+      ...(typeof format === 'string' ? { format: format as AssetFormat } : {}),
+    })
+    return `<a${annotate()}${attributes({ [RESOLUTION_ATTRIBUTES.href]: url })}>${escapeText(label)}</a>`
+  },
+})
+```
+
+#### The adapter under test
+
+This file connects the sample adapter to the suite. It has no edit mode until you pass `connect`.
+
+File `test/adapter-under-test.ts`:
+
+```ts
+import type { AdapterUnderTest, MountedAdapter, MountInput } from '@vitrant/devkit/conformance'
+import {
+  applyTreePatch,
+  CAPABILITIES,
+  collectRects,
+  DEFAULT_ASSET_BASE_URL,
+  type EntryId,
+  type ProjectedNode,
+  type Transport,
+} from '@vitrant/core'
+import type { Blocks } from '../src/block.ts'
+import { morph } from '../src/morph.ts'
+import { renderNodes } from '../src/render.ts'
+
+export type Connect = (input: MountInput & { readonly transport: Transport }, root: Element) => () => void
+
+export interface AdapterOptions {
+  readonly blocks: Blocks
+  readonly entryId: EntryId
+  readonly document: Document
+  readonly connect?: Connect
+}
+
+export function htmlOf(blocks: Blocks, input: MountInput, roots: readonly ProjectedNode[]): string {
+  return renderNodes(roots, {
+    blocks,
+    environment: { ...input.context, links: input.links ?? {}, assets: input.assets, assetBaseUrl: DEFAULT_ASSET_BASE_URL },
+  })
+}
+
+export function attach(document: Document, markup: string): Element {
+  const container = document.createElement('div')
+  container.innerHTML = markup
+  document.body.appendChild(container)
+  return container
+}
+
+export function mountInto(options: AdapterOptions, input: MountInput, container: Element): MountedAdapter {
+  let roots = input.roots
+  let alive = true
+  const { transport } = input
+  const disconnect = transport === undefined ? undefined : options.connect?.({ ...input, transport }, container)
+  const assertAlive = (): void => {
+    if (!alive) {
+      throw new Error('The adapter was unmounted.')
+    }
+  }
+  const show = (next: readonly ProjectedNode[]): void => {
+    assertAlive()
+    roots = next
+    morph(container, htmlOf(options.blocks, input, roots))
+  }
+  return {
+    root: container,
+    html: () => {
+      assertAlive()
+      return container.innerHTML
+    },
+    replaceTree: async (next) => show(next),
+    applyPatch: async (patch) => {
+      const applied = applyTreePatch(roots, patch, options.entryId)
+      if (!applied.ok) {
+        throw new Error(applied.error.message)
+      }
+      show(applied.value)
+    },
+    rects: () => {
+      assertAlive()
+      return collectRects(container)
+    },
+    unmount: () => {
+      alive = false
+      disconnect?.()
+      container.remove()
+    },
+  }
+}
+
+export function createAdapter(options: AdapterOptions): AdapterUnderTest {
+  return {
+    name: 'acme-adapter',
+    capabilities: options.connect === undefined ? [] : CAPABILITIES,
+    renderToString: async (input) => htmlOf(options.blocks, input, input.roots),
+    mount: async (input) => {
+      const markup = input.transport === undefined ? htmlOf(options.blocks, input, input.roots) : ''
+      return mountInto(options, input, attach(options.document, markup))
+    },
+  }
+}
+```
+
+The test file in its first form, for step 4:
+
+File `test/conformance.test.ts`:
+
+```ts
+import { FIXTURE_ENTRY_ID, registerConformanceSuite } from '@vitrant/devkit/conformance'
+import { Window } from 'happy-dom'
+import { describe, it } from 'vitest'
+import { createAdapter } from './adapter-under-test.ts'
+import { fixtureBlocks } from './fixture-blocks.ts'
+
+const window = new Window()
+const adapter = createAdapter({ blocks: fixtureBlocks, entryId: FIXTURE_ENTRY_ID, document: window.document as unknown as Document })
+
+registerConformanceSuite(adapter, { describe, it, skip: it.skip })
+```
+
+Step 5 adds the edit session.
+
+File `test/edit-connect.ts`:
+
+```ts
+import { createEditSession } from '@vitrant/core'
+import type { Blocks } from '../src/block.ts'
+import { openEditView } from '../src/edit-view.ts'
+import type { Connect } from './adapter-under-test.ts'
+
+export function connectEditSession(blocks: Blocks): Connect {
+  return ({ transport, context }, root) => {
+    const session = createEditSession({
+      transport,
+      frontendId: 'acme-web',
+      deploymentId: 'conformance',
+      route: context.route,
+      root,
+      window: root.ownerDocument.defaultView as Window,
+      retryMs: 20,
+    })
+    const close = openEditView({ session, root, blocks, siteId: context.siteId, locale: context.locale, route: context.route })
+    return () => {
+      close()
+      session.dispose()
+    }
+  }
+}
+```
+
+`retryMs: 20` makes the handshake offer repeat often, so the test does not wait. Do not set it in your edit page.
+
+The test file in its second form:
+
+File `test/conformance.test.ts`:
+
+```ts
+import { FIXTURE_ENTRY_ID, registerConformanceSuite } from '@vitrant/devkit/conformance'
+import { Window } from 'happy-dom'
+import { describe, it } from 'vitest'
+import { createAdapter } from './adapter-under-test.ts'
+import { connectEditSession } from './edit-connect.ts'
+import { fixtureBlocks } from './fixture-blocks.ts'
+
+const window = new Window()
+const adapter = createAdapter({
+  blocks: fixtureBlocks,
+  entryId: FIXTURE_ENTRY_ID,
+  document: window.document as unknown as Document,
+  connect: connectEditSession(fixtureBlocks),
+})
+
+registerConformanceSuite(adapter, { describe, it, skip: it.skip })
+```
+
+Step 6 adds hydration, which [Hydration](#hydration) shows. The final test file also fails when a case is skipped.
+
+File `test/conformance.test.ts`:
+
+```ts
+import { FIXTURE_ENTRY_ID, registerConformanceSuite, runConformanceSuite } from '@vitrant/devkit/conformance'
+import { Window } from 'happy-dom'
+import { afterAll, describe, expect, it } from 'vitest'
+import { createAdapter } from './adapter-under-test.ts'
+import { connectEditSession } from './edit-connect.ts'
+import { fixtureBlocks } from './fixture-blocks.ts'
+import { withHydrate } from './hydrate.ts'
+
+const window = new Window()
+const options = {
+  blocks: fixtureBlocks,
+  entryId: FIXTURE_ENTRY_ID,
+  document: window.document as unknown as Document,
+  connect: connectEditSession(fixtureBlocks),
+}
+const adapter = withHydrate(createAdapter(options), options)
+
+registerConformanceSuite(adapter, { describe, it, skip: it.skip })
+
+describe('conformance gate', () => {
+  afterAll(async () => {
+    await window.happyDOM.close()
+  })
+
+  it('passes every case and skips none', async () => {
+    const result = await runConformanceSuite(adapter)
+    expect(result.failed).toEqual([])
+    expect(result.skipped).toEqual([])
+    expect(result.conformant).toBe(true)
+  })
+})
+```
+
+The samples give the adapter its own happy-dom `Window`. A component framework often needs a global `document`. Then set the test environment of your runner to happy-dom or jsdom and give the suite that document.
+
+`registerConformanceSuite(adapter, runner)` works with every runner that has `describe`, `it`, and a skip function. It registers the block `adapter conformance: <name>` and one test `<id>: <title>` for each case. To run without a test runner, call `runConformanceSuite(adapter)`.
+
+| Key of the result | Type | Meaning |
+| --- | --- | --- |
+| `passed` | `string[]` | The case ids that passed. |
+| `failed` | `{ id, error }[]` | The case ids that failed, with the message. |
+| `skipped` | `{ id, reason }[]` | The cases that your adapter cannot run. |
+| `pending` | `string[]` | Cases of the suite that are not active. |
+| `complete` | `boolean` | No case is skipped or pending, and you did not pass `only`. |
+| `conformant` | `boolean` | No case failed, and you did not pass `only`. |
+
+Never accept `conformant: true` alone. It stays true when cases are skipped. Test that `skipped` is empty too.
+
+To run some cases only, use `runConformanceSuite(adapter, { only: ['render-tree'] })`. The result is then never `conformant`.
+
+#### Render cases
+
+| Case | Checks | Fails with |
+| --- | --- | --- |
+| `render-tree` | Every node renders in document order. | `The first text body is missing.`, `The second text body is missing.`, `Nodes are not rendered in document order.` |
+| `render-slots` | Slot content renders inside its parent. | `The container title is missing.`, `The nested text body is missing.`, `Slot content is not rendered inside its parent.` |
+| `annotations-in-edit-mode` | Every node has occurrence, node, and field annotations. | `Occurrence annotations`, `Source node annotations`, `Inline field annotations for "body"`, each with the expected and the actual value. |
+| `slot-annotations` | Every slot has an annotated element, also an empty one. | `Slot annotations`, `A slot container carries no source node annotation.`, `Block elements next to the slot containers` |
+| `no-annotations-in-production` | Production and preview, server and client, write no annotation, in 9 fixture trees. | `Attribute <attribute> in <mode> <path> output of fixture <number>` |
+| `unknown-block-placeholder` | Placeholder in edit mode, nothing in production. | `Unknown block placeholder in edit mode`, `Unknown block placeholder in production`, `Siblings of the unknown block are missing.` |
+| `error-isolation` | A throwing block leaves a placeholder in edit mode and nothing in production. The other blocks stay. | `Error placeholder in edit mode`, `Error placeholder in production`, `Siblings of the throwing block are missing in edit mode.`, `... in production.` |
+| `block-context` | The context is complete, and `nodeId` and `occurrenceId` differ inside a placed variant. | `Block context completeness`, `Echoed block context values`, `Headings of the entry in the block context` |
+| `duplicate-occurrences` | One variant placed twice gives two occurrences, marked not editable. | `Occurrences of the variant text`, `The two occurrences share one occurrence id.`, `Variant content is not marked non-editable.` |
+| `provisional-marker` | A provisional node has its marker in edit mode only. | `Provisional marker`, `The provisional node was not rendered.`, `Provisional marker in production` |
+| `hidden-marker` | A hidden node has `data-vitrant-hidden="manual-toggle"` in edit mode and is absent in production. | `Hidden marker`, `The hidden node was removed instead of marked.`, `A node hidden by a condition was rendered in production.`, `The visible sibling is missing in production.` |
+| `unresolved-reference-placeholder` | A broken variant leaves a placeholder in edit mode and nothing in production. | `Unresolved placeholder in edit mode`, `Unresolved placeholder in production`, `The sibling of the unresolved reference is missing in production.` |
+| `ssr-csr-parity` | `renderToString()` and `mount()` write the same production markup. | `Client markup versus server markup` |
+| `whitespace-parity` | Spaces, tabs, line breaks, and non-breaking spaces of 8 texts stay, on both paths. | `Client markup versus server markup of the whitespace fixtures`, `Texts in the <path> output`, `Text of "<label>" in the <path> output` |
+| `entry-properties` | `context.entry.properties` reaches blocks outside edit mode. | `The <mode> client render reads no entry properties.`, `... server render ...`, `A render without entry properties shows properties.` |
+| `link-resolution` | Internal, external, mail, and file links resolve. A missing target gives no link, also for names such as `__proto__`. | `Labels of the echo blocks <where>`, `Anchors <where>`, `Attributes of "<label>" <where>` |
+| `asset-resolution` | Asset addresses follow the asset table, crop, width, and format. | the same three messages |
+
+The `link-resolution` and `asset-resolution` cases compare the text nodes of the output with the labels. Write no other text in these two fixtures.
+
+#### Tree change cases
+
+These cases call `replaceTree()` and `applyPatch()`. They use no edit session.
+
+| Case | Checks | Fails with |
+| --- | --- | --- |
+| `replace-tree` | A new tree replaces the old one. | `The replaced tree is not rendered.`, `The previous tree is still rendered.` |
+| `apply-projection-update` | An update of one placement of a variant leaves the other placement. | `The replaced reference content is not rendered.`, `The other placement of the same variant was replaced too.`, `Block order after the update` |
+| `apply-whole-projection-update` | An update without an occurrence replaces the whole tree. | `The replacement projection is not rendered.`, `The previous projection is still rendered.` |
+| `apply-set-prop` | A changed value shows. | `The changed prop is not rendered.`, `The previous prop value is still rendered.` |
+| `apply-text` | A text change shows. | `The text change is not rendered.`, `The deletion of the text change was not applied.` |
+| `apply-insert` | A new node shows at its place, at the root and in a slot. | `Root order after insert`, `Slot order after insert` |
+| `apply-move` | A moved node shows at its new place. | `Root order after move` |
+| `apply-remove` | A removed node disappears. | `The removed node is still rendered.`, `The remaining node is missing.` |
+| `rects-report` | Edit mode gives one rectangle for each occurrence and slot. | `Occurrences with rects`, `Slots with rects`, `A rect has a negative size.` |
+
+`Block order after the update` counts the element around a placed variant as a block.
+
+#### Edit session cases
+
+The suite plays the admin over the transport of the input. It waits 2000 ms for each message. A missing message fails with `No "<type>" message arrived within 2000ms.`
+
+| Case | Checks | Fails with |
+| --- | --- | --- |
+| `entry-properties-session` | The offer lists `entry-properties`. A draft property shows before the acknowledgement. | `The adapter does not offer the entry properties capability.`, `The offer shares no protocol version with this build.`, `Acknowledged revision`, `The block does not show the draft property "<title>".` |
+| `handshake` | Offer, accept, first tree, ready, rectangles, patches, a skipped revision, and an unknown message. | `The negotiated version is not one this build supports.`, `Acknowledged revision`, `Ready revision`, `Occurrences in the first rect report`, `The first tree is not rendered.`, `Acknowledged revision after a patch`, `The patch is not rendered.`, `A patch that skips a revision`, `A rejected patch changed the tree.`, `Acknowledged revision after an unknown message`, `The removal after an unknown message is not rendered.` |
+| `inline-editing` | The field becomes editable, typing sends text changes, and the end restores it. | `The inline field is not editable after vitrant.inline.start.`, `Source node of the inline change`, `Text changes of the inline edit`, `Reason the inline edit ended`, `The field is still editable after the edit ended.` |
+| `pointer-forwarding` | A click and a hover name the annotated target. A click is cancelled. | `The inline field element is missing.`, `Occurrence of the click`, `Field of the click`, `Coordinates of the click`, `The click was not cancelled, so a link in the content would navigate.`, `Occurrence of the hover`, `Coordinates of the hover` |
+| `pointer-drag-forwarding` | A press, a move, and a release arrive after the admin accepted `drag`. | `The block element is missing.`, `Occurrence of the press`, `The press was not cancelled, so the page would select text during a drag.`, `Coordinates of the move`, `Occurrence of the release` |
+| `pointer-contextmenu` | A right-click and Shift+F10 on a block go to the admin. An input and an inline edit keep the native menu. | `The block or its inline field element is missing.`, `Occurrence of the context menu`, `Source of a right-click`, `Coordinates of a right-click`, `The context menu was not cancelled, so the native menu would open over the admin menu.`, `Source of Shift+F10`, `The container fixture renders no input element.`, `A context menu in an input inside a block was forwarded, so the person loses spelling suggestions.` |
+| `pointer-contextmenu-area` | A right-click on the footer of the page names the area. | `Area of a context menu on the footer`, `A context menu on the footer names a block.`, `Coordinates of a right-click on the footer`, `The context menu on the footer was not cancelled, so the native menu would open over the admin menu.` |
+| `key-forwarding` | Shortcuts and a paste go to the admin, but not from an input or an inline edit. | `Key and code of the forwarded shortcut`, `The modifiers of the forwarded shortcut are wrong.`, `The save shortcut was not cancelled, so the browser would save the page instead.`, `Text of the forwarded paste`, `The paste was not cancelled in the page.`, `A key or a paste <where> was forwarded, so it would not reach the text the person types in.`, `A key or a paste <where> was cancelled, so the text does not change.` |
+
+The session does all of this. When one of these cases fails, look at your use of the session first: the `root` option, `reportRendered()`, the annotations, and elements that you replace.
+
+#### Hydration and experiment cases
+
+| Case | Runs when | Checks | Fails with |
+| --- | --- | --- | --- |
+| `hydration-parity` | The adapter has `hydrate`. | Hydration keeps every server element, also beside a throwing block. | See [Hydration](#hydration). |
+| `experiments` | `capabilities` lists `experiments`. | `context.experiments` reaches blocks in every mode. It is an empty object without experiments. | `The <mode> client render reads no experiments.`, `... server render ...`, `A render without experiments shows experiments.`, `A render without experiments gives the block no empty map.` |
+| `experiments-session` | `capabilities` lists `experiments`. | The parts of a tree message reach the blocks. | `The adapter does not offer the experiments capability.`, `The block does not show the part "<part>" that View as names.` |
+
+The `capabilities` of the adapter under test must name what your edit page offers. The sample gives `CAPABILITIES` from `@vitrant/core`, which the edit session offers by default except `board`.
+
+## Advanced
+
+Read this when the basics work and you want a complete adapter.
+
+### Hydration
+
+Read this part when your framework renders on the server and takes over the same DOM in the browser.
+
+Hydration must keep the server elements. A framework that replaces them loses focus, scroll position, and typed form values. The case `hydration-parity` checks this. It gives your adapter the markup of its own `renderToString()`.
+
+Your `hydrate()` function does these steps:
+
+1. Put `serverHtml` into a container in the document.
+2. Record every element of the container in `serverElements`, before hydration.
+3. Hydrate with the same input.
+4. Collect every warning or error that your framework reports about a mismatch.
+5. Resolve after hydration ended. Await the promise or the callback of your framework.
+
+| Member of `HydratedAdapter` | Type | Meaning |
+| --- | --- | --- |
+| `serverElements` | `readonly Element[]` | The elements of the server markup, recorded before hydration. |
+| `hydrationProblems()` | `() => readonly string[]` | What the framework reported. An empty list means no mismatch. |
+| all of `MountedAdapter` | | The same members as `mount()` returns. |
+
+The sample has no component runtime. Its hydration draws the client markup over the server markup with `morph()` and reports a problem when the markup changed.
+
+File `test/hydrate.ts`:
+
+```ts
+import type { AdapterUnderTest } from '@vitrant/devkit/conformance'
+import { morph } from '../src/morph.ts'
+import { type AdapterOptions, attach, htmlOf, mountInto } from './adapter-under-test.ts'
+
+export function withHydrate(adapter: AdapterUnderTest, options: AdapterOptions): AdapterUnderTest {
+  return {
+    ...adapter,
+    hydrate: async (input, serverHtml) => {
+      const container = attach(options.document, serverHtml)
+      const serverElements = [...container.querySelectorAll('*')]
+      const serverMarkup = container.innerHTML
+      morph(container, htmlOf(options.blocks, input, input.roots))
+      const problems = container.innerHTML === serverMarkup ? [] : ['The client render differs from the server markup.']
+      return { ...mountInto(options, input, container), serverElements, hydrationProblems: () => problems }
+    },
+  }
+}
+```
+
+| Failure message | Cause | Fix |
+| --- | --- | --- |
+| `Texts in the server output` | The server output lacks a text of the fixture. | Check the server render of text and container blocks. |
+| `Problems the framework reported while it hydrated` | A mismatch warning. | Make server and client render the same. See [Server and client parity](#server-and-client-parity). |
+| `Markup after hydration versus markup of the server` | Hydration changed the markup. | The same. |
+| `The adapter recorded no element of the server markup.` | `serverElements` is empty. | Record the elements before hydration. |
+| `Elements after hydration versus elements of the server markup` | The count changed. | The framework added or removed an element. |
+| `Hydration replaced the element at position <n>, a "<tag>" element.` | The framework made a new element. | Use stable keys. Check the error boundary. |
+| `The block "<text>" is missing after hydration.` | A block beside a throwing block disappeared. | Give each block its own boundary. |
+| `The server markup holds no element with the text "<text>".` | The server dropped a sibling of the throwing block. | Catch the error for each block on the server. |
+| `Hydration replaced the element with the text "<text>".` | The failed block made the client build its siblings again. | See the paragraph below. |
+| `Attribute <attribute> after hydration in production` | An annotation appeared. | Test the render mode in your helpers. |
+| `The hydrated adapter exposes no DOM root. The hydration case compares the DOM it hydrated.` | `root` is missing. | Return the container as `root`. |
+
+A block that throws needs care. Some frameworks leave a marker or nothing for it on the server and then build the whole list again on the client. Record the occurrence ids of the failed blocks during the server render. Send them with the page data. On the client, skip these blocks during hydration.
+
+If your framework writes its own attributes into the markup, list their names in `frameworkAttributes`. The suite then ignores them in the comparisons. Never list a `data-vitrant-*` name.
+
+A site that never hydrates, such as a server template engine, can leave `hydrate` out. The suite then skips `hydration-parity`. Change the gate of the final test file to expect that one skip.
+
+### Server and client parity
+
+Read this part when the editor and the published page show different markup.
+
+The editor renders in the browser. Visitors get the server render. Both must give the same page. Follow these rules:
+
+- Always render from the node and the context only, because other inputs differ between server and browser.
+- Never read `window`, `document`, the screen size, or storage while you render.
+- Never use the current time or a random number while you render.
+- Always format dates, numbers, and money with the language of the context and the countries of the site, never with a fixed locale, currency, or time zone, because the administrator sets them. See [core/delivery.md](core/delivery.md#dates-numbers-and-zones).
+- Always keep the white space of a text value as it is. Never trim it in a template.
+- Always write one text node for one value. Adjacent parts join in HTML and then do not match.
+- Always keep the order of class names stable, because the suite compares attribute values as text.
+- Never give one block a different render on the server, such as a loading state.
+
+The suite treats these differences as equal:
+
+- comments, and white space between tags
+- a slash on a void element
+- attribute order and quoting
+- the case of element and attribute names
+- character references
+
+It treats every other difference as a failure.
+
+Verify with `adapter conformance` cases `ssr-csr-parity` and `whitespace-parity`. Verify your site by loading a page with the browser console open. It must show no mismatch warning.
+
+### Context menu, keys, and paste
+
+Read this part when a block handles mouse or keyboard events.
+
+The edit session listens on the document in the capture phase. You write no code for it. The admin view is in [core/editing.md](core/editing.md#context-menu-keys-and-paste).
+
+| Event in the canvas | What the session does |
+| --- | --- |
+| Pointer move | Sends the annotated target and the position, once for each frame. |
+| Click | Cancels the default action, so no link opens, and sends the target. |
+| Middle click | Cancels the default action. |
+| Press, move, release on a block | Cancels the text selection and sends them, after the admin accepted `drag`. |
+| Right-click, Menu key, Shift+F10 on a block | Cancels the browser menu and sends the target. |
+| The same on the header or footer of the page | Sends the area `header` or `footer`. |
+| The same on other parts, in an input, or during typing | Nothing. The browser menu opens. |
+| A forwarded shortcut | Cancels it and sends it. |
+| Paste | Cancels it and sends text and HTML. |
+
+The forwarded keys are Escape, Shift+Escape, Delete, Backspace, and with Cmd or Ctrl: S, Z, Shift+Z, Y, D, C, X, and K. Alt with a digit from 1 to 9 is forwarded too.
+
+A key or a paste stays in the page in these cases:
+
+- The person types in an input, a text area, a select, or editable content.
+- An inline edit or an input method composition runs.
+- A handler of your page called `preventDefault()`.
+- The paste is longer than `MAX_PASTE_LENGTH` characters.
+
+Follow these rules:
+
+- Never call `preventDefault()` on `keydown`, `paste`, or `contextmenu` in edit mode, because the admin then gets nothing.
+- Never rely on a click handler to show content in edit mode, because a click selects. Show tabs, accordions, and menus open in edit mode.
+- Always use a `header` and a `footer` element for the page frame, outside `main`, `section`, `article`, `aside`, `nav`, and dialogs. The attribute `role="banner"` or `role="contentinfo"` also counts.
+- Always let the document scroll in edit mode. The session scrolls the window to a selected block, not a scroll container inside the page.
+
+A block inside a shadow tree works for the pointer: the session finds the annotation of the shadow host. The helpers that find rectangles read the light DOM only. Never put an annotation inside a shadow tree.
+
+To verify, open a page in the admin, right-click a block, and press Ctrl+S or Cmd+S while the focus is in the canvas. The admin menu opens, and the admin saves.
+
+### Collaborator carets and presence
+
+Read this part when two editors work on one page.
+
+The session draws the carets and selections of colleagues. It adds a layer to `body` with its own style element. The name label hides after 2400 ms without movement.
+
+A caret shows when all of these are true:
+
+- The field is an inline field with its annotation on the page.
+- The cursor of the colleague is in the first block of the value.
+- This editor does not type in the same field.
+
+Your adapter does nothing for it. Keep field elements stable, and call `reportRendered()` after each render, so the layer moves the carets. `session.store.state.presence` holds the participants by channel, when your edit page wants to show them itself. Each participant has `userId`, `displayName`, `colour`, `selection?`, and `state`.
+
+Never give `html` or `body` a transform or `position: relative` in edit mode, because the layer places carets from the top left corner of the document.
+
+### The block harness
+
+Read this part when you want a page that shows one block with sample content, without an admin.
+
+The harness is a fake admin from `@vitrant/core`. Your page connects an edit session to it with a memory transport pair. The harness admin builds the tree from a sample node. A sample node holds a plain string in a `richtext` field, so your rich text rendering must draw a string too. The harness admin accepts the capabilities `rects`, `pointer`, and `inline-text`, and starts typing when you click an inline field.
+
+File `src/harness-page.ts`:
+
+```ts
+import {
+  asSiteId,
+  createEditSession,
+  createMemoryTransportPair,
+  EDIT_PAGE_STYLES,
+  findBlockSchema,
+  type Manifest,
+  sampleLinks,
+  sampleNode,
+  startHarnessAdmin,
+} from '@vitrant/core'
+import type { Blocks } from './block.ts'
+import { openEditView } from './edit-view.ts'
+
+export function startHarness(manifest: Manifest, blocks: Blocks, blockType: string, root: Element): () => void {
+  const schema = findBlockSchema(manifest, blockType)
+  if (schema === undefined) {
+    root.textContent = `The manifest has no block "${blockType}".`
+    return () => {}
+  }
+  const styles = root.ownerDocument.createElement('style')
+  styles.textContent = EDIT_PAGE_STYLES
+  root.ownerDocument.head.append(styles)
+  let node = sampleNode(schema, manifest.blocks)
+  const { admin, frontend } = createMemoryTransportPair()
+  const stopAdmin = startHarnessAdmin(
+    admin,
+    () => node,
+    () => {},
+    (next) => {
+      node = next
+    },
+  )
+  const session = createEditSession({
+    transport: frontend,
+    frontendId: manifest.frontendId,
+    deploymentId: manifest.deploymentId,
+    route: '/',
+    root,
+    window: root.ownerDocument.defaultView as Window,
+  })
+  const stopView = openEditView({
+    session,
+    root,
+    blocks,
+    siteId: asSiteId('harness'),
+    locale: 'en',
+    route: '/',
+    manifest,
+    links: sampleLinks(),
+  })
+  return () => {
+    stopAdmin()
+    stopView()
+    session.dispose()
+    styles.remove()
+  }
+}
+```
+
+`sampleNode(schema, blocks, depth)` builds a node with a value for each field. It takes the `default`, then the `example`, then a sample value. It fills slots to a depth of 2.
+
+| Field type | Sample value |
+| --- | --- |
+| `text`, `richtext` | The `example`, or a placeholder text. |
+| `number` | The `example`. A required number takes 1. |
+| `boolean` | A required boolean takes `true`. |
+| `link` | A required link takes the sample entry `sample-1`, or `https://example.com/sample`. |
+| `query` | A list of 3 items from `sampleListing()`. |
+| `table` | A small table from `sampleTable()`. |
+
+Give the blocks `sampleLinks()` as links and `sampleHeadings()` as headings, so link blocks and heading lists show something. For a language or country switch, use `sampleLanguageVersions(locales, defaultLocale)` and `sampleCountryVersions(defaultLocale)`.
+
+`locale: 'en'` in the harness is an example. Use the default language of your sample site.
+
+`startHarnessAdmin(transport, node, onRects, onNode)` returns a function that stops it. `node` returns the current sample node. `onNode` receives the node after each typed change, and `onRects` receives the rectangles. Call it before you create the session.
+
+Serve the harness at a route of your own, such as `/_vitrant/harness`, in development only.
+
+To verify, open the harness with a block type of your manifest. The block shows with sample text. An unknown type shows `The manifest has no block "<type>".`
+
+### Build the integration
+
+Read this part when you connect your adapter to the build and the server of a framework.
+
+An integration adds the routes and the build steps around the adapter. [core/integration.md](core/integration.md#what-an-integration-adds-to-a-binding) describes all of them. These pages and rules apply to every framework:
+
+| Part | See |
+| --- | --- |
+| Routes | [The routes of an integration](core/integration.md#the-routes-of-an-integration) |
+| The page for every address | [The catch-all page](core/integration.md#the-catch-all-page) |
+| The edit page | [The edit page](core/integration.md#the-edit-page) |
+| Previews and the preview notice | [The preview pages](core/integration.md#the-preview-pages), [The site preview page](core/integration.md#the-site-preview-page) |
+| File routes and assets | [File routes and the file base](core/integration.md#file-routes-and-the-file-base) |
+| Search | [The search route](core/integration.md#the-search-route) |
+| Cache removal after publish | [The revalidation route](core/integration.md#the-revalidation-route) |
+| Caching | [Cache rules per delivery mode](core/integration.md#cache-rules-per-delivery-mode) |
+| Static sites | [Static output](core/integration.md#static-output) |
+| The base path, from **Path after the domain** | [The base path](core/delivery.md#the-base-path) |
+| Markup checks | [Markup rules and how to check them](core/integration.md#markup-rules-and-how-to-check-them) |
+
+These parts are special to your adapter.
+
+#### The server binding
+
+The reference server of [core/integration.md](core/integration.md#what-an-integration-adds-to-a-binding) asks for a binding with a `page(view)` function. Draw the blocks there with `renderSnapshot(view.state.snapshot, { blocks, assetBaseUrl: view.state.assetBaseUrl, renderMode: view.state.renderMode, experiments: view.experiments })`. Put the result into your document with the head, the preview notice, the header, and the footer. A draft has the render mode `preview`.
+
+Put the text of the preview notice in the same column as the page content, with the maximum width and the side padding of your page container. [core/editing.md](core/editing.md#the-preview-notice) lists what the notice must hold.
+
+#### The edit frame
+
+The edit page draws only the blocks of one entry. Draw the header and the footer of the site around the edit root, so the editor sees the real page. The edit page address has the parameters `route`, `locale`, `kind`, and `template`. Read the draft settings of the site from `session.store.state.settings` and pass them through `resolveSettings()` from `@vitrant/core`. Fall back to the published settings while it is `undefined`. See [core/editing.md](core/editing.md#the-edit-frame).
+
+#### Visitor rules
+
+A snapshot with `requestPhase: true` has blocks that a rule shows or hides for each visitor. Your server must apply the rules before it renders. The adapter only gets the result and passes the experiment parts as `environment.experiments`. See [core/delivery.md](core/delivery.md#rules-about-the-visitor).
+
+An experiment needs consent, and the default is no. Pass `assignment.consent` with the answer of the cookie banner of the project, and warn once at start when `VITRANT_ASSIGNMENT_SECRET` is set and nothing gives consent. [core/delivery.md](core/delivery.md#consent) shows the whole path.
+
+#### The manifest and the registry
+
+Your build finds the block schemas and the components, builds the manifest, and writes the registry. A block is a schema file `Name.schema.ts` and a component file `Name` plus your component suffix in the same folder. `componentSuffixes` names the suffix of your framework, such as `.svelte`. The sample uses `.ts`. The block schema format is in [core/content-model.md](core/content-model.md#block-schemas).
+
+File `src/blocks/Hero.schema.ts`:
+
+```ts
+import type { BlockSchema } from '@vitrant/core'
+
+const schema: BlockSchema = {
+  type: 'hero',
+  label: 'Hero',
+  description: 'The opening of a page: a headline and one button.',
+  useWhen: 'Use it once at the top of a page.',
+  category: 'layout',
+  schemaVersion: 1,
+  fields: {
+    headline: { type: 'text', required: true, inline: true, max: 120, semantics: { role: 'heading', level: 1 } },
+    button: { type: 'link', label: 'Button link', semantics: { role: 'primaryLink' } },
+    buttonLabel: { type: 'text', max: 40, label: 'Button label' },
+  },
+}
+
+export default schema
+```
+
+In your project, add `inline: true` to `buttonLabel`, because an editor sees it as the button text. Then put the field annotation on an element that holds only that text, as in [Annotations in edit mode](#annotations-in-edit-mode).
+
+File `src/blocks/Hero.ts`:
+
+```ts
+import type { Block } from '../block.ts'
+import { escapeText } from '../html.ts'
+
+const Hero: Block = ({ node, annotate }) => `<header${annotate()}><h1${annotate('headline')}>${escapeText(node.props['headline'])}</h1></header>`
+
+export default Hero
+```
+
+File `src/templates/page.schema.json`:
+
+```json
+{
+  "name": "page",
+  "label": "Page",
+  "schemaVersion": 1,
+  "fields": { "title": { "type": "text", "required": true, "max": 120, "semantics": { "role": "heading", "level": 1 } } },
+  "root": { "allow": ["hero"] }
+}
+```
+
+File `scripts/build-manifest.ts`:
+
+```ts
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join, relative, resolve } from 'node:path'
+import { imageWidthTable } from '@vitrant/core'
+import {
+  buildFrontendManifest,
+  DEFAULT_EXAMPLES_BASE,
+  discoverExampleFiles,
+  discoverFrontend,
+  formatLintReport,
+  generateManifestTypes,
+  lintBlocks,
+  lintManifest,
+  pushManifest,
+  serializeManifest,
+} from '@vitrant/devkit'
+
+const outDir = resolve('src/generated')
+const discovered = await discoverFrontend([resolve('src/blocks'), resolve('src/templates')], { componentSuffixes: ['.ts'] })
+const manifest = buildFrontendManifest({
+  frontendId: 'acme-web',
+  deploymentId: process.env['VITRANT_DEPLOYMENT_ID'] ?? `local-${Date.now()}`,
+  discovered,
+  examples: { base: DEFAULT_EXAMPLES_BASE, files: await discoverExampleFiles(resolve('public/_vitrant/examples')) },
+})
+
+const report = lintManifest(manifest)
+console.log(formatLintReport(report))
+if (lintBlocks(report)) {
+  process.exit(1)
+}
+
+const registry = [
+  "import { createImageWidthPolicy } from '@vitrant/core'",
+  "import { defineBlocks } from '../block.ts'",
+  ...discovered.blocks.map((block, index) => `import block${index} from '${relative(outDir, block.componentFile)}'`),
+  `export const blocks = defineBlocks({ ${discovered.blocks.map((block, index) => `${JSON.stringify(block.type)}: block${index}`).join(', ')} })`,
+  `export const imageWidths = createImageWidthPolicy(${JSON.stringify(imageWidthTable(manifest))})`,
+  '',
+].join('\n')
+
+await mkdir(outDir, { recursive: true })
+await writeFile(join(outDir, 'manifest.json'), serializeManifest(manifest))
+await writeFile(join(outDir, 'vitrant-types.ts'), generateManifestTypes(manifest))
+await writeFile(join(outDir, 'registry.ts'), registry)
+
+const token = process.env['VITRANT_MANIFEST_TOKEN']
+if (process.argv.includes('--push') && token !== undefined) {
+  await pushManifest(process.env['VITRANT_API_URL'] ?? '', token, manifest, { activate: true })
+}
+```
+
+| Name | Required | Default | Effect | Example | Browser-safe |
+| --- | --- | --- | --- | --- | --- |
+| `VITRANT_DEPLOYMENT_ID` | no | `local-<time>` | The id of this build. | `2f4c9a1` | yes |
+| `VITRANT_MANIFEST_TOKEN` | for a push | none | The manifest token of the API. | from your secret store | never |
+| `VITRANT_SCHEMA_LOAD_TIMEOUT_MS` | no | `180000` | How long a schema module may take to load. | `300000` | yes |
+| `VITRANT_API_URL` | for a push | none | The address of the API. | `https://vitrant.example.com` | yes |
+
+Run the build, then verify it:
+
+```bash
+node scripts/build-manifest.ts
+```
+
+It prints `Manifest lint: no findings.` and writes `manifest.json`, `vitrant-types.ts`, and `registry.ts` into `src/generated`. Add `--push` to activate the manifest in Vitrant. Then the block shows in the **Blocks** panel of the admin.
+
+In development, call `syncManifestInDevelopment()` after each schema change instead of `pushManifest()`. It pushes only to an API on a loopback address, and it logs the outcome. `affectsManifest(path, blocksDir, templatesDir, componentSuffixes)` tells your file watcher whether a changed file can change the manifest.
+
+You can also use `vitrant-schema`, the command of `@vitrant/devkit`:
+
+```bash
+npx --no vitrant-schema collect src/blocks src/templates --out manifest.json --frontend-id acme-web --component-suffix .ts
+npx --no vitrant-schema lint manifest.json --strict
+npx --no vitrant-schema push manifest.json --api https://vitrant.example.com --frontend-id acme-web --activate
+```
+
+The first command prints `Wrote manifest <deploymentId> of frontend "acme-web" with 1 blocks and 1 templates into manifest.json.`
+
+The build must declare how the frontend serves delivery modes, languages, and search. Pass these as `frontend` to `buildFrontendManifest()`. See [core/integration.md](core/integration.md#the-build-discover-collect-and-push).
+
+### Generated types for your framework
+
+Read this part when block components must have typed props.
+
+`generateManifestTypes(manifest)` returns the source text of one TypeScript module. The sample build writes it to `src/generated/vitrant-types.ts`. For each block `<Name>` it has `<Name>Props`, `<Name>Slots`, `<Name>SlotName`, `<NAME>_SLOT_TYPES`, and `<Name>Block`. The field type table is in [core/content-model.md](core/content-model.md#generated-types-and-json-schemas).
+
+Give your framework a typed way to declare a block. This helper types the props of one block type:
+
+```ts
+import type { ProjectedNode } from '@vitrant/core'
+import type { Block, BlockProps } from './block.ts'
+import type { BlockTypeMap } from './generated/vitrant-types.ts'
+
+export function typedBlock<Type extends keyof BlockTypeMap>(
+  render: (props: BlockProps & { readonly node: ProjectedNode & { readonly props: BlockTypeMap[Type]['props'] } }) => string,
+): Block {
+  return (props) => render(props as never)
+}
+```
+
+A required prop can still be missing in a draft. Keep your guards.
+
+For a template language that is not TypeScript, read the manifest JSON and write the types of your language from `manifest.blocks[].fields`. For editor help in JSON schema files, `jsonSchemaTemplates(() => manifest)` returns files with `filename` and `getContents()` to write into your build output.
+
+### Budgets and example images
+
+Read this part when blocks are heavy, or editors need pictures of blocks.
+
+A block schema can raise its allowance with `budget: { scriptBytes?, styleBytes?, renderMs?, justification? }`. A budget without `justification` stops the build with the lint rule `budget-without-justification`. The packages measure no budget. Keep the visitor page free of adapter script. The render files of your adapter run on the server. Only the code for forms, embeds, and your own blocks runs in the browser.
+
+An example image shows a block in the **Blocks** panel. Put a `.webp` or `.png` file into your public folder at `_vitrant/examples/`. The file name is the block type with every `/` replaced by `__`, and `exampleFileStem(type)` returns it. `discoverExampleFiles(directory)` lists the files, and `buildFrontendManifest()` writes the address of each into the manifest, as the sample build does. Your server must serve the folder at `/_vitrant/examples/`. For an app below a base path, put the base path in front of `DEFAULT_EXAMPLES_BASE`. An internal block gets no image.
+
+To make the images, open the harness for each block type and take a screenshot of the block element.
+
+To verify, build, and search `manifest.json` for `"example": "/_vitrant/examples/`.
+
+### Ship your adapter
+
+Read this part when other projects will install your adapter.
+
+#### Package shape
+
+The sample package has two entry points. `.` holds code for server and browser. `./server` holds code that reads content, which imports `@vitrant/core/server`.
+
+File `src/index.ts`:
+
+```ts
+export * from './block.ts'
+export * from './edit-page.ts'
+export * from './edit-view.ts'
+export * from './harness-page.ts'
+export * from './html.ts'
+export * from './morph.ts'
+export * from './render.ts'
+export * from './rich-text.ts'
+```
+
+File `src/server.ts`:
+
+```ts
+export * from './server-page.ts'
+```
+
+File `tsconfig.build.json`:
+
+```json
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src/index.ts", "src/server.ts"]
+}
+```
+
+```bash
+npm run build
+```
+
+The folder `dist` then holds JavaScript and type declarations.
+
+#### Dependencies and versions
+
+- Always list your framework in `peerDependencies`, so the site uses one copy of it.
+- Always list `@vitrant/core` in `dependencies`, with a caret range.
+- Never list `@vitrant/devkit` in `dependencies` when only your build and your tests import it, because it is a development tool.
+- Always upgrade `@vitrant/core` and `@vitrant/devkit` together, to the same version, because `@vitrant/devkit` pins one version of the core.
+
+The edit page and the admin agree on a protocol version at the start. Your adapter has no code for it. `createEditSession()` offers the versions of `SUPPORTED_PROTOCOL_VERSIONS`, which are the current one and the one before it. A site must be built and deployed again after a package upgrade, because the build holds the adapter code. See [core/overview.md](core/overview.md#versions-and-compatibility).
+
+#### The handshake
+
+| Step | Direction | Message |
+| --- | --- | --- |
+| 1 | page to admin | `vitrant.handshake.offer`, again every 400 ms, up to 50 times |
+| 2 | admin to page | `vitrant.handshake.accept` with one version and the capabilities, or `vitrant.handshake.reject` |
+| 3 | admin to page | `vitrant.tree.replace` |
+| 4 | page to admin | `vitrant.tree.ack`, `vitrant.status.ready`, `vitrant.rects.report`, after `reportRendered()` |
+
+The window transport accepts a message only from the parent window and from an allowed origin.
+
+#### No visitor-visible element
+
+Your adapter renders no element that a visitor can see or that styles the page. In production the page holds only the markup of the project components. `adapterMarkupProblems()` from `@vitrant/devkit/conformance` finds three kinds of traces in the `body` of a page:
+
+- a class that starts with `vitrant-`
+- an attribute that starts with `data-vitrant-`
+- an inline style that sets more than custom properties or `display: none`
+
+File `test/markup.test.ts`:
+
+```ts
+import { adapterMarkupProblems, contextEchoTree, mountContext, nestedTree } from '@vitrant/devkit/conformance'
+import { expect, it } from 'vitest'
+import { htmlOf } from './adapter-under-test.ts'
+import { fixtureBlocks } from './fixture-blocks.ts'
+
+it('writes no adapter markup into a production page', () => {
+  const input = { roots: [...nestedTree(), ...contextEchoTree()], context: mountContext('production') }
+  expect(adapterMarkupProblems(htmlOf(fixtureBlocks, input, input.roots))).toEqual([])
+})
+```
+
+Run this check on pages of your sample site too:
+
+```ts
+import { adapterMarkupProblems } from '@vitrant/devkit/conformance'
+
+const answer = await fetch('http://localhost:3000/')
+console.log(adapterMarkupProblems(await answer.text()))
+```
+
+The output is `[]`.
+
+If a project component needs an inline style, name its class in `styleAllowedOn`.
+
+Also check the preview and language rules of the pages with `previewNoticeProblems()`, `sitePreviewProblems()`, and `pageLanguageProblems()`. [core/integration.md](core/integration.md#markup-rules-and-how-to-check-them) tells when to run them.
+
+#### Checklist before a release
+
+1. `npm run typecheck` prints nothing.
+2. `npm test` shows every case passed and none skipped.
+3. The edit page opens in the admin, and you can select, type, drag, and right-click.
+4. A published page has no `data-vitrant-*` attribute.
+5. The server log shows a thrown block, and the page still shows its other blocks.
+6. Open your sample site in every language of the site. A language without words of your own shows the words of the default language. Dates, numbers, and currencies follow the language and the country of the page.
+7. On the pages of your sample site, no word breaks inside a heading, button, label, or link at any width from 360 px to 1920 px. Set `hyphens: auto` only on body text in a language that needs it, with a `:lang()` selector such as `:lang(de)`. Never set it on a heading, button, label, or link.
+
+## Troubleshooting
+
+Read this when a test fails, the build stops, or the canvas does not work. The messages of single conformance cases are in [The conformance suite](#the-conformance-suite) and [Hydration](#hydration).
+
+### Messages of the conformance suite
+
+| Message | Cause | Fix |
+| --- | --- | --- |
+| `No "vitrant.handshake.offer" message arrived within 2000ms.` | `mount()` created no session for the transport of the input. | Call `createEditSession()` when `input.transport` exists. |
+| `No "vitrant.tree.ack" message arrived within 2000ms.` | The adapter did not call `reportRendered()`, or the render threw. | Subscribe to the session and report after each render. |
+| `No "vitrant.status.ready" message arrived within 2000ms.` | The same. | The same. |
+| `No "vitrant.rects.report" message arrived within 2000ms.` | No `reportRendered()`, or `root` is not the container of the blocks. | Give the session the container as `root`. |
+| `<label>: expected "<expected>", got "<actual>".` | A comparison of a case failed. The label is in the case table. | Compare the two values. |
+| `The adapter "<name>" has no hydrate function.` | A hydration helper ran on an adapter without `hydrate`. | Add `hydrate`, or do not call the helper. |
+| `Unknown conformance case ids: <ids>.` | `only` names a case that does not exist. | Use the ids of the case tables. |
+| `The conformance run selected no active cases.` | `only` or `cases` is empty. | Pass at least one id. |
+| `The adapter was unmounted.` | The sample throws this when a case uses an unmounted adapter. | Do not share one mounted adapter between tests. |
+
+A case can pass alone and fail in the full run. Then look for state that stays between mounts, such as a listener that `unmount()` does not remove.
+
+### Messages of the edit session
+
+The session sends these to the admin as `vitrant.status.error` with a code.
+
+| Code | Message | Cause | Fix |
+| --- | --- | --- | --- |
+| `block-failed` | `Block "<type>" failed to render: <message>` | You reported a thrown block. | Fix the block. It must render with each value empty. |
+| `inline-target-missing` | `Field "<field>" of occurrence "<id>" is not an editable inline element.` | No element with the field annotation, or the node is not editable. | Add the field annotation. |
+| `unsupported-protocol` | `Protocol version <version> was not negotiated. Supported: 1, 2.` | A message of another protocol version arrived. | Use packages of one release. |
+| `patch-rejected` | `Revision <r> skips <next>.`, `Revision <r> is not after <current>.`, or `A patch arrived before the first tree.` | A patch did not fit the tree. The admin then sends the whole tree. | Nothing, unless it repeats. |
+| `invalid-message` | the validation problems | A message did not match its schema. | Use packages that match the version of the install. |
+
+A stale patch that the page already applied is ignored without a message.
+
+### The status line of the edit page
+
+`describeSessionState(state, framed)` returns these texts.
+
+| Message | Cause | Fix |
+| --- | --- | --- |
+| `This page is the editing surface. Open it from the admin.` | The page is not in a frame. | Open it from the admin. |
+| `Waiting for the admin. Open this page from the editor.` | No answer yet. | Wait. Then check the admin origins. |
+| `No admin answered. Open this page from the editor.` | 50 offers got no answer. | Add the admin origin to `VITRANT_ADMIN_ORIGINS`. |
+| `The admin refused this frontend: <reason>.` | `no-common-version`, `origin-not-allowed`, or `deployment-mismatch`. | Upgrade, fix the origin, or deploy the current build. |
+| `Connected. Waiting for the page.` | The admin did not send a tree yet, or `reportRendered()` was never called. | Check your subscription. |
+| empty | The page is ready. | None. |
+
+### Problems in the canvas
+
+| What you see | Cause | Fix |
+| --- | --- | --- |
+| Blocks show but a click selects nothing | No block annotation. | Put `annotate()` on the root element of each block. |
+| Outlines sit at the wrong place | `reportRendered()` runs before the DOM changed. | Call it after the update of your framework. |
+| Typing stops after a few letters | The field element is replaced at each render. | Key list items by `occurrenceId`. Keep the element. |
+| Typed text appears twice | Your component keeps its own copy of the value. | Render from the node only. |
+| An empty slot takes no block | No slot annotation, or the slot element is not rendered when empty. | Render the slot element in edit mode. |
+| A link opens in the canvas | A script of the page navigates on `pointerdown` or `mousedown`. | Do not navigate in edit mode. |
+| The canvas stays empty | A CSP or `X-Frame-Options` header stops the frame, or the admin origin is missing. | Send the headers of [Edit mode](#edit-mode-on-the-edit-session). |
+| Images are broken in a draft | The environment has no `assetToken`. | Pass `state.assetToken`. |
+| Internal links are missing in a draft | The environment has no `links`. | Pass `state.links`. |
+
+### Messages of the build
+
+| Message | Cause | Fix |
+| --- | --- | --- |
+| `Block "<type>" has the schema <file> but no component <names>.` | No component file next to the schema. | Add the file, or fix `componentSuffixes`. |
+| `Block "<type>" has the schema <file> and more than one component: <files>. Keep one of them.` | Two component files have the base name. | Keep one. |
+| `Schema files could not be loaded:` | Node cannot import a schema module. | Remove framework imports, path aliases, and `enum` from schema modules. |
+| `Schema files are not valid:` | A schema breaks a rule. | Read the lines below the message. |
+| `The API refused the manifest with status <status>.` | The push failed. | Read the report that follows. |
+| `VITRANT_MANIFEST_TOKEN is not set. Set it to the manifest token of the API.` | The push command has no token. | Set the variable. |
+| `The Vitrant module needs at least one admin origin. Set "adminOrigins" or VITRANT_ADMIN_ORIGINS.` | The list of origins is empty. | Set one of the two. |
+| `"<entry>" is not a usable origin allowlist entry. Use the form "https://host[:port]".` | An origin has a path or a wildcard. | Write the origin only. |
+| `The transport needs at least one allowed origin.` | `allowedOrigins` is empty. | Pass the admin origins to the page. |
+| `An image of the block "<type>" asks for the widths <widths>, which the API refuses with 400. ...` | A width that no schema declares. | Add the width to `breakpoints` of the block. |
+
+## API reference
+
+Read this when you need the exact name, signature, or default. Each part lists the names that an adapter author uses. The type declarations of the packages hold every other name.
+
+### @vitrant/devkit/conformance
+
+```ts
+interface MountContext {
+  readonly siteId: SiteId
+  readonly locale: string
+  readonly route: string
+  readonly renderMode: RenderMode
+  readonly headings?: readonly SnapshotHeading[]
+  readonly properties?: Readonly<Record<string, unknown>>
+  readonly experiments?: Readonly<Record<string, string>>
+}
+
+interface MountInput {
+  readonly roots: readonly ProjectedNode[]
+  readonly context: MountContext
+  readonly transport?: Transport
+  readonly links?: Readonly<Record<string, string>>
+  readonly assets?: Readonly<Record<string, AssetResolution>>
+}
+
+interface MountedAdapter {
+  html(): string
+  readonly root?: Element
+  replaceTree(roots: readonly ProjectedNode[]): Promise<void>
+  applyPatch(patch: TreePatch): Promise<void>
+  rects(): readonly RectReport[]
+  unmount(): void
+}
+
+interface HydratedAdapter extends MountedAdapter {
+  readonly serverElements: readonly Element[]
+  hydrationProblems(): readonly string[]
+}
+
+interface AdapterUnderTest {
+  readonly name: string
+  readonly capabilities?: readonly string[]
+  readonly frameworkAttributes?: readonly string[]
+  mount(input: MountInput): Promise<MountedAdapter>
+  renderToString(input: MountInput): Promise<string>
+  hydrate?(input: MountInput, serverHtml: string): Promise<HydratedAdapter>
+}
+```
+
+#### Running the suite
+
+| Name | Signature | Notes |
+| --- | --- | --- |
+| `CONFORMANCE_CASES` | `readonly ConformanceCase[]` | The 37 cases. |
+| `registerConformanceSuite` | `(adapter, runner: { describe, it, skip }, cases = CONFORMANCE_CASES) => void` | `skip` receives the name of a skipped case. |
+| `runConformanceSuite` | `(adapter, options?: { cases?, only? }) => Promise<SuiteResult>` | Runs without a test runner. Throws for unknown ids and an empty selection. |
+| `withMounted` | `(adapter, input, body) => Promise<T>` | Mounts, runs `body`, unmounts. For your own tests. |
+| `withHydrated` | `(adapter, input, serverHtml, body) => Promise<T>` | The same with `hydrate`. |
+| `mountedHtml` | `(adapter, input) => Promise<string>` | The markup of one mount. |
+
+```ts
+import { type AdapterUnderTest, mountContext, mountedHtml, simpleTree } from '@vitrant/devkit/conformance'
+
+export function simpleMarkup(adapter: AdapterUnderTest): Promise<string> {
+  return mountedHtml(adapter, { roots: simpleTree(), context: mountContext('production') })
+}
+```
+
+#### Your own cases
+
+| Name | Signature | Notes |
+| --- | --- | --- |
+| `defineCase` | `(definition) => ConformanceCase` | A case with `id`, `title`, `requirement`, `run(adapter)`, and optional `skipReason`. |
+| `definePendingCase` | `(definition) => ConformanceCase` | A case that is listed and not run, with `pendingReason`. |
+| `skipReasonOf` | `(testCase, adapter) => string \| undefined` | Why a case does not run for an adapter. |
+| `CASE_STATUSES` | `readonly string[]` | The status values of a case. |
+| `check` | `(condition, message) => void` | Throws `ConformanceFailure` when the condition is false. |
+| `checkEqual` | `(actual, expected, label) => void` | Throws with the two values as JSON. |
+| `ConformanceFailure` | class | The error of a failed check. |
+
+Pass your cases as the third argument: `registerConformanceSuite(adapter, runner, [...CONFORMANCE_CASES, myCase])`.
+
+#### Fixtures
+
+| Name | Meaning |
+| --- | --- |
+| `CONFORMANCE_BLOCK_TYPES` | Keys `text`, `container`, `throws`, `contextEcho`, `propertyEcho`, `experimentsEcho`, `linkEcho`, `assetEcho`. |
+| `CONFORMANCE_BLOCKS` | The 8 block schemas. |
+| `ANNOTATION_ATTRIBUTES` | The same object as in `@vitrant/core`. |
+| `RESOLUTION_ATTRIBUTES` | `{ href: 'href', rel: 'rel', external: 'data-external' }` |
+| `FIXTURE_ENTRY_ID` | The entry id for `applyTreePatch()`. |
+| `FIXTURE_VARIANT_ID`, `UNKNOWN_BLOCK_TYPE`, `fixtureIds` | Ids and the unknown type of the trees. |
+| `textNode(id, body)`, `containerNode(id, items, title?)` | Build stored nodes. Project them with `projectPlain()`. |
+| `simpleTree`, `simpleTreeWithContainer`, `nestedTree`, `emptySlotTree` | Projected trees for rendering. |
+| `unknownBlockTree`, `throwingTree`, `contextEchoTree`, `duplicateReferenceTree`, `unresolvedReferenceTree`, `hiddenTree`, `provisionalTree` | Trees for the edge cases. |
+| `propertyEchoTree`, `experimentsEchoTree`, `whitespaceTree`, `hydrationTree`, `linkTree`, `assetTree` | Trees for single cases. |
+| `replacementForPlacement(placementId)` | The new content of one variant placement. |
+| `mountContext(renderMode)` | Site `conformance-site`, language `en`, route `/conformance`. |
+| `contextHeadings()`, `contextProperties(title?)`, `contextExperiments(arm?)`, `experimentsEchoText(experiments)` | Context values of the fixtures. |
+| `WHITESPACE_FIXTURES`, `HYDRATION_TEXTS` | The texts of the parity cases. |
+| `LINK_FIXTURES`, `ASSET_FIXTURES`, `linkTable`, `assetTable` | The expected link and asset results and their tables. |
+
+#### Comparing markup
+
+| Name | Signature | Notes |
+| --- | --- | --- |
+| `normalizeHtml` | `(html, options?: { ignoredAttributes? }) => string` | Equal results for markup that differs only in form. |
+| `textNodesOf`, `containsText` | read the texts of markup | |
+| `escapeText`, `escapeAttribute` | `(value: string) => string` | The escaping the suite expects. |
+| `countAttribute`, `attributeValues`, `openingTags`, `elementsWithAttribute` | find attributes and tags in markup | |
+| `blockElements` | `(html, occurrenceAttribute, fieldAttribute, slotAttribute = 'data-vitrant-slot')` | The elements that carry a block annotation. |
+
+#### Page checks
+
+Each returns a list of problems. An empty list means a pass.
+
+| Name | Signature | Checks |
+| --- | --- | --- |
+| `adapterMarkupProblems` | `(html, options?: { styleAllowedOn? })` | No `vitrant-` class, no `data-vitrant-` attribute, no styling inline style. |
+| `previewNoticeProblems` | `(html, pageUrl)` | A preview has a link to `/_vitrant/leave-preview?to=<path>`. `LEAVE_PREVIEW_PATH` holds the path. |
+| `sitePreviewProblems` | `(html, pageUrl)` | Links and forms of a site preview stay below `/_vitrant/site-preview`. |
+| `pageLanguageProblems` | `(html, { locale, canonical, hreflang?, alternates? })` | The `lang` attribute, the canonical link, and the alternate links. |
+| `siteResolutionProblems` | `(resolve, cases = SITE_RESOLUTION_CASES) => Promise<string[]>` | For a deployment of several sites. `resolve` receives `{ entries, overrides?, request }` and returns `{ siteId, country?, prefix, path }` or `undefined`. |
+| `visitorRuleProblems` | `(hook, tools, cases = VISITOR_RULE_CASES) => Promise<string[]>` | For visitor rules. `hook` renders `{ snapshot, request, config }` and returns `{ status, html, payloads, cacheControl, setCookie, varianceKey? }`. `tools.signedAssignmentCookie` signs the cookie. Pass `signedAssignmentCookie` of `@vitrant/core/server`. |
+
+`ADAPTER_CLASS_PREFIX`, `ANNOTATION_ATTRIBUTE_PREFIX`, `SITE_RESOLUTION_CASES`, `VISITOR_RULE_CASES`, `VISITOR_RULE_PAGE`, and the `VISITOR_RULE_*` values are exported for your own checks.
+
+```ts
+import { pageLanguageProblems, previewNoticeProblems } from '@vitrant/devkit/conformance'
+
+export function previewPageProblems(html: string): readonly string[] {
+  return [
+    ...previewNoticeProblems(html, 'https://www.example.com/about'),
+    ...pageLanguageProblems(html, { locale: 'en', canonical: 'https://www.example.com/about' }),
+  ]
+}
+```
+
+`en` is an example. Pass the language of the page that you check.
+
+#### Types of the suite
+
+```ts
+interface ConformanceCase {
+  readonly id: string
+  readonly title: string
+  readonly requirement: string
+  readonly status: CaseStatus
+  readonly pendingReason?: string
+  readonly skipReason?: (adapter: AdapterUnderTest) => string | undefined
+  readonly run: (adapter: AdapterUnderTest) => Promise<void>
+}
+
+type CaseStatus = 'active' | 'pending'
+
+interface TestRunner {
+  readonly describe: (name: string, body: () => void) => void
+  readonly it: (name: string, body: () => Promise<void>) => void
+  readonly skip: (name: string, body: () => Promise<void>) => void
+}
+
+interface RunOptions {
+  readonly cases?: readonly ConformanceCase[]
+  readonly only?: readonly string[]
+}
+
+interface CaseFailure {
+  readonly id: string
+  readonly error: string
+}
+
+interface CaseSkip {
+  readonly id: string
+  readonly reason: string
+}
+
+interface SuiteResult {
+  readonly adapter: string
+  readonly passed: readonly string[]
+  readonly failed: readonly CaseFailure[]
+  readonly pending: readonly string[]
+  readonly skipped: readonly CaseSkip[]
+  readonly complete: boolean
+  readonly conformant: boolean
+}
+```
+
+`complete` is true when `only` is not set. `conformant` is true when `complete` is true and `failed` is empty.
+
+#### Types of the fixtures and the markup helpers
+
+```ts
+type ConformanceBlockType = (typeof CONFORMANCE_BLOCK_TYPES)[keyof typeof CONFORMANCE_BLOCK_TYPES]
+
+interface WhitespaceFixture {
+  readonly label: string
+  readonly body: string
+}
+
+type ResolutionAttributes = Readonly<Partial<Record<'href' | 'rel' | 'data-external', string>>>
+
+interface LinkFixture {
+  readonly label: string
+  readonly link: LinkRef
+  readonly attributes: ResolutionAttributes
+}
+
+interface AssetFixture {
+  readonly label: string
+  readonly asset: AssetRef
+  readonly width?: number
+  readonly format?: AssetFormat
+  readonly attributes: ResolutionAttributes
+}
+
+interface NormalizeOptions {
+  readonly ignoredAttributes?: readonly string[] | undefined
+}
+
+type ElementAttributes = Readonly<Record<string, string>>
+
+interface OpeningTag {
+  readonly name: string
+  readonly attributes: ElementAttributes
+}
+```
+
+`openingTags()` returns `OpeningTag[]`. `elementsWithAttribute()` and `blockElements()` return `ElementAttributes[]`. `LinkRef`, `AssetRef`, and `AssetFormat` come from `@vitrant/core`.
+
+#### Types of the page checks
+
+```ts
+interface AdapterMarkupOptions {
+  readonly styleAllowedOn?: readonly string[]
+}
+
+interface ExpectedAlternate {
+  readonly hreflang: string
+  readonly href: string
+}
+
+interface PageLanguage {
+  readonly locale: string
+  readonly canonical: string
+  readonly hreflang?: string
+  readonly alternates?: readonly ExpectedAlternate[]
+}
+```
+
+`styleAllowedOn` lists class names. An element with one of these classes can carry an inline style.
+
+#### Types of the site resolution check
+
+```ts
+type SiteResolutionHook = (input: SiteResolutionInput) => ResolvedSiteAnswer | undefined | Promise<ResolvedSiteAnswer | undefined>
+
+interface SiteResolutionInput {
+  readonly entries: readonly SiteAddressEntry[]
+  readonly overrides?: SiteOverrides
+  readonly request: SiteResolutionRequest
+}
+
+interface SiteResolutionRequest {
+  readonly host: string
+  readonly path: string
+  readonly protocol?: 'http' | 'https'
+}
+
+interface ResolvedSiteAnswer {
+  readonly siteId: string
+  readonly country?: string
+  readonly prefix: string
+  readonly path: string
+}
+
+interface SiteResolutionCase {
+  readonly id: string
+  readonly title: string
+  readonly entries: readonly SiteAddressEntry[]
+  readonly overrides?: SiteOverrides
+  readonly request: SiteResolutionRequest
+  readonly expected: ResolvedSiteAnswer | null
+}
+```
+
+`SiteAddressEntry` and `SiteOverrides` come from `@vitrant/core`.
+
+#### Types of the visitor rule check
+
+```ts
+type VisitorRuleHook = (input: VisitorRuleInput) => ServedVisitorPage | Promise<ServedVisitorPage>
+
+interface VisitorRuleInput {
+  readonly snapshot: EntrySnapshot
+  readonly request: VisitorRuleRequest
+  readonly config: VisitorRuleConfig
+}
+
+interface VisitorRuleRequest {
+  readonly headers: Readonly<Record<string, string>>
+  readonly query: Readonly<Record<string, string>>
+  readonly cookies: Readonly<Record<string, string>>
+}
+
+interface VisitorRuleConfig {
+  readonly mode: 'live' | 'preview'
+  readonly now: Date
+  readonly secrets: readonly string[]
+  readonly seed: string
+  readonly consent: boolean
+  readonly trustedProxy: boolean
+  readonly countryHeader: string
+  readonly secure: boolean
+  readonly deliveryMode: DeliveryMode
+  readonly revalidateSeconds: number
+  readonly viewAs?: SignalSet
+}
+
+interface ServedVisitorPage {
+  readonly status: number
+  readonly html: string
+  readonly payloads: readonly string[]
+  readonly cacheControl: string | undefined
+  readonly setCookie: string | undefined
+  readonly varianceKey?: string
+}
+
+interface VisitorRuleTools {
+  readonly signedAssignmentCookie: (seed: string, entries: Readonly<Record<string, string>>, secret: string, now: Date) => string
+}
+
+interface VisitorRuleCase {
+  readonly id: string
+  readonly title: string
+  readonly snapshot: EntrySnapshot
+  readonly request: Partial<VisitorRuleRequest>
+  readonly config?: Partial<VisitorRuleConfig>
+  readonly held?: Readonly<Record<string, string>>
+  readonly expected: {
+    readonly visible: readonly string[]
+    readonly hidden: readonly string[]
+    readonly varianceKey?: string
+    readonly cacheControl: string
+    readonly setsCookie: boolean
+    readonly clearsCookie?: boolean
+  }
+}
+```
+
+`EntrySnapshot` and `SignalSet` come from `@vitrant/core`. `DeliveryMode` comes from `@vitrant/core`. `payloads` holds each data payload that the visitor receives beside the HTML. The check searches the payloads for hidden texts too.
+
+The cases use these values. Your hook receives the matching ones in `config` and `request`.
+
+| Name | Value | Meaning |
+| --- | --- | --- |
+| `VISITOR_RULE_SECRET` | `'conformance-secret-made-up-for-the-cases'` | The signing secret of the cases. Never use it on a real site. |
+| `VISITOR_RULE_COUNTRY_HEADER` | `'x-conformance-country'` | The request header that holds the country. |
+| `VISITOR_RULE_NOW` | `2026-10-27T10:00:00.000Z` as a `Date` | The time of a request. |
+| `VISITOR_RULE_SEED_A`, `VISITOR_RULE_SEED_B` | 32 times `0`, 32 times `1` | Visitor seeds that get the first part and the second part. |
+| `VISITOR_RULE_EXPERIMENT` | `'hero-test'` | The id of the experiment of the fixture page. |
+| `VISITOR_RULE_EXPERIMENT_SEED` | 32 times `5` | The seed of the experiment. It must never reach the visitor. |
+| `VISITOR_RULE_ARM_A`, `VISITOR_RULE_ARM_B` | `'aaaaaaaa'`, `'bbbbbbbb'` | The ids of the two parts. |
+| `VISITOR_RULE_ASSIGNMENT_COOKIE` | `'vitrant_assignment'` | The name of the assignment cookie. |
+| `VISITOR_RULE_TEXTS` | `Record<string, string>` | The marker texts that a case expects as visible or hidden. |
+
+### Edit session names of @vitrant/core
+
+#### The edit session
+
+```ts
+interface EditSessionOptions {
+  readonly transport: Transport
+  readonly frontendId: string
+  readonly deploymentId: string
+  readonly route: string
+  readonly root: Element | Document
+  readonly window: Window
+  readonly capabilities?: readonly string[]
+  readonly surface?: 'page' | 'board'
+  readonly versions?: readonly number[]
+  readonly retryMs?: number
+  readonly maxAttempts?: number
+}
+```
+
+| Name | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `transport` | `Transport` | required | The channel to the admin. |
+| `frontendId`, `deploymentId` | `string` | required | Name your frontend and build in the offer. |
+| `route` | `string` | required | The content path, sent with `vitrant.status.ready`. |
+| `root` | `Element \| Document` | required | Where the blocks are. Rectangles and fields are read from it. |
+| `window` | `Window` | required | For scroll and size events. |
+| `capabilities` | `string[]` | all but `board` | What the page offers. |
+| `surface` | `'page' \| 'board'` | `page` | `board` is for the design tool of the theme library only. |
+| `versions` | `number[]` | `SUPPORTED_PROTOCOL_VERSIONS` | The protocol versions of the offer. |
+| `retryMs` | `number` | `400` | The wait between offers. |
+| `maxAttempts` | `number` | `50` | The number of offers. |
+
+| Member of `EditSession` | Signature | Effect |
+| --- | --- | --- |
+| `state` | `{ handshake, edit, inline, ready }` | The current state. |
+| `store` | `EditStore` | `store.state` holds the tree and its tables. |
+| `subscribe` | `((roots, state) => void) => unsubscribe` | Each new tree. Not called at once. |
+| `onState` | `((state) => void) => unsubscribe` | Each change of the session state. |
+| `reportRendered` | `() => void` | Call after the DOM changed. |
+| `reportError` | `({ code, message, occurrenceId? }) => void` | Sends `vitrant.status.error`. |
+| `reportUnknownBlocks` | `(type, occurrenceIds) => void` | Sends `vitrant.status.unknown-block`. |
+| `board` | `BoardChannel` | The design tool of the theme library. A custom frontend does not use it. |
+| `dispose` | `() => void` | Removes listeners and closes the transport. |
+
+`EditState` has `entryId`, `revision`, `roots`, `links`, `assets`, `assetToken`, `properties`, `experiments`, `settings?`, `viewAs`, and `presence`.
+
+Other names of the session: `blockFailure(error, node)` builds the error report. `describeSessionState(state, framed)` returns the status text. `capabilitiesForSurface(surface)`, `DRAG_CAPABILITY`, and `SESSION_ERROR_CODES` (`invalidMessage`, `unsupportedProtocol`, `patchRejected`, `inlineTargetMissing`, `blockFailed`). `pinField(roots, target, value)` and `touchesOnlyPinnedField(patches, nodeId, field)` keep a typed field stable, and the session calls them.
+
+```ts
+import { describeSessionState, type EditSession } from '@vitrant/core'
+
+export function watchStatus(session: EditSession, element: Element): () => void {
+  return session.onState((state) => {
+    element.textContent = describeSessionState(state, true)
+  })
+}
+```
+
+#### Transports
+
+| Name | Signature | Notes |
+| --- | --- | --- |
+| `Transport` | `{ send(envelope), subscribe(listener), close() }` | `subscribe` returns an unsubscribe function. |
+| `createWindowTransport` | `({ self, peer, allowedOrigins, peerOriginHint? }) => Transport` | Accepts messages from `peer` and an allowed origin only. Throws without an origin. |
+| `parentOriginHint` | `(window) => string \| undefined` | The origin of the parent, when the browser tells it. |
+| `createMemoryTransportPair` | `() => { admin, frontend }` | For tests and the harness. |
+
+#### Annotations, patches, and state
+
+| Name | Signature | Notes |
+| --- | --- | --- |
+| `annotationAttributes` | `(node, renderMode, field?) => Record<string, string>` | `{}` outside edit mode. |
+| `slotAttributes` | `(node, renderMode, slot) => Record<string, string>` | `{}` outside edit mode. |
+| `unknownBlockAttributes`, `unresolvedAttributes` | `(node, renderMode) => Record<string, string>` | Call in edit mode only. |
+| `blockErrorAttributes` | `(node, renderMode, error) => Record<string, string>` | Call in edit mode only. |
+| `readAnnotation` | `(element) => { occurrenceId, nodeId, field?, slot?, editable } \| undefined` | Reads the attributes back. |
+| `annotatedAncestor`, `elementOf` | `(target) => Element \| undefined` | For your own edit page tools. |
+| `isElement`, `isDocument`, `isHiddenNode`, `errorMessage` | small tests | |
+| `EDIT_PAGE_STYLES` | `string` | Add to the edit page. Shows empty slots and fields. An empty slot element gets `display: block` and a minimum height of 40 px, and no width. |
+| `placeholderStyles`, `PLACEHOLDER_STYLE_ATTRIBUTE` | `(roots, placeholders) => string` | The session adds these styles itself. |
+| `applyTreePatch` | `(roots, patch, entryId) => Result<roots, { code, message }>` | For your tests. The session applies patches itself. |
+| `replaceReferenceContent` | `(roots, occurrenceId, nodes) => Result` | One variant placement. Codes `occurrence-not-found`, `not-a-reference`. `PATCH_ERROR_CODES` lists them. |
+| `createEditStore` | `() => EditStore` | `state`, `replace()`, `patch()`, `setPresence()`, `subscribe()`. `STORE_ERROR_CODES`: `no-tree`, `revision-gap`, `stale-revision`. |
+
+```ts
+import { annotationAttributes, applyTreePatch, type EntryId, type ProjectedNode, readAnnotation, type TreePatch } from '@vitrant/core'
+
+export function patched(roots: readonly ProjectedNode[], patch: TreePatch, entryId: EntryId): readonly ProjectedNode[] {
+  const result = applyTreePatch(roots, patch, entryId)
+  return result.ok ? result.value : roots
+}
+
+export function markerOf(node: ProjectedNode, element: Element): string | undefined {
+  for (const [name, value] of Object.entries(annotationAttributes(node, 'edit'))) {
+    element.setAttribute(name, value)
+  }
+  return readAnnotation(element)?.occurrenceId
+}
+```
+
+#### The parts of the session
+
+The session uses these parts. Use them only when you build your own edit page runtime, which this file does not advise.
+
+| Name | Signature | Default |
+| --- | --- | --- |
+| `startHandshake` | `({ transport, frontendId, deploymentId, capabilities?, versions?, retryMs?, maxAttempts?, onState, onConnected? }) => { state, dispose() }` | `HANDSHAKE_RETRY_MS` 400, `HANDSHAKE_MAX_ATTEMPTS` 50. States `offering`, `connected`, `rejected`, `timed-out`. |
+| `createInlineEditor` | `({ root, onChange, onEnd, onCaret? }) => { active, start(), stop(), dispose() }` | Sets `contenteditable` and `data-vitrant-inline-editing`. |
+| `diffText`, `caretOffsets`, `textOffset`, `pointAtOffset` | text changes and caret positions | |
+| `createPointerForwarder` | `({ document, window, send, drag?, contextMenu?, pageArea? }) => { dispose() }` | |
+| `pointerPayload`, `contextMenuPayload`, `pageAreaOf`, `innermostTarget`, `isContextMenuKey`, `isTextEntry`, `isInsideInlineEditing` | the rules of pointer and context menu | |
+| `createKeyForwarder`, `keyDownPayload` | `({ document, send, enabled }) => { dispose() }` | |
+| `collectRects` | `(root, { unstable? }?) => RectReport[]` | Your `rects()` uses it. |
+| `createRectReporter` | `({ root, window, onReport, header? }) => { request(), dispose() }` | |
+| `pageHeaderRect`, `isBlankBlock`, `viewportOf`, `sameRects`, `findRect`, `findSlotRect` | rectangle helpers | |
+| `revealElement`, `revealScrollTop` | `(root, window, { occurrenceId, field?, margin? }) => boolean` | `DEFAULT_REVEAL_MARGIN` 160. |
+| `createCursorLayer` | `({ root, window, now? }) => { render(participants), dispose() }` | `CURSOR_LABEL_HIDE_MS` 2400. |
+| `CURSOR_LAYER_ATTRIBUTE`, `CURSOR_ATTRIBUTE`, `CURSOR_SELECTION_ATTRIBUTE`, `CURSOR_LAYER_STYLES` | the caret layer | |
+
+#### The harness
+
+| Name | Signature |
+| --- | --- |
+| `sampleNode` | `(schema, blocks, depth = SAMPLE_NODE_DEPTH) => Node` |
+| `sampleProps` | `(schema) => props` |
+| `sampleLinks`, `sampleHeadings`, `sampleTable` | `() => table` |
+| `sampleListing` | `(source) => ResolvedListing` |
+| `sampleLanguageVersions` | `(locales, defaultLocale) => { locale, href }[]` |
+| `sampleCountryVersions` | `(defaultLocale) => { locale, href, country }[]` |
+| `startHarnessAdmin` | `(transport, node: () => Node, onRects, onNode) => stop` |
+| `HARNESS_ENTRY_ID`, `SAMPLE_LINK_ENTRY_ID`, `SAMPLE_EXTERNAL_HREF`, `SAMPLE_LISTING_ITEMS`, `SAMPLE_NODE_DEPTH` | constants |
+
+### Protocol names of @vitrant/core
+
+You need this package for names and origin rules. The session sends and reads the messages.
+
+#### Messages
+
+| Type | Direction | Payload |
+| --- | --- | --- |
+| `vitrant.handshake.offer` | page to admin | `versions`, `capabilities`, `frontendId`, `deploymentId` |
+| `vitrant.handshake.accept` | admin to page | `version`, `capabilities` |
+| `vitrant.handshake.reject` | admin to page | `reason`, `supportedVersions` |
+| `vitrant.tree.replace` | admin to page | `entryId`, `revision`, `roots`, and optional `viewAs`, `links`, `assets`, `assetToken`, `properties`, `experiments`, `settings`, `placeholders` |
+| `vitrant.tree.patch` | admin to page | `revision`, `patches` |
+| `vitrant.tree.ack` | page to admin | `revision` |
+| `vitrant.rects.request` | admin to page | empty |
+| `vitrant.rects.report` | page to admin | `revision`, `viewport`, `rects`, `header?` |
+| `vitrant.pointer.hover`, `.click`, `.down`, `.move`, `.up` | page to admin | `occurrenceId?`, `field?`, `slot?`, `x`, `y`, `button?`, `modifiers` |
+| `vitrant.pointer.contextmenu` | page to admin | the same, `source`, `area?` |
+| `vitrant.status.ready` | page to admin | `revision`, `route` |
+| `vitrant.status.error` | page to admin | `code`, `message`, `occurrenceId?` |
+| `vitrant.status.unknown-block` | page to admin | `type`, `occurrenceIds` |
+| `vitrant.presence.update` | admin to page | `channel`, `participants` |
+| `vitrant.scroll.reveal` | admin to page | `occurrenceId`, `field?`, `margin?` |
+| `vitrant.inline.start` | admin to page | `occurrenceId`, `field`, `multiline?` |
+| `vitrant.inline.stop` | admin to page | `occurrenceId`, `field` |
+| `vitrant.inline.change` | page to admin | the target, `nodeId`, `changes` |
+| `vitrant.inline.end` | page to admin | the target, `reason`: `commit`, `cancel`, `blur`, `lost` |
+| `vitrant.inline.caret` | page to admin | the target, `anchor`, `head` |
+| `vitrant.key.down` | page to admin | `key`, `code`, `modifiers`, `repeat` |
+| `vitrant.clipboard.paste` | page to admin | `text`, `html?` |
+| `vitrant.board.parts`, `.layouts`, `.scroll` | admin to page | design tool of the theme library |
+| `vitrant.board.select`, `.edit`, `.expand` | page to admin | design tool of the theme library |
+
+A change of a `vitrant.tree.patch` is `{ kind: 'operations', operations }` or `{ kind: 'projection', updates: [{ occurrenceId, nodes }] }`. The context menu, key, paste, and board messages exist from version 2.
+
+Every message is an envelope `{ protocol, type, id, payload, replyTo? }`.
+
+#### Names
+
+| Name | Meaning |
+| --- | --- |
+| `PROTOCOL_VERSION`, `SUPPORTED_PROTOCOL_VERSIONS`, `supportedVersionRange(current)` | `2` and `[1, 2]`. |
+| `MESSAGE_TYPES`, `MessagePayloads`, `MESSAGE_FIRST_VERSIONS`, `isKnownMessageType`, `isMessageTypeInVersion` | The message names and their versions. |
+| `createEnvelope`, `parseEnvelope`, `createMessageId`, `familyOf` | Envelope helpers. |
+| `createMessage(type, payload, options?)`, `messageFactory(version)` | Build a message, for tests. |
+| `parseMessage(input, { protocol? }?)` | `kind`: `message`, `unsupported-protocol`, `unknown-type`, `invalid-payload`, `not-an-envelope`. |
+| `isMessageOfType(message, type)` | Narrows the type. |
+| `negotiate(offer, { versions?, capabilities })` | The admin side of the handshake, for tests. |
+| `CAPABILITIES` | `inline-text`, `rects`, `pointer`, `presence`, `viewport-resize`, `drag`, `text-cursor`, `context-menu`, `keys`, `entry-properties`, `page-area`, `experiments`, `settings`, `board`, `placeholders`, `page-header`. |
+| `PRESENCE_CAPABILITY`, `TEXT_CURSOR_CAPABILITY`, `CONTEXT_MENU_CAPABILITY`, `KEYS_CAPABILITY`, `ENTRY_PROPERTIES_CAPABILITY`, `PAGE_AREA_CAPABILITY`, `EXPERIMENTS_CAPABILITY`, `SETTINGS_CAPABILITY`, `BOARD_CAPABILITY`, `PLACEHOLDERS_CAPABILITY`, `PAGE_HEADER_CAPABILITY` | One constant for each of these capabilities. |
+| `ANNOTATION_ATTRIBUTES`, `OCCURRENCE_SELECTOR`, `annotationSelector(occurrenceId, field?)`, `slotSelector(occurrenceId, slot)`, `escapeSelectorValue(value)` | Annotation names and CSS selectors. |
+| `FORWARDED_KEYS`, `FORWARDED_ALT_CODE`, `isForwardedKey(event)`, `MAX_PASTE_LENGTH` | Key forwarding. |
+| `HANDSHAKE_REJECT_REASONS`, `INLINE_END_REASONS`, `CONTEXT_MENU_SOURCES`, `PAGE_AREAS`, `SURFACES` | Allowed values. |
+
+#### Origins
+
+| Name | Signature | Notes |
+| --- | --- | --- |
+| `adminOriginsOf` | `({ adminOrigins? }, env, apiUrl?) => string[]` | The option, then `VITRANT_ADMIN_ORIGINS`, then `DEFAULT_ADMIN_ORIGINS` with the API origin. |
+| `adminOriginsAreDefault` | `({ adminOrigins? }, env) => boolean` | `true` when neither is set. |
+| `DEFAULT_ADMIN_ORIGINS` | `string[]` | `127.0.0.1` and `localhost` on ports 5173 and 4400. |
+| `parseOriginAllowlist` | `(entries) => string[]` | Throws for an entry that is not an origin. |
+| `normalizeOrigin`, `normalizeAllowedOrigin` | `(value) => string \| undefined` | One form of an origin. |
+| `isOriginAllowed` | `(origin, allowlist) => boolean` | |
+| `frameAncestorsPolicy` | `(adminOrigins) => string` | The CSP value. Throws without an origin. |
+| `safeSitePath` | `(target) => string` | Turns a redirect target into a path of the site. |
+
+### Delivery names of @vitrant/core
+
+Import these from `@vitrant/core`, or from `@vitrant/core/server` on a server. The content sources and the server rules are in [core/delivery.md](core/delivery.md#content-sources).
+
+| Name | Signature | Notes |
+| --- | --- | --- |
+| `nodeListDecisionOf` | `(node, renderMode, { has(type) }) => decision` | `NODE_LIST_ACTIONS` lists the actions. |
+| `createBlockRegistry`, `mergeBlockRegistries` | see [The block registry](#the-block-registry) | Type `BlockRegistry<T>`. |
+| `createBlockContext` | `(node, environment) => BlockContext` | Type `RenderEnvironment`. |
+| `assetUrl` | `(baseUrl, ref, options?, tables?) => string` | `tables`: `{ assets?, assetToken? }`. |
+| `assetResolutionOf` | `(tables, ref) => AssetResolution \| undefined` | |
+| `resolveLink` | `(environment, ref) => ResolvedLink \| undefined` | |
+| `vitrantImageOf` | `(environment, ref, options = {}, blockType?) => VitrantImage \| undefined` | `DEFAULT_IMAGE_SIZES` is `100vw`. |
+| `imageOf` | `(environment, ref, options, blockType, policy)` | The same with an explicit width policy. |
+| `createImageWidthPolicy` | `(table, warn?) => ImageWidthPolicy` | The table comes from `imageWidthTable(manifest)`. `warn` runs once for each message. |
+| `requestedImageWidths`, `intrinsicSize` | width helpers | |
+| `richTextPlanOf` | `(value) => RichTextPlan` | `RICH_TEXT_HEADING_LEVELS`, `DEFAULT_RICH_TEXT_HEADING_LEVEL` 2. |
+| `tablePlanOf` | `(value) => TablePlan \| undefined` | `DEFAULT_TABLE_ALIGNMENT` is `start`. |
+| `hasText` | `(value) => value is string` | Trimmed text with content. |
+| `embedOf` | `(target, granted, { title?, loading? }, grant) => VitrantEmbed` | `loading` defaults to `lazy`. `EMBED_SANDBOX`, `EMBED_REFERRER_POLICY`. |
+| `createSessionConsent` | `() => { granted(provider), request(provider), subscribe(listener) }` | A grant lasts for the browser tab. Replace it with your consent tool. Experiments do not read it. |
+| `readFormValues` | `(form) => Record<string, string \| boolean>` | A checkbox gives a boolean. Adds the empty trap field `website`. |
+| `submitVitrantForm` | `(endpoint, payload, fetch?) => Promise<{ ok: true } \| { ok: false, code, message, issues }>` | `code` is `network` or `http-<status>` when the server gives none. |
+| `formRelayOf` | `({ raw, siteId, declaredLength? }) => { ok, body } \| { ok: false, status, error }` | For your server route. `FORM_SUBMIT_PATH`, `FORM_BODY_LIMIT_BYTES` 64 KB. |
+| `EDIT_ROUTE` | `'/_vitrant/edit'` | |
+| `editLocaleOf`, `editPathOf` | `(site, query) => string` | Read the language and path of the edit page address. |
+| `queryText` | `(value) => string \| undefined` | One query parameter. |
+| `resolveSettings` | `(properties, { assets?, links?, assetToken?, assetBaseUrl })` | Draft settings on the edit page. |
+| `settingsUnder`, `settingsOfAnswer` | settings helpers | |
+| `createApiContentSource` | `({ baseUrl, siteId, fetch? }) => ContentSource` | `@vitrant/core` and `/server`. |
+
+```ts
+import { asAssetId, asEntryId, assetResolutionOf, assetUrl, formRelayOf, resolveLink } from '@vitrant/core'
+
+const tables = { assets: { logo: { version: 2, width: 200, height: 80 } } }
+
+export const logoUrl = assetUrl('/assets', { assetId: asAssetId('logo') }, { width: 320 }, tables)
+export const logoWidth = assetResolutionOf(tables, { assetId: asAssetId('logo') })?.width
+export const contact = resolveLink({ links: { contact: '/contact' }, assetBaseUrl: '/assets' }, { kind: 'internal', entryId: asEntryId('contact') })
+export const relay = formRelayOf({ raw: '{"form":"o1","values":{}}', siteId: 'demo' })
+```
+
+### Content model names of @vitrant/core
+
+| Name | Notes |
+| --- | --- |
+| `ProjectedNode`, `BlockContext`, `EntrySnapshot`, `Snapshot`, `AssetRef`, `LinkRef`, `ResolvedLink`, `Manifest`, `BlockSchema`, `TemplateSchema` | Types. |
+| `REFERENCE_NODE_TYPE` (`ref`), `REFERENCE_CONTENT_SLOT` (`content`) | Placed variants. |
+| `slotList(slots, name)` | The nodes of a slot, or `[]`. |
+| `isEditMode({ renderMode })`, `RENDER_MODES` | The render mode. |
+| `missingBlockContextKeys(context)` | For the context fixture. |
+| `projectPlain(roots, entryId)`, `projectTree` | Turn stored nodes into projected nodes, for tests. |
+| `projectedHeadings(roots, manifest)` | The headings of an edited tree. |
+| `findBlockSchema(manifest, type)` | One schema of a manifest. |
+| `ROOT_PATH`, `DEFAULT_ASSET_BASE_URL` | `/` and `/assets`. |
+| `asSiteId`, `asEntryId`, `asNodeId`, `asAssetId` | Typed ids. |
+| `isAssetRef`, `isLinkRef`, `isSafeHref`, `isRichTextDocument`, `textFromDocument` | Tests of values. |
+| `createEmbedProviderRegistry`, `resolveEmbed(registry, url)` | The embed target of an address. |
+| `imageWidthTable(manifest)`, `buildAssetUrl`, `assetIntentKey` | Asset addresses and widths. |
+| `FORM_FIELDS_SLOT`, `HONEYPOT_FIELD` | `fields` and `website`. |
+
+### @vitrant/devkit
+
+| Name | Signature | Notes |
+| --- | --- | --- |
+| `discoverFrontend` | `(directories, { componentSuffixes, fresh?, timeoutMs? }) => Promise<{ blocks, schemas, templates }>` | Throws the first problem. `blocks` has `type`, `schemaFile`, `componentFile`. |
+| `findFrontend` | the same, returns a `Result` with every problem | |
+| `readFrontendSchemas` | `(directories, options?)` | Schemas without a component check. |
+| `componentSuffixesOf`, `componentFilesOf` | `(suffixes)`, `(schemaFile, suffixes)` | The expected component files. |
+| `affectsManifest` | `(path, blocksDir, templatesDir, componentSuffixes) => boolean` | For a file watcher. |
+| `discoverSchemaFiles`, `loadSchemaFiles`, `collectSchemas` | the steps of discovery | A module exports the schema as default or as `schema`. |
+| `buildFrontendManifest` | `({ frontendId, deploymentId, discovered, requires?, collections?, examples?, frontend? }) => Manifest` | Throws for an invalid manifest. |
+| `emitManifest` | `(input) => Result<Manifest, issues>` | The same without a throw. |
+| `serializeManifest` | `(manifest) => string` | The file form. |
+| `manifestContentHash`, `manifestFingerprint` | `(manifest) => string` | Compare two builds. |
+| `lintManifest`, `formatLintReport`, `lintBlocks` | `(manifest) => report` | `lintBlocks(report)` is `true` when the build must stop. |
+| `pushManifest` | `(apiUrl, token, manifest, { environment?, activate?, fetch?, redirect? }) => Promise<unknown>` | Throws when the API refuses. |
+| `sendManifest` | the same, returns `{ status, ok, stored, activated, blockers, message, body }` | |
+| `pushManifestUnlessActive` | `(apiUrl, token, manifest, { environment?, fetch? })` | `kind`: `same`, `pushed`, `refused`, `unavailable`. |
+| `syncManifestInDevelopment` | `({ apiUrl, token, manifest, environment?, fetch?, log })` | Returns `activated`, `unchanged`, `refused`, `skipped`, or `unreachable`. `log` has `info`, `warn`, `error`, `success`. |
+| `isLoopbackUrl` | `(url) => boolean` | |
+| `jsonSchemaTemplates` | `(() => manifest, { directory? }) => files` | `directory` defaults to `vitrant-json-schema`. |
+| `generateManifestTypes`, `generateBlockTypes` | `(manifest or schema, { contentModelImport?, customFieldTypes? }) => string` | |
+| `tsTypeFor`, `identifierFor`, `constantFor` | helpers of the type generator | |
+| `discoverExampleFiles`, `exampleFileStem`, `DEFAULT_EXAMPLES_BASE`, `EXAMPLE_EXTENSIONS` | example images | |
+| `projectPageFiles`, `isProjectPageFile` | `(srcDir, vitrantDir, names)`, `(path, vitrantDir, names)` | The page components a project writes itself. `names` is a `ProjectPageNames`. |
+
+Types: `DiscoveredFrontend` and `BlockModuleEntry` of discovery, `CollectIssue`, `LintReport`, `DevSyncLogger`, `DevSyncOutcome`, and `ManifestStartPush`.
+
+| Command | Arguments | Exit code |
+| --- | --- | --- |
+| `lint` | `<manifest.json or schema directory> [--strict]` | 1 for an error. With `--strict`, also for a warning. |
+| `json-schema` | `<output directory> [--manifest <file or directory> [--frontend-id <id>]]` | 1 for a manifest that cannot be read. |
+| `release-check` | `<previous manifest.json> <next manifest.json>` | 1 when a value is gone that a site may have stored. |
+| `collect` | `<directory>... --out <file> --frontend-id <id> [--deployment-id <id>] [--component-suffix <suffix>]... [--delivery-support <modes>]` | 1 for a problem. |
+| `push` | `<manifest.json> --api <url> --frontend-id <id> [--environment <name>] [--activate]` | 0 only when stored, and activated when asked. |
+
+A wrong command line exits with 2. `push` reads `VITRANT_MANIFEST_TOKEN` and follows no redirect.

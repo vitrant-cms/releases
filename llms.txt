@@ -1,0 +1,57 @@
+# Vitrant frontend documentation
+
+> How to build a website frontend that Vitrant controls: blocks, templates, delivery, visual editing, and deploy. The files match the installed version of the package that ships them. Package code is minified and is not a source.
+
+These files match the version 0.33.2 of the `@vitrant` packages. A project that has a package installed reads `node_modules/@vitrant/<package>/llms/` instead, because those files match the installed version.
+
+The stacks, with their package, the file to read first, and the AGENTS.md template:
+
+- Nuxt: package `@vitrant/vue`. Read [nuxt.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt.md) first. Template: [agents/nuxt.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/nuxt.md).
+- Vue: package `@vitrant/vue`. Read [vue.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/vue.md) first. Template: [agents/vue.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/vue.md).
+- Next: package `@vitrant/react`. Read [next.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next.md) first. Template: [agents/next.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/next.md).
+- React: package `@vitrant/react`. Read [react.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/react.md) first. Template: [agents/react.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/react.md).
+- Angular: package `@vitrant/angular`. Read [angular.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular.md) first. Template: [agents/angular.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/angular.md).
+- Custom adapter: package `@vitrant/devkit`. Read [custom-adapter.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/custom-adapter.md) first. Template: [agents/custom-adapter.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/custom-adapter.md).
+
+Read the overview first. Then read the file of your stack. Read a core file when the stack file links to it. Each file starts with a list of its sections, and each section says when to read it.
+
+## Start here
+
+- [Overview](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/overview.md): what Vitrant is, the parts, the packages, the words, the tokens, and the versions.
+
+## Core
+
+- [Content model](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/content-model.md): which fields, slots, templates, collections, menus, and settings exist, how the manifest works, and which schema changes are safe.
+- [Delivery](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery.md): where content comes from, addresses, languages, countries, caching, redirects, head, search, forms, visitor rules, several sites, and environment variables.
+- [Editing](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/editing.md): edit mode, annotations, inline editing, previews, and what the frontend does for every Vitrant control.
+- [Integration](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/integration.md): the routes, pages, cache rules, static output, build, and markup rules that an integration adds.
+
+## Nuxt
+
+- [Nuxt](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt.md): a Nuxt frontend with `@vitrant/vue/nuxt`, from the new project to the deploy, with the API reference.
+- [AGENTS.md template for Nuxt](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/nuxt.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
+
+## Vue without Nuxt
+
+- [Vue with Vite](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/vue.md): a Vue 3 frontend with its own server and `@vitrant/vue`.
+- [AGENTS.md template for Vue](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/vue.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
+
+## Next
+
+- [Next](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next.md): a Next frontend with `@vitrant/react/next`, from the new project to the deploy, with the API reference.
+- [AGENTS.md template for Next](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/next.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
+
+## React without Next
+
+- [React with Vite](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/react.md): a React 19 frontend with React Router and `@vitrant/react`.
+- [AGENTS.md template for React](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/react.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
+
+## Angular
+
+- [Angular](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular.md): an Angular frontend with server rendering and `@vitrant/angular`, from the new project to the deploy.
+- [AGENTS.md template for Angular](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/angular.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
+
+## Write your own adapter
+
+- [Custom adapter](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/custom-adapter.md): write an adapter for another framework and test it with the conformance suite.
+- [AGENTS.md template for an adapter](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/custom-adapter.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
