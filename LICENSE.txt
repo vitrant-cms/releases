@@ -1,0 +1,106 @@
+Vitrant Image License
+
+Copyright (c) 2026 Keanu Hie. All rights reserved.
+
+Keanu Hie ("we", "us") gives you this license for the Vitrant image.
+
+1. Words and acceptance
+"You" means the person or company that installs or runs the image.
+"Image" means the Vitrant Docker image, with its bundle and components.
+"Bundle" means the minified JavaScript code inside the image.
+You accept this license when you install or run the image.
+This license does not cover the five MIT packages @vitrant/core,
+@vitrant/devkit, @vitrant/vue, @vitrant/react, and @vitrant/angular.
+
+2. What you may do
+You may install and run the image at no charge, for any purpose, including
+commercial use. You may run it on servers you control, or on servers that a
+hosting provider runs for you. Agencies may install and run the image for
+their clients. You may make the copies that running the image needs,
+including backup copies.
+
+3. What you may not do
+Subject to sections 4 and 7, you may not:
+(a) change the image or the bundle;
+(b) copy the image beyond what section 2 allows;
+(c) redistribute the image, or give it or any part of it to others;
+(d) remove or change a copyright or license notice in the image;
+(e) offer the image or its features to others as a hosted service, or resell
+    it, without a separate written agreement with us;
+(f) reverse engineer, decompile, or disassemble the bundle.
+
+4. Rights the law keeps
+Mandatory law overrides any restriction in this license. The rest of this
+license stays in force. The rights that mandatory law gives you include:
+(a) a backup copy, when you need it to use the image;
+(b) watching, studying, and testing how the image works while you run it;
+(c) fixing errors in the image, if we do not fix them within a reasonable
+    time after you report them;
+(d) decompiling the bundle, or copying and converting its code, to make the
+    image work with other independent programs, if you need that information,
+    it is not readily available to you, you touch only the parts needed, and
+    you use it for nothing else.
+
+5. Ending this license
+If you break this license, we may give you written notice. You then have
+30 days to stop the breach. If you stop it in time, this license continues.
+If you do not, or you break it again after a notice, this license ends. Then
+stop running the image and delete your copies. Sections 4, 8, 9, 10, and 12
+still apply after it ends.
+
+6. Preview versions and later versions
+This is a preview version of Vitrant. It can change or break, and data can
+be lost. Keep backups. A new version may come with its own license text, for
+example with paid editions. We may remove older versions from download at
+any time. You may keep running any version you already have, under the
+license it came with.
+
+7. Open source components
+Some parts of the image are open source. Each keeps its own license, listed
+in THIRD_PARTY_NOTICES.txt. Nothing in this license limits any right you have
+under those licenses. Keep all notices that come with the image.
+The image includes libraries under the GNU Lesser General Public License,
+version 3 (LGPL-3.0): libvips, glib, pango, fribidi, librsvg, libheif,
+libexif, and proxy-libintl, in the package @img/sharp-libvips. You may change
+these libraries, run your changed copies in place of ours, and reverse
+engineer the image to debug such changes. This section overrides any
+restriction in this license for these libraries. THIRD_PARTY_NOTICES.txt
+gives the exact version of each library and the addresses of its source code
+and of the build scripts of @img/sharp-libvips. If an address does not work,
+open an issue at https://github.com/vitrant-cms/releases and we will give you
+the source code.
+
+8. Security
+Report a security problem to security@vitrant.com. Please do not post it
+publicly first. We will not start legal action for testing the image for
+security flaws if you report what you find here and do not access other
+people's data. Fixes come in the newest version. We do not fix older
+versions.
+
+9. Warranty
+The image is provided free of charge and "as is", with no warranty.
+
+10. Liability
+We accept no liability for damage caused by the image. This does not limit
+liability that the law does not allow us to limit, such as liability for
+intent, gross negligence, injury to life, body or health, or under product
+liability law. If you are a consumer, your mandatory rights as a consumer
+stay in full.
+
+11. Other rights and transfers
+This license gives you only the rights written in it. All other rights stay
+with us. We may license the image to others on other terms. You may not
+transfer or sublicense this license. We may transfer it to a company that
+takes over Vitrant. Do not use the name Vitrant or its logo, except to say
+in plain text that your site runs on Vitrant.
+
+12. Governing law and courts
+Austrian law governs this license, without the UN Convention on Contracts for
+the International Sale of Goods. Disputes go to the competent court in
+Vienna, Austria. Mandatory consumer rules of the country where you live still
+apply.
+
+13. General
+This license is the whole agreement about the image, unless we signed a
+separate written agreement with you. If a part of it is invalid, the rest
+stays in force. The English text prevails.
