@@ -4,6 +4,7 @@ Vitrant is a self-hosted CMS. This repository is the public side of its releases
 
 - `LICENSE.txt`: the license of the Vitrant image.
 - `cosign.pub`: the public key that verifies the signature of every image.
+- `SECURITY.md`: how to report a security problem, and which versions get fixes.
 - Releases: the install files of every version, with their checksums.
 - Issues: bug reports and license questions.
 - `llms/` and `llms.txt`: the [documentation for AI coding agents](#documentation-for-ai-coding-agents).
@@ -105,4 +106,4 @@ The installed files in `node_modules/@vitrant/<package>/llms/` match the install
 
 ## Security
 
-Report a security problem to security@vitrant.com. Do not open a public issue for it.
+Report a security problem to security@vitrant.com. Read [`SECURITY.md`](SECURITY.md) first.
