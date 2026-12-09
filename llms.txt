@@ -2,7 +2,7 @@
 
 > How to build a website frontend that Vitrant controls: blocks, templates, delivery, visual editing, and deploy. The files match the installed version of the package that ships them. Package code is minified and is not a source.
 
-These files match the version 0.33.2 of the `@vitrant` packages. A project that has a package installed reads `node_modules/@vitrant/<package>/llms/` instead, because those files match the installed version.
+These files match the version 0.33.3 of the `@vitrant` packages. A project that has a package installed reads `node_modules/@vitrant/<package>/llms/` instead, because those files match the installed version.
 
 The stacks, with their package, the file to read first, and the AGENTS.md template:
 
