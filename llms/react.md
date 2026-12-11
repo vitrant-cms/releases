@@ -154,7 +154,7 @@ Read this when you set up the machine and Vitrant.
 | React Router | 8, framework mode with `ssr: true` |
 | Vite | 8 |
 | TypeScript | 6.0 |
-| `@vitrant/react` and `@vitrant/devkit` | 0.33.0 |
+| `@vitrant/react` and `@vitrant/devkit` | 0.34.0 |
 
 You need these values from Vitrant.
 
@@ -193,7 +193,7 @@ Create an empty folder. Add these files.
     "check:pages": "node --env-file-if-exists=.env scripts/check-pages.ts"
   },
   "dependencies": {
-    "@vitrant/react": "0.33.0",
+    "@vitrant/react": "0.34.0",
     "@react-router/node": "^8.5.3",
     "@remix-run/node-fetch-server": "^1.1.0",
     "isbot": "^5.2.5",
@@ -203,7 +203,7 @@ Create an empty folder. Add these files.
     "sirv": "^3.0.2"
   },
   "devDependencies": {
-    "@vitrant/devkit": "0.33.0",
+    "@vitrant/devkit": "0.34.0",
     "@react-router/dev": "^8.5.3",
     "@types/node": "^24",
     "@types/react": "^19.2.0",
@@ -1896,6 +1896,7 @@ Read this when a block shows rich text, tables, images, links, embeds, or forms.
 | Link field | `context.resolveLink()` | Returns `{ href, external, rel? }`. `rel` is a list, so write `rel={link.rel?.join(' ')}` |
 | Embed, such as a video | `useVitrantEmbed()` | It loads a provider only after consent, see [next.md](next.md#embeds-and-consent) |
 | Form | `formSubmitterOf()`, `readFormValues()` | It posts to `/_vitrant/forms`, see [next.md](next.md#forms) |
+| Field of a form | `useVitrantFormInput(node, key)`, `formInputAttributes()` | One input of a form from a field of the type `form-input`, see [next.md](next.md#forms) |
 
 [core/delivery.md](core/delivery.md#rendering-helpers) has the rules behind each helper.
 
@@ -1905,6 +1906,10 @@ A form block needs these things in this frontend, in addition to the sample of [
 - A field without a name draws nothing for a visitor, and a notice in edit mode, as the sample of [next.md](next.md#forms) shows.
 - Always pass `startedAt`, the time at which the form appeared. The helper does not fill it.
 - `formSubmitterOf()` takes no menu key. For a form in a menu, call `submitVitrantForm()` of `@vitrant/react` and set `menu`.
+- Set `noValidate` on the `form` element. Then the browser shows no bubbles of its own, and the messages of the issues are the only messages.
+- Show the `message` of the whole form only when the answer has no `issues`. For an issue with a field, show only the message at the field.
+- `useVitrantFormInput(node, key)` is a plain function, not a React hook. It calls no hook, so a server block can call it, and you can call it inside a condition. It returns the value of the field `key`, or `undefined` when the value is not complete or an earlier field of the form has the same name. Draw nothing for a visitor then.
+- `readFormValues()` skips a radio input that is not selected. A group of radio inputs gives the value of the selected input, and nothing when none is selected.
 
 - Always set `breakpoints` in the schema of an image block, because they are the widths of `srcset`.
 - Never use an image component that rewrites the address, because the changed address answers 401.
@@ -2879,7 +2884,11 @@ Components and functions.
 | `embedOf` | `(target, granted, options, grant) => VitrantEmbed` | The same without a hook |
 | `createSessionConsent` | `() => VitrantConsentHook` | Consent that lasts for the session. A `VitrantConsentHook` has `granted(provider)`, `request(provider)`, and `subscribe(listener)` |
 | `formSubmitterOf` | `(context: BlockContext, endpoint?: string) => ({ form, values, startedAt }) => Promise<FormSubmitResult>` | Posts a form. The default endpoint is `FORMS_ENDPOINT`. It never throws |
-| `readFormValues` | `(form: { elements }) => Record<string, string \| boolean>` | Reads the values of a form element |
+| `readFormValues` | `(form: { elements }) => Record<string, string \| boolean>` | Reads the values of a form element. A checkbox is a boolean. It skips a radio input that is not selected |
+| `useVitrantFormInput` | `(node: FormTreeNode, key: string) => FormInputValue \| undefined` | Reads the `form-input` field `key` of a node. It is a plain function, not a hook. It is the function `formInputOf` of `@vitrant/core` under another name |
+| `formInputAttributes` | `(input: FormInputValue, id: string, invalid?: boolean) => { id, name, required, type?, autocomplete?, 'aria-invalid'?, 'aria-describedby'? }` | The semantic attributes of one input, without a class or a style. It gives no `type` for `select` and `textarea` |
+| `formInputProblems` | `(value: unknown, field?: FieldDefinition) => FormInputProblem[]` | What is wrong with a stored `form-input` value. A `FormInputProblem` has a `message`, and a `setting` (`FormInputSetting`) when one setting caused it |
+| `formDefinitionOf` | `(node: FormTreeNode) => FormDefinition \| undefined` | The fields of a published `form` node in the order of the page |
 | `useVitrantSearch` | `(locale?: string, write?: (address: string) => string) => VitrantSearch` | Site search in a component. It never throws |
 | `hasText` | `(value: unknown) => value is string` | A string with content |
 

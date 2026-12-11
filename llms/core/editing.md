@@ -591,14 +591,16 @@ In edit mode, do not set the attribute that hides, because the editor must still
 | File field | Offers a download | Use the link helper, and show the file name | The file downloads |
 | Table field, spreadsheet paste | Writes a table | Use the table component of your adapter. Let columns wrap, then scroll inside a box, with the caption outside it, see [Wide tables](#wide-tables). | Paste cells from a spreadsheet, and look at 390 px |
 | Embed field, **Settings**, **Embeds**, **Only these** | Adds a video, map, or player | Use the embed helper. Show the consent button, and add the frame only after consent. | No request to the provider before consent |
-| A block of type `form` or `newsletter`, with the field labels of your schema | Builds a form and selects where messages go | Send with `submitVitrantForm`, do not send in edit mode, show the message in edit mode | Publish, send one message, and receive it |
+| A block of type `form` with input blocks inside it, or a block of type `newsletter` | Builds a form from inputs, also inside layout blocks, and selects where messages go | Draw each input from its value, send with `submitVitrantForm`, do not send in edit mode, show the message in edit mode | Publish, send one message, and receive it |
 | Chart, table summary | Writes a text for the data | Show the summary near the chart | The summary shows |
 
 The image helper returns `attributes` (`src`, `srcset`, `sizes`, `alt`, `width`, `height`, `loading`, `decoding`), and optionally `placeholder` and `focal`. The `focal` values `x` and `y` go from 0 to 1. A width outside the allowed widths gets the answer 400 `width-not-allowed`. See [delivery.md](delivery.md#rendering-helpers). Draw something correct for a missing image too: the editor often adds the block before the picture.
 
 The embed helper returns a `state` of `unknown`, `consent`, or `granted`, a `label`, an `aspect`, and `grant()`. Use its `frame` attributes only when the state is `granted`. The providers are YouTube, Vimeo, Google Maps, OpenStreetMap, CodePen, and Spotify.
 
-A form block sends with `submitVitrantForm` and reads the values with `readFormValues`, both from `@vitrant/core`. `readFormValues` includes the hidden field against spam. A form without a destination blocks publishing. The editor adds destinations under **Settings**, the site, **Forms**, and tests them with **Send test**. See [delivery.md](delivery.md#forms).
+A form block sends with `submitVitrantForm` and reads the values with `readFormValues`, both from `@vitrant/core`. `readFormValues` includes the hidden field against spam. A form without a destination blocks publishing. A block with a `form-input` field outside a form blocks it too, and so does a form inside another form. The editor adds destinations under **Settings**, the site, **Forms**, and tests them with **Send test**. See [delivery.md](delivery.md#forms).
+
+In edit mode, an input without a name, and an input that repeats the name of an earlier input, draw a notice for the editor. Outside edit mode they draw nothing. The editor edits the label and the field name of an input in the props panel. Keep field names and choice values stable when you translate a form.
 
 ### Links, headings, menus, and site settings
 
@@ -772,7 +774,7 @@ The rules read the content and the declarations of your manifest. They do not re
 | `section-style-under-count`, `section-style-over-count`, `section-style-tiles-same-weight` | The items do not fit the section style | Declare correct counts for each style |
 | `page-content-missing`, `document-accessibility-unknown` | A page without its main content, or a document without a statement | The editor adds it |
 
-The render of a draft also reports problems. Examples are `unknown-block-type`, `unresolved-reference`, `asset-missing`, `link-target-missing`, `link-target-unpublished`, `form-destination-missing`, `quarantine-block`, and `migration-failed`. Each message names the cause. `heading-anchor-unpinned` is a warning that tells the editor which anchor address a heading gets.
+The render of a draft also reports problems. Examples are `unknown-block-type`, `unresolved-reference`, `asset-missing`, `link-target-missing`, `link-target-unpublished`, `form-destination-missing`, `input-outside-form`, `nested-form`, `quarantine-block`, and `migration-failed`. Each message names the cause. `heading-anchor-unpinned` is a warning that tells the editor which anchor address a heading gets.
 
 Block budgets are limits that you declare in the schema with `budget` and `justification`. The admin does not show them. See [content-model.md](content-model.md#lint-budgets-and-ci-checks).
 

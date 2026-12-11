@@ -76,7 +76,7 @@ Read this when you choose versions or prepare Vitrant before you create the proj
 | pnpm | 11 or later | Any package manager works. The commands in this file use pnpm |
 | `next` | `~16.4.5` | See the reason below |
 | `react`, `react-dom` | `^19.2.0` | The version that `create-next-app` writes fits |
-| `@vitrant/react` | 0.33.0 | The version these docs describe. It ships this file |
+| `@vitrant/react` | 0.34.0 | The version these docs describe. It ships this file |
 | `@vitrant/devkit` | The version of `@vitrant/react` | Only for the lint script in CI |
 | The Vitrant install | The release that ships these packages | [core/overview.md](core/overview.md#versions-and-compatibility) |
 
@@ -1046,6 +1046,7 @@ const en = {
       required: 'Fill in this field.',
       'too-long': `Use ${max} characters or fewer.`,
       'invalid-email': 'Enter an email address.',
+      'invalid-phone': 'Enter a phone number.',
       'invalid-option': 'Choose one of the options.',
     })[code],
   choose: 'Choose one',
@@ -1099,6 +1100,7 @@ const de: typeof en = {
       required: 'Bitte fülle dieses Feld aus.',
       'too-long': `Höchstens ${max} Zeichen.`,
       'invalid-email': 'Bitte gib eine E-Mail-Adresse ein.',
+      'invalid-phone': 'Bitte gib eine Telefonnummer ein.',
       'invalid-option': 'Bitte wähle eine der Optionen.',
     })[code],
   choose: 'Bitte wählen',
@@ -2189,7 +2191,7 @@ type VitrantSlotProps = BlockProps & { readonly name: string; readonly annotated
 
 Use the second form for lists and grids. A `div` between a grid and its items breaks the layout in the editor only.
 
-A repeatable slot holds many items of one type: set `itemType`, `defaultItem`, `addLabel`, `min`, and `max`. The item block sets `internal: true`, so the palette does not offer it alone. The form block below is an example: its slot `fields` holds `form-field` items.
+A repeatable slot holds many items of one type: set `itemType`, `defaultItem`, `addLabel`, `min`, and `max`. The item block sets `internal: true`, so the palette does not offer it alone. A slot that must take several block types uses `allow` in place of `itemType`. The form block below is an example: its slot `fields` allows the field blocks.
 
 - When `node.slots?.['items']` is empty, draw no list for a visitor. Draw the container in edit mode, so an editor can add the first item.
 - Always give the empty container a width where its width comes from its content, such as in a flex row. The editor gives an empty slot element `display: block` and a minimum height of 40 px, and no width. A slot of width zero takes no click and no drop. Set it on your own class, such as `.language-list:empty { min-inline-size: 8rem; }`.
@@ -2600,7 +2602,74 @@ interface VitrantConsentHook {
 
 ### Forms
 
-The API reads a form from the published page. It needs these names: the block type `form` with `name`, `destination`, and the slot `fields`, and the block type `form-field` with `name`, `kind`, `label`, `required`, and `options`. [core/delivery.md](core/delivery.md#forms) gives the rules and the answers.
+Build a form from field blocks. A field block has one field of the type `form-input`, and it draws one input. The `form` block takes these blocks in its slot `fields`. It can also take a text block, or a row block that holds field blocks. Read the value of a field with `useVitrantFormInput(node, key)`. Read the published field order with `formDefinitionOf(node)`. The old block `form-field` still works, but never use it for a new form. The rules of the value are in [core/content-model.md](core/content-model.md#typed-form-inputs).
+
+Each field block has the same shape. Only `type`, `label`, and `input` change. Declare one block type for each input type. The block type names are examples. Vitrant reads the field type `form-input`, not the name of the block.
+
+| Block type | `input` |
+| --- | --- |
+| `form-text` | `text` |
+| `form-email` | `email` |
+| `form-tel` | `tel` |
+| `form-textarea` | `textarea` |
+| `form-select` | `select` |
+| `form-checkbox` | `checkbox` |
+| `form-radio` | `radio` |
+
+```ts file=src/blocks/FormEmail.schema.ts
+import type { BlockSchema } from '@vitrant/react'
+
+const schema: BlockSchema = {
+  type: 'form-email',
+  label: 'Email address',
+  description: 'An email address field for a form.',
+  schemaVersion: 1,
+  internal: true,
+  category: 'interaction',
+  fields: { answer: { type: 'form-input', input: 'email', label: 'Form input', required: true } },
+}
+export default schema
+```
+
+Save as `src/blocks/FormEmail.tsx`:
+
+```tsx
+import { annotatorOf, type BlockProps, formInputAttributes, isEditMode, useVitrantFormInput } from '@vitrant/react'
+import type { ReactNode } from 'react'
+import { domIdOf } from './values.ts'
+
+export default function FormEmail(props: BlockProps): ReactNode {
+  const answer = useVitrantFormInput(props.node, 'answer')
+  const annotate = annotatorOf(props)
+  if (answer === undefined) {
+    return isEditMode(props.context) ? <p {...annotate()}>Visitors do not see this field. Its settings are not complete.</p> : null
+  }
+  const id = domIdOf(props.context.occurrenceId, 'control')
+  const { autocomplete, ...attributes } = formInputAttributes(answer, id)
+  return (
+    <div {...annotate()}>
+      <label htmlFor={id}>{answer.label}</label>
+      <input {...attributes} autoComplete={autocomplete} placeholder={answer.placeholder} />
+    </div>
+  )
+}
+```
+
+`useVitrantFormInput(node, key)` is a plain function, not a React hook. It calls no hook, so a server block can call it, and you can call it inside a condition. It returns `undefined` when the stored value is not complete, or when an earlier field of the form has the same name. Draw nothing for a visitor then, and a notice in edit mode. Otherwise the value has `input`, `name`, `label`, `required`, and, when set, `help`, `placeholder`, `autocomplete`, and `choices`. `formInputAttributes(answer, id, invalid)` gives `id`, `name`, `required`, `type`, `autocomplete`, `aria-invalid`, and `aria-describedby` for an `input`. It adds no class and no style. In JSX, pass `autocomplete` as `autoComplete`. `formInputProblems(value)` lists what is wrong with a stored value. Each problem has a `message`, and a `setting` when one setting caused it. Use it to name the setting in the notice of edit mode.
+
+Draw each input type as follows.
+
+| `answer.input` | Draw |
+| --- | --- |
+| `text`, `email`, `tel` | An `input`. `formInputAttributes` sets its `type` |
+| `textarea` | A `textarea`. Give it the `name`, `id`, and `required` of the attributes, and no `type` |
+| `select` | A `select` with a first empty `option` and one `option` for each of `choices`. Use `answer.placeholder` as the text of the empty option |
+| `checkbox` | An `input type="checkbox"` and a `label` that holds `<VitrantRichText value={answer.label} />`. The label of a checkbox is rich text, not a string |
+| `radio` | A `fieldset` with a `legend` of `answer.label`, and one `input type="radio"` with `name`, `value`, and a `label` for each of `choices` |
+
+Show `answer.help` under the input in an element with the id `<id>-help`, and the issue in an element with the id `<id>-error`. `formInputAttributes` points `aria-describedby` at these ids. For a radio group, set `name`, `value`, and `required` on each radio input yourself, because `formInputAttributes` gives no `value`. A row block has slots of its own, and each slot holds field blocks. Draw the slots with `VitrantSlot`. Vitrant reads the fields of a form in the order of the page, also inside rows.
+
+The API reads a form from the published page. It needs these names: the block type `form` with `name`, `destination`, and the slot `fields`, and child blocks with declared `form-input` fields. Legacy `form-field` blocks also work. [core/delivery.md](core/delivery.md#forms) gives the rules and the answers.
 
 Save as `src/blocks/FormBlock.schema.ts`:
 
@@ -2667,11 +2736,11 @@ const schema: BlockSchema = {
   slots: {
     fields: {
       label: 'Fields',
-      itemType: 'form-field',
+      allow: ['form-text', 'form-email', 'form-tel', 'form-textarea', 'form-select', 'form-checkbox', 'form-radio', 'form-field', 'text', 'form-row'],
       min: 1,
       max: 20,
       addLabel: 'Add field',
-      defaultItem: { type: 'form-field', props: { label: 'Your name', name: 'name', kind: 'text', required: true } },
+      defaultItem: { type: 'form-text', props: { answer: { label: 'Your name', name: 'name', input: 'text', required: true } } },
     },
   },
   sections: [
@@ -2683,15 +2752,15 @@ const schema: BlockSchema = {
 export default schema
 ```
 
-Save as `src/blocks/FormField.schema.ts`:
+The old field block `form-field` stays for forms that exist. A new form uses the field blocks above. Save as `src/blocks/FormField.schema.ts`:
 
 ```ts
 import { type BlockSchema, FORM_FIELD_KINDS, FORM_FIELD_NAME_SCHEMA_PATTERN } from '@vitrant/react'
 
 const schema: BlockSchema = {
   type: 'form-field',
-  label: 'Form field',
-  description: 'One question of a form: a line, a paragraph, a choice, or a check box.',
+  label: 'Old form field',
+  description: 'The old way to add a field. New forms use the field blocks, such as Short text or Checkbox.',
   schemaVersion: 1,
   internal: true,
   placeholder: 'Write the question of this field.',
@@ -2721,7 +2790,7 @@ const schema: BlockSchema = {
     kind: {
       type: 'enum',
       options: [...FORM_FIELD_KINDS],
-      labels: { text: 'One line', email: 'Email address', textarea: 'Paragraph', select: 'Choice list', checkbox: 'Check box' },
+      labels: { text: 'One line', email: 'Email address', tel: 'Phone number', textarea: 'Paragraph', select: 'Choice list', checkbox: 'Check box' },
       default: 'text',
       label: 'Answer type',
       description: 'Pick what a visitor can enter.',
@@ -2831,7 +2900,7 @@ export default function FormBlock(props: BlockProps): ReactNode {
         </div>
         {failure === undefined ? null : (
           <div role="alert">
-            <p>{failure.issues.length > 0 ? words.formCheckFields : words.formFailed}</p>
+            {failure.issues.length === 0 ? <p>{words.formFailed}</p> : null}
             <ul>
               {failure.issues.map((issue) => (
                 <li key={`${issue.field}:${issue.code}`}>
@@ -2855,6 +2924,8 @@ export default function FormBlock(props: BlockProps): ReactNode {
   )
 }
 ```
+
+Set `noValidate` on the `form` element, as the sample does. Then the browser shows no bubbles of its own, and the messages of the issues are the only messages. Show the summary line of the whole form only when the refusal has no `issues`, as the sample does. A real block shows the message of an issue at its field, so a summary line on top is not needed. The list of the sample keeps the sample short.
 
 The block shows your own words per `code`. The `message` of Vitrant exists in English and German only for a field, and in English only for the whole form, so it is the last resort. See [core/delivery.md](core/delivery.md#send-it).
 
@@ -2923,6 +2994,7 @@ The function posts to `/_vitrant/forms` of your own site. It never throws. A net
 - Always draw the hidden input named `HONEYPOT_FIELD` and set `startedAt` when the form appears. A form sent within 3 seconds is refused by default.
 - Send only when `context.renderMode` is `'production'`, so a preview creates no message.
 - Block a second submit while one runs.
+- `readFormValues()` reads a checkbox as a boolean. It skips a radio input that is not selected, so a radio group gives the value of the selected input, and nothing when none is selected.
 
 To verify: add a destination under **Forms** in the site settings, publish a page with the form, and send it.
 

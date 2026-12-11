@@ -279,12 +279,12 @@ Read this when you set environment variables.
 
 Published content needs no token. Anyone who can reach the read routes of the API can read published pages.
 
-Start the CMS with Docker. Use the image tag that matches the major and minor version of your packages.
+Start Vitrant with Docker. Use the image tag that matches the major and minor version of your packages.
 Generate the token once. Run the frontend in the same shell.
 
 ```sh
 export VITRANT_MANIFEST_TOKEN="$(openssl rand -hex 32)"
-docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.33
+docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.34
 docker logs vitrant-dev
 export VITRANT_API_URL=http://localhost:4400
 export VITRANT_ADMIN_ORIGINS=http://localhost:4400
@@ -293,7 +293,7 @@ export VITRANT_ADMIN_ORIGINS=http://localhost:4400
 Open `http://localhost:4400/admin/` and enter the setup token from the container log.
 Create a site with your frontend's site id and frontend id. Under **Preview**, set **Frontend URL** to your dev server address.
 Use `localhost` for both browser addresses. The ports must differ.
-The container keeps the CMS data in the named volume. Use the cookie setting above for local HTTP only.
+The container keeps the Vitrant data in the named volume. Use the cookie setting above for local HTTP only.
 
 On save, the API activates a compatible schema immediately. The visible admin follows it at its next five-second check.
 The dev server reloads components in the preview frame. If the API refuses a change, the terminal lists the blockers.

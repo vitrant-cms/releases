@@ -91,7 +91,7 @@ This guide describes these package versions. Read the versions that you installe
 
 | Package | Version | Add it to `dependencies` when |
 | --- | --- | --- |
-| `@vitrant/angular` | 0.33.0 | `dependencies`, always. `ng add` does it. |
+| `@vitrant/angular` | 0.34.0 | `dependencies`, always. `ng add` does it. |
 | `@vitrant/devkit` | The version of `@vitrant/angular` | `devDependencies`, only for the checks in CI. |
 
 Your code imports no other Vitrant package. The main entry of `@vitrant/angular` also exports every name of `@vitrant/core`, and `@vitrant/angular/server` every name of `@vitrant/core/server`.
@@ -1911,6 +1911,7 @@ const ENGLISH: BlockCopy = {
     required: () => 'Fill in this field.',
     'too-long': (issue) => `Use ${issue.max} characters or fewer.`,
     'invalid-email': () => 'Enter an email address.',
+    'invalid-phone': () => 'Enter a phone number.',
     'invalid-option': () => 'Choose one of the options.',
   },
   contents: 'On this page',
@@ -3148,6 +3149,79 @@ export function provideSiteEmbedProviders(): EnvironmentProviders {
 
 ### Forms
 
+Build a form from field blocks. A field block has one field of the type `form-input`, and it draws one input. The `form` block takes these blocks in its slot `fields`. It can also take a text block, or a row block that holds field blocks. Read the value of a field with `injectVitrantFormInput(key)`. Read the published field order with `formDefinitionOf(node)`. The old block `form-field` still works, but never use it for a new form. The rules of the value are in [core/content-model.md](./core/content-model.md#typed-form-inputs).
+
+Each field block has the same shape. Only `type`, `label`, and `input` change. Declare one block type for each input type. The block type names are examples. Vitrant reads the field type `form-input`, not the name of the block.
+
+| Block type | `input` |
+| --- | --- |
+| `form-text` | `text` |
+| `form-email` | `email` |
+| `form-tel` | `tel` |
+| `form-textarea` | `textarea` |
+| `form-select` | `select` |
+| `form-checkbox` | `checkbox` |
+| `form-radio` | `radio` |
+
+```ts file=src/app/blocks/form-email.schema.ts
+import type { BlockSchema } from '@vitrant/angular'
+
+const schema: BlockSchema = {
+  type: 'form-email',
+  label: 'Email address',
+  description: 'An email address field for a form.',
+  schemaVersion: 1,
+  internal: true,
+  category: 'interaction',
+  fields: { answer: { type: 'form-input', input: 'email', label: 'Form input', required: true } },
+}
+export default schema
+```
+
+File `src/app/blocks/form-email.ts`:
+
+```ts
+import { Component, computed, type InputSignal, input, type Signal } from '@angular/core'
+import { type BlockContext, type BlockInputs, type FormInputValue, injectVitrantFormInput, type ProjectedNode } from '@vitrant/angular'
+
+@Component({
+  selector: 'div[appFormEmail]',
+  template: `
+    @if (answer(); as value) {
+      <label [for]="id()">{{ value.label }}</label>
+      <input
+        type="email"
+        [id]="id()"
+        [name]="value.name"
+        [required]="value.required"
+        [attr.autocomplete]="value.autocomplete ?? 'email'"
+        [attr.placeholder]="value.placeholder ?? null"
+      />
+    }
+  `,
+})
+export class FormEmail implements BlockInputs {
+  readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
+  readonly context: InputSignal<BlockContext> = input.required<BlockContext>()
+  protected readonly answer: Signal<FormInputValue | undefined> = injectVitrantFormInput('answer')
+  protected readonly id: Signal<string> = computed(() => `field-${this.context().occurrenceId}`)
+}
+```
+
+`injectVitrantFormInput(key)` needs an injection context, such as a field initializer of a block. It returns a signal of the value of the field `key`. The signal is `undefined` when the stored value is not complete, or when an earlier field of the form has the same name. Draw nothing for a visitor then, and a notice in edit mode. Otherwise the value has `input`, `name`, `label`, `required`, and, when set, `help`, `placeholder`, `autocomplete`, and `choices`. `formInputAttributes(value, id, invalid)` gives `id`, `name`, `required`, `type`, `autocomplete`, `aria-invalid`, and `aria-describedby` for an `input`, with no class and no style. Angular has no spread for attributes, so bind them one by one. `formInputProblems(value)` lists what is wrong with a stored value. Each problem has a `message`, and a `setting` when one setting caused it. Use it to name the setting in the notice of edit mode.
+
+Draw each input type as follows.
+
+| `value.input` | Draw |
+| --- | --- |
+| `text`, `email`, `tel` | An `input` with that `type` |
+| `textarea` | A `textarea` |
+| `select` | A `select` with a first empty `option` and one `option` for each of `choices`. Use `value.placeholder` as the text of the empty option |
+| `checkbox` | An `input type="checkbox"` and a `label` that holds an element with `[vitrantRichText]="value.label"`. The label of a checkbox is rich text, not a string |
+| `radio` | A `fieldset` with a `legend` of `value.label`, and one `input type="radio"` with `name`, `value`, and a `label` for each of `choices` |
+
+Show `value.help` under the input in an element with the id `<id>-help`, and the issue in an element with the id `<id>-error`. Set `aria-invalid` on the input that has an issue, and `aria-describedby` on the ids of the help and the issue. A row block has slots of its own, and each slot holds field blocks. Draw the slots with `*appSlot`, as the form block does. Vitrant reads the fields of a form in the order of the page, also inside rows.
+
 A form block holds field blocks in a slot. The component sends the values with `injectVitrantFormSubmit()`, which posts to `/_vitrant/forms` below the base path. The server relays the request to the API, sets the site itself, and refuses a body over 64 KB. It needs no `@angular/forms`. `injectVitrantFormSubmit()` and a form block do not send from a menu, because `submit()` takes no menu key. For a form in a menu, call `submitVitrantForm()` of `@vitrant/angular` and set `menu`, see [Send it](./core/delivery.md#send-it).
 
 The result of the helper:
@@ -3166,7 +3240,7 @@ Inside a block, leave out `path`. The helper sends the content path of the entry
 
 File `src/app/blocks/form.schema.ts`:
 
-```ts
+```ts file=src/app/blocks/form.schema.ts
 import type { BlockSchema } from '@vitrant/angular'
 
 const schema: BlockSchema = {
@@ -3181,7 +3255,6 @@ const schema: BlockSchema = {
   fields: {
     name: {
       type: 'text',
-      searchable: false,
       label: 'Form name',
       description: 'A short name in lowercase letters. The messages carry it.',
       example: 'studio-contact',
@@ -3209,8 +3282,6 @@ const schema: BlockSchema = {
       label: 'Button text',
       description: 'The words on the send button. Without them the button says "Send".',
       example: 'Send message',
-      inline: true,
-      searchable: false,
       max: 30,
     },
     successMessage: {
@@ -3218,19 +3289,31 @@ const schema: BlockSchema = {
       label: 'Thank-you text',
       description: 'Shown after the message is sent. Without it a standard sentence shows.',
       example: 'Thank you. We write back within two days.',
-      inline: true,
-      searchable: false,
       max: 200,
     },
   },
   slots: {
     fields: {
       label: 'Fields',
-      itemType: 'form-field',
+      allow: [
+        'form-text',
+        'form-email',
+        'form-tel',
+        'form-textarea',
+        'form-select',
+        'form-checkbox',
+        'form-radio',
+        'form-field',
+        'text',
+        'form-row',
+      ],
       min: 1,
       max: 20,
       addLabel: 'Add field',
-      defaultItem: { type: 'form-field', props: { label: 'Your message', name: 'message', kind: 'textarea', required: true } },
+      defaultItem: {
+        type: 'form-textarea',
+        props: { answer: { label: 'Your message', name: 'message', input: 'textarea', required: true } },
+      },
     },
   },
 }
@@ -3272,7 +3355,7 @@ import { isEditing, textProp } from './lib/props.ts'
   selector: 'form[appForm]',
   imports: [AppSlot, VitrantField, VitrantSlotContainer],
   providers: [FormIssuesState],
-  host: { '(submit)': 'send($event)' },
+  host: { '(submit)': 'send($event)', novalidate: '' },
   template: `
     @if (heading() || editing()) {
       <h2 [vitrantField]="'heading'">{{ heading() }}</h2>
@@ -3354,6 +3437,8 @@ export class FormBlock implements BlockInputs {
 }
 ```
 
+Set `novalidate` on the `form` element, as the sample does. Then the browser shows no bubbles of its own, and the messages of the issues are the only messages. Show the line of the whole form (`failure`) only when the refusal has no `issues`. For an issue with a field, the field shows its message, and no line on top of the form repeats it.
+
 The send button needs two markups, because a typed space presses a `<button>`, see [The element of an inline field](./core/editing.md#the-element-of-an-inline-field). Style the class `button` in `src/styles.css`, for the `<button>` and the `<span>` alike. The edit page shows the thank-you text too, because the editor cannot send the form to see it.
 
 The sample shares the field messages through a small service of your project.
@@ -3378,7 +3463,7 @@ export class FormIssuesState {
 ```ts file=src/app/blocks/lib/form-issues.ts
 import type { FormSubmitResult } from '@vitrant/angular'
 
-export const FORM_FIELD_KINDS = ['text', 'email', 'textarea', 'select', 'checkbox'] as const
+export const FORM_FIELD_KINDS = ['text', 'email', 'tel', 'textarea', 'select', 'checkbox'] as const
 export type FormFieldKind = (typeof FORM_FIELD_KINDS)[number]
 
 /**
@@ -3425,19 +3510,19 @@ export function issueTextsOf(result: FormSubmitResult | undefined, words: IssueW
 
 `formFailureText()` of `form-issues.ts` is not in use in this form.
 
-The field block draws one control per kind:
+The old field block `form-field` draws one control per kind. Use it only to keep a form that exists. A new form uses the field blocks above:
 
 File `src/app/blocks/form-field.schema.ts`:
 
-```ts
+```ts file=src/app/blocks/form-field.schema.ts
 import type { BlockSchema } from '@vitrant/angular'
 
 const schema: BlockSchema = {
   type: 'form-field',
-  label: 'Form field',
+  label: 'Old form field',
   schemaVersion: 1,
   internal: true,
-  description: 'One field of a form.',
+  description: 'The old way to add a field. New forms use the field blocks, such as Short text or Checkbox.',
   fields: {
     label: {
       type: 'text',
@@ -3450,7 +3535,6 @@ const schema: BlockSchema = {
     },
     name: {
       type: 'text',
-      searchable: false,
       label: 'Field name',
       description: 'A short name in lowercase letters. The message carries the answer under this name.',
       example: 'email',
@@ -3462,8 +3546,15 @@ const schema: BlockSchema = {
       type: 'enum',
       label: 'Kind of answer',
       description: 'What the visitor can enter.',
-      options: ['text', 'email', 'textarea', 'select', 'checkbox'],
-      labels: { text: 'One line', email: 'Email address', textarea: 'Several lines', select: 'Choice from a list', checkbox: 'Check box' },
+      options: ['text', 'email', 'tel', 'textarea', 'select', 'checkbox'],
+      labels: {
+        text: 'One line',
+        email: 'Email address',
+        tel: 'Phone number',
+        textarea: 'Several lines',
+        select: 'Choice from a list',
+        checkbox: 'Check box',
+      },
       default: 'text',
       required: true,
     },
@@ -3475,7 +3566,6 @@ const schema: BlockSchema = {
     },
     options: {
       type: 'text',
-      searchable: false,
       label: 'Choices',
       description: 'One choice per line. Only a choice from a list uses them.',
       example: 'Mugs\nCourses\nSomething else',
@@ -3484,7 +3574,6 @@ const schema: BlockSchema = {
     },
     placeholder: {
       type: 'text',
-      searchable: false,
       label: 'Hint',
       description: 'A grey example inside the empty field.',
       example: 'name@example.com',
@@ -3507,12 +3596,17 @@ import { type BlockContext, type BlockInputs, type ProjectedNode, VitrantField }
 import { FieldError, fieldErrorId } from './lib/field-error.ts'
 import { FORM_FIELD_KINDS, type FormFieldKind, fieldIssueText, optionList } from './lib/form-issues.ts'
 import { FormIssuesState } from './lib/form-issues-state.ts'
-import { flagProp, optionProp, textProp } from './lib/props.ts'
+import { flagProp, isEditing, optionProp, textProp } from './lib/props.ts'
 
 @Component({
   selector: 'div[appFormField]',
   imports: [VitrantField, FieldError],
   template: `
+    @if (!name()) {
+      @if (editing()) {
+        <p>{{ repeated() ? 'Another field of this form has this name. Give this field its own name.' : 'Visitors cannot answer this field because it has no name. Enter a Field name.' }}</p>
+      }
+    } @else {
     @if (kind() !== 'checkbox') {
       <label [for]="inputId()" [vitrantField]="'label'">{{ label() }}</label>
       @if (required()) {
@@ -3539,7 +3633,7 @@ import { flagProp, optionProp, textProp } from './lib/props.ts'
           [attr.aria-invalid]="problem() ? 'true' : null"
           [attr.aria-describedby]="problem() ? errorId() : null"
         >
-          <option value=""></option>
+          <option value="">{{ placeholder() ?? 'Choose' }}</option>
           @for (option of options(); track option) {
             <option [value]="option">{{ option }}</option>
           }
@@ -3558,7 +3652,7 @@ import { flagProp, optionProp, textProp } from './lib/props.ts'
       }
       @default {
         <input
-          [type]="kind() === 'email' ? 'email' : 'text'"
+          [type]="kind() === 'tel' ? 'tel' : kind() === 'email' ? 'email' : 'text'"
           [id]="inputId()"
           [name]="name()"
           [required]="required()"
@@ -3570,17 +3664,52 @@ import { flagProp, optionProp, textProp } from './lib/props.ts'
       }
     }
     <app-field-error />
+    }
   `,
-  ...
+  styles: `
+    :host {
+      display: block;
+    }
+    label {
+      display: inline-block;
+      margin-bottom: 0.25rem;
+      font-weight: 600;
+    }
+    .mark {
+      margin-inline-start: 0.25em;
+    }
+    input:not([type='checkbox']),
+    textarea,
+    select {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      padding: 0.5em 0.75em;
+      border: 1px solid var(--site-line, #d9d0c3);
+      border-radius: 0.375rem;
+      font: inherit;
+    }
+    input[type='checkbox'] {
+      margin-inline-end: 0.5em;
+    }
+    input[type='checkbox'] + label {
+      font-weight: 400;
+    }
+  `,
 })
 export class FormField implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
   readonly context: InputSignal<BlockContext> = input.required<BlockContext>()
 
+  protected readonly editing = computed(() => isEditing(this.context()))
   private readonly state = inject(FormIssuesState, { optional: true })
   protected readonly kind: Signal<FormFieldKind> = computed(() => optionProp(this.node(), 'kind', FORM_FIELD_KINDS, 'text'))
   protected readonly label: Signal<string> = computed(() => textProp(this.node(), 'label'))
-  protected readonly name: Signal<string> = computed(() => textProp(this.node(), 'name'))
+  protected readonly repeated: Signal<boolean> = computed(() => {
+    const repeats = this.node().props['_formRepeated']
+    return Array.isArray(repeats) && repeats.length > 0
+  })
+  protected readonly name: Signal<string> = computed(() => (this.repeated() ? '' : textProp(this.node(), 'name')))
   protected readonly required: Signal<boolean> = computed(() => flagProp(this.node(), 'required'))
   protected readonly placeholder: Signal<string | null> = computed(() => textProp(this.node(), 'placeholder') || null)
   protected readonly options: Signal<readonly string[]> = computed(() => optionList(textProp(this.node(), 'options')))
@@ -5832,10 +5961,13 @@ injectVitrantEmbed(address: Signal<string | undefined>, options?: MaybeSignal<Vi
 provideVitrantConsent(hook: VitrantConsentHook): EnvironmentProviders
 provideVitrantEmbedProviders(registry: Registry<EmbedProvider>): EnvironmentProviders
 injectVitrantFormSubmit(endpoint?: string, options?: { fetch?: typeof fetch }): VitrantFormSubmit
+injectVitrantFormInput(key: string): Signal<FormInputValue | undefined>   the form-input field key of the current block
 vitrantHeadEntries(head: VitrantHead): VitrantHeadEntries
 describeDraftIssues(issues: readonly VitrantDraftIssue[]): string
 hasText(value: unknown): value is string
 ```
+
+The form input helpers `formInputAttributes`, `formInputProblems`, `formDefinitionOf`, `readFormValues`, and the types `FormInputValue`, `FormInputProblem`, and `FormInputSetting` come from `@vitrant/core`. This entry exports them too.
 
 `VitrantHeadService` is an injectable with `apply(head: VitrantHead): void` and `clear(): void`.
 

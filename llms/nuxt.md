@@ -80,9 +80,9 @@ Read this when you install the tools.
 | `vue` | 3.5 or later | |
 | `vue-router` | 5 | The version that Nuxt 4.7 uses |
 | `typescript` | `~6.0.3` | The Vue compiler does not work with TypeScript 7 |
-| `@vitrant/vue` | 0.33 | This file describes this version. Blocks import their types and helpers from it |
-| `@vitrant/devkit` | 0.33 | Optional. The command line for lint and push, and checks of served pages for your tests |
-| Vitrant API and admin | 0.33 | The install that this adapter version comes with |
+| `@vitrant/vue` | 0.34 | This file describes this version. Blocks import their types and helpers from it |
+| `@vitrant/devkit` | 0.34 | Optional. The command line for lint and push, and checks of served pages for your tests |
+| Vitrant API and admin | 0.34 | The install that this adapter version comes with |
 
 Take these facts from the Vitrant install and its operator before you start. Do not guess them.
 
@@ -156,7 +156,7 @@ The finished `package.json` looks like this:
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@vitrant/vue": "^0.33.0",
+    "@vitrant/vue": "^0.34.0",
     "nuxt": "^4.7.0",
     "vue": "^3.5.42",
     "vue-router": "^5.3.0"
@@ -784,6 +784,7 @@ const ENGLISH = {
       required: 'Fill in this field.',
       'too-long': `Use ${max} characters or fewer.`,
       'invalid-email': 'Enter an email address.',
+      'invalid-phone': 'Enter a phone number.',
       'invalid-option': 'Choose one of the options.',
     })[code],
   notFoundTitle: 'Page not found',
@@ -824,6 +825,7 @@ const GERMAN: Words = {
       required: 'Bitte füllen Sie dieses Feld aus.',
       'too-long': `Höchstens ${max} Zeichen.`,
       'invalid-email': 'Bitte geben Sie eine E-Mail-Adresse ein.',
+      'invalid-phone': 'Bitte geben Sie eine Telefonnummer ein.',
       'invalid-option': 'Bitte wählen Sie eine der Optionen.',
     })[code],
   notFoundTitle: 'Seite nicht gefunden',
@@ -2044,11 +2046,81 @@ The built-in consent remembers a grant until the browser tab closes (`createSess
 
 ### Forms
 
+Build a form from field blocks. A field block has one field of the type `form-input`, and it draws one input. The `form` block takes these blocks in its slot `fields`. It can also take a text block, or a row block that holds field blocks. Read the value of a field with `useVitrantFormInput(key)`. Read the published field order with `formDefinitionOf(node)`. The old block `form-field` still works, but never use it for a new form. The rules of the value are in [core/content-model.md](core/content-model.md#typed-form-inputs).
+
+Each field block has the same shape. Only `type`, `label`, and `input` change. Declare one block type for each input type. The block type names are examples. Vitrant reads the field type `form-input`, not the name of the block.
+
+| Block type | `input` |
+| --- | --- |
+| `form-text` | `text` |
+| `form-email` | `email` |
+| `form-tel` | `tel` |
+| `form-textarea` | `textarea` |
+| `form-select` | `select` |
+| `form-checkbox` | `checkbox` |
+| `form-radio` | `radio` |
+
+```ts file=app/blocks/FormEmail.schema.ts
+import type { BlockSchema } from '@vitrant/vue'
+
+const schema: BlockSchema = {
+  type: 'form-email',
+  label: 'Email address',
+  description: 'An email address field for a form.',
+  schemaVersion: 1,
+  internal: true,
+  category: 'interaction',
+  fields: { answer: { type: 'form-input', input: 'email', label: 'Form input', required: true } },
+}
+export default schema
+```
+
+File `app/blocks/FormEmail.vue`:
+
+```vue
+<template>
+  <div v-if="answer" v-bind="annotate()">
+    <label :for="id">{{ answer.label }}</label>
+    <input v-bind="attributes" :placeholder="answer.placeholder">
+    <p v-if="issue" :id="`${id}-error`" role="alert">{{ issue.message }}</p>
+  </div>
+  <p v-else-if="isEditMode(context)" v-bind="annotate()">Visitors do not see this field. Its settings are not complete.</p>
+</template>
+
+<script setup lang="ts">
+import { type BlockProps, formInputAttributes, isEditMode, useAnnotate, useVitrantFormInput } from '@vitrant/vue'
+import { computed, inject } from 'vue'
+import { FORM_ISSUES_KEY } from './form-issues.ts'
+
+const props = defineProps<BlockProps>()
+const annotate = useAnnotate()
+const answer = useVitrantFormInput('answer')
+const issues = inject(FORM_ISSUES_KEY, undefined)
+const issue = computed(() => issues?.value.find((item) => item.field === answer.value?.name))
+const id = computed(() => `field-${props.node.occurrenceId}`)
+const attributes = computed(() => answer.value && formInputAttributes(answer.value, id.value, issue.value !== undefined))
+</script>
+```
+
+`useVitrantFormInput(key)` takes the key of the field and returns a computed value. The value is `undefined` when the stored value is not complete, or when an earlier field of the form has the same name. Draw nothing for a visitor then, and a notice in edit mode. Otherwise the value has `input`, `name`, `label`, `required`, and, when set, `help`, `placeholder`, `autocomplete`, and `choices`. `formInputAttributes(answer, id, invalid)` gives `id`, `name`, `required`, `type`, `autocomplete`, `aria-invalid`, and `aria-describedby` for an `input`, with no class and no style. `formInputProblems(value)` lists what is wrong with a stored value. Each problem has a `message`, and a `setting` when one setting caused it. Use it to name the setting in the notice of edit mode. Import these names from `@vitrant/vue`. The module does not auto-import them.
+
+Draw each input type as follows.
+
+| `answer.input` | Draw |
+| --- | --- |
+| `text`, `email`, `tel` | An `input`. `formInputAttributes` sets its `type` |
+| `textarea` | A `textarea`. Give it the `name`, `id`, and `required` of the attributes, and no `type` |
+| `select` | A `select` with a first empty `option` and one `option` for each of `choices`. Use `answer.placeholder` as the text of the empty option |
+| `checkbox` | An `input type="checkbox"` and a `label` that holds `<VitrantRichText :value="answer.label" />`. The label of a checkbox is rich text, not a string |
+| `radio` | A `fieldset` with a `legend` of `answer.label`, and one `input type="radio"` with `name`, `value`, and a `label` for each of `choices` |
+
+Show `answer.help` under the input in an element with the id `<id>-help`, and the issue in an element with the id `<id>-error`. `formInputAttributes` points `aria-describedby` at these ids. For a radio group, set `name`, `value`, and `required` on each radio input yourself, because `formInputAttributes` gives no `value`. A row block has slots of its own, and each slot holds field blocks. Draw the slots with `VitrantSlot`. Vitrant reads the fields of a form in the order of the page, also inside rows.
+
 A form is a block with a slot of field blocks. The module posts to `/_vitrant/forms` on your origin and passes the message to Vitrant. A site manager sets the destination (email or webhook) in the admin. Without a destination the form cannot be published. The destination, the field names, and the other settings of a form are panel fields. Only its visible texts can be inline.
 
 File `app/blocks/FormBlock.schema.ts`:
 
-```ts
+```ts file=app/blocks/FormBlock.schema.ts
 import type { BlockSchema } from '@vitrant/vue'
 
 const schema: BlockSchema = {
@@ -2079,18 +2151,36 @@ const schema: BlockSchema = {
       example: 'Ask us anything',
       semantics: { role: 'heading', level: 2 },
     },
-    submitLabel: { type: 'text', inline: true, searchable: false, max: 40, default: 'Send', label: 'Button label' },
+    submitLabel: { type: 'text', max: 40, default: 'Send', label: 'Button label' },
     successMessage: {
       type: 'text',
-      inline: true,
-      searchable: false,
       multiline: true,
       max: 300,
       default: 'Thank you. Your message was sent.',
       label: 'Message after sending',
     },
   },
-  slots: { fields: { label: 'Fields', itemType: 'form-field', addLabel: 'Add field', min: 1, max: 20 } },
+  slots: {
+    fields: {
+      label: 'Fields',
+      allow: [
+        'form-text',
+        'form-email',
+        'form-tel',
+        'form-textarea',
+        'form-select',
+        'form-checkbox',
+        'form-radio',
+        'form-field',
+        'text',
+        'form-row',
+      ],
+      addLabel: 'Add field',
+      defaultItem: { type: 'form-text', props: { answer: { label: 'Your name', name: 'name', input: 'text', required: true } } },
+      min: 1,
+      max: 20,
+    },
+  },
 }
 
 export default schema
@@ -2199,7 +2289,7 @@ async function send(): Promise<void> {
   }
   state.value = 'idle'
   issues.value = result.issues
-  failure.value = result.issues.length > 0 ? words.value.formCheckFields : words.value.formFailed
+  failure.value = result.issues.length > 0 ? undefined : words.value.formFailed
   const first = result.issues[0]
   if (first !== undefined) {
     await nextTick()
@@ -2217,15 +2307,15 @@ The send button needs two markups, because a typed space presses a `<button>`, a
 
 The block sends `context.route` as `path`. In this frontend, `context.route` is the content path of the page, which the API needs: the page component gives the blocks `snapshot.path`.
 
-File `app/blocks/FormField.schema.ts`:
+The old field block `form-field` stays for forms that exist. A new form uses the field blocks above. File `app/blocks/FormField.schema.ts`:
 
 ```ts file=app/blocks/FormField.schema.ts
 import { type BlockSchema, FORM_FIELD_NAME_SCHEMA_PATTERN, HONEYPOT_FIELD } from '@vitrant/vue'
 
 const schema: BlockSchema = {
   type: 'form-field',
-  label: 'Form field',
-  description: 'One field of a form: a label, the kind of input, and whether an answer is required.',
+  label: 'Old form field',
+  description: 'The old way to add a field. New forms use the field blocks, such as Short text or Checkbox.',
   schemaVersion: 1,
   internal: true,
   fields: {
@@ -2243,8 +2333,15 @@ const schema: BlockSchema = {
       type: 'enum',
       required: true,
       default: 'text',
-      options: ['text', 'email', 'textarea', 'select', 'checkbox'],
-      labels: { text: 'Short text', email: 'Email address', textarea: 'Long text', select: 'Choice', checkbox: 'Checkbox' },
+      options: ['text', 'email', 'tel', 'textarea', 'select', 'checkbox'],
+      labels: {
+        text: 'Short text',
+        email: 'Email address',
+        tel: 'Phone number',
+        textarea: 'Long text',
+        select: 'Choice',
+        checkbox: 'Checkbox',
+      },
     },
     required: { type: 'boolean', default: false },
     options: { type: 'text', multiline: true, max: 1000, label: 'Choices', description: 'One choice per line, for the choice kind.' },
@@ -2308,7 +2405,7 @@ File `app/blocks/FormField.vue`:
       <input
         v-else
         :id="inputId"
-        :type="kind === 'email' ? 'email' : 'text'"
+        :type="kind === 'tel' ? 'tel' : kind === 'email' ? 'email' : 'text'"
         :name="name"
         :required="required"
         :placeholder="placeholder"
@@ -2322,7 +2419,8 @@ File `app/blocks/FormField.vue`:
       class="form-field__error"
       role="alert"
     >{{ issue }}</p>
-    <p v-if="name === undefined" class="form-field__note">This field has no <strong>Field name</strong>, so visitors do not see it.</p>
+    <p v-if="repeated" class="form-field__note">Another field of this form has this name. Give this field its own name.</p>
+    <p v-else-if="name === undefined" class="form-field__note">This field has no <strong>Field name</strong>, so visitors do not see it.</p>
   </div>
 </template>
 
@@ -2334,7 +2432,8 @@ import { FORM_ISSUES_KEY } from './form-issues.ts'
 const props = defineProps<BlockProps>()
 const annotate = useAnnotate()
 const issues = inject(FORM_ISSUES_KEY, undefined)
-const name = computed(() => (hasText(props.node.props.name) ? props.node.props.name : undefined))
+const repeated = computed(() => Array.isArray(props.node.props._formRepeated) && props.node.props._formRepeated.length > 0)
+const name = computed(() => (!repeated.value && hasText(props.node.props.name) ? props.node.props.name : undefined))
 const editing = computed(() => isEditMode(props.context))
 const kind = computed(() => (typeof props.node.props.kind === 'string' ? props.node.props.kind : 'text'))
 const required = computed(() => props.node.props.required === true)
@@ -2344,8 +2443,6 @@ const inputId = computed(() => `field-${props.node.occurrenceId}`)
 const issue = computed(() => issues?.value.find((item) => item.field === name.value)?.message)
 const errorId = computed(() => (issue.value === undefined ? undefined : `${inputId.value}-error`))
 </script>
-
-...
 ```
 
 File `app/blocks/form-issues.ts`:
@@ -2369,9 +2466,11 @@ const issue = computed(() => {
 
 The contract of a form:
 
-- `readFormValues(form)` reads the values by input `name`. A checkbox becomes a boolean. It adds the hidden trap field `HONEYPOT_FIELD`.
+- Set `novalidate` on the `form` element, as the sample does. Then the browser shows no bubbles of its own, and the messages of the issues are the only messages.
+- Show the line of the whole form (`failure`) only when the refusal has no `issues`, as the sample does. For an issue with a field, show only the message at the field.
+- `readFormValues(form)` reads the values by input `name`. A checkbox becomes a boolean. A radio input that is not selected gives no value, so a radio group gives the value of the selected input, and nothing when none is selected. It adds the hidden trap field `HONEYPOT_FIELD`.
 - `useVitrantFormSubmit().submit()` takes `{ locale, path, form, values, startedAt, menu? }`. `form` is `node.occurrenceId`. `startedAt` is the time the form showed, in milliseconds. Set `menu` to the menu key when the form is inside a menu.
-- The result is `{ ok: true }` or `{ ok: false, code, message, issues }`. Each issue has `field`, `code` (`required`, `too-long`, `invalid-email`, `invalid-option`), `message`, and `max` for `too-long`. The `message` of an issue exists in English and German only, and the `message` of the whole form in English only. Show your own words per `code`, and use `message` only for a code that your words do not have.
+- The result is `{ ok: true }` or `{ ok: false, code, message, issues }`. Each issue has `field`, `code` (`required`, `too-long`, `invalid-email`, `invalid-phone`, `invalid-option`), `message`, and `max` for `too-long`. The `message` of an issue exists in English and German only, and the `message` of the whole form in English only. Show your own words per `code`, and use `message` only for a code that your words do not have.
 - A form sent too fast answers the code `too-fast`.
 - The input `name` of each field must equal the value of its name field, so an issue finds its input.
 - A field without a name draws nothing for a visitor, and a notice in edit mode, because the API drops its answer. Never use the node id as a name. Write the notice of the sample in the words of your project.
@@ -4887,6 +4986,10 @@ createSessionConsent(): VitrantConsentHook
 provideEmbedProviders(registry: Registry<EmbedProvider>): void
 readFormValues(form: HTMLFormElement): Readonly<Record<string, string | boolean>>
 submitVitrantForm(endpoint: string, payload: FormSubmitPayload, fetchImpl?: typeof fetch): Promise<FormSubmitResult>
+useVitrantFormInput(key: string): ComputedRef<FormInputValue | undefined>
+formInputAttributes(input: FormInputValue, id: string, invalid?: boolean): { id, name, required, type?, autocomplete?, 'aria-invalid'?, 'aria-describedby'? }
+formInputProblems(value: unknown, field?: FieldDefinition): FormInputProblem[]
+formDefinitionOf(node: FormTreeNode): FormDefinition | undefined
 vitrantSettingsAssetUrl(settings: SiteSettings, reference: unknown): string | undefined
 vitrantSettingsLink(settings: SiteSettings, reference: unknown): ResolvedLink | undefined
 useVitrantPage(): VitrantPageState

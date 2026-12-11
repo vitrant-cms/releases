@@ -99,7 +99,7 @@ Read this when you know the Nuxt module, or when you estimate the work. The tabl
 | Server rendering and hydration | `server/server.ts`, `src/entry-server.ts`, `src/entry-client.ts`, `src/app.ts` |
 | The edit page | `src/views/EditView.vue` |
 | The page and the head | `src/views/PageView.vue`, `src/views/EntryPage.vue` |
-| `useVitrantMenus`, `useVitrantSettings`, `useVitrantPreviewState`, `useVitrantFormSubmit`, `useVitrantSite` | `src/vitrant/composables.ts` |
+| `useVitrantMenus`, `useVitrantSettings`, `useVitrantPreviewState`, `useFormSubmit`, `useVitrantSite` | `src/vitrant/composables.ts` |
 | `useVitrantSearch` | `src/views/SearchPage.vue` |
 | The preview notice and the language switch | `src/components/` |
 | Provide the block registry and image widths | `src/App.vue` |
@@ -133,9 +133,9 @@ Read this when you install the tools.
 | `@unhead/vue` | 2 | The head of the page |
 | `sirv` | 3 | Serves the built client files |
 | `typescript` | `~6.0.3` | With `vue-tsc` 3 |
-| `@vitrant/vue` | 0.33 | This file describes this version |
-| `@vitrant/devkit` | 0.33 | The manifest script, and checks of served pages |
-| Vitrant API and admin | 0.33 | The install that these packages come with |
+| `@vitrant/vue` | 0.34 | This file describes this version |
+| `@vitrant/devkit` | 0.34 | The manifest script, and checks of served pages |
+| Vitrant API and admin | 0.34 | The install that these packages come with |
 
 Get these facts from the operator of Vitrant before you start. Do not guess them.
 
@@ -559,6 +559,7 @@ export interface Boot {
 import {
   previewStateOf,
   type SiteSettings,
+  type SubmissionIssue,
   submitVitrantForm,
   useVitrantPage,
   type VitrantPreviewState,
@@ -568,7 +569,7 @@ import { computed, type ComputedRef, type InjectionKey, inject, type Ref } from 
 import type { Boot } from './types.ts'
 
 export const BOOT_KEY: InjectionKey<Boot> = Symbol('boot')
-export const FORM_ISSUES_KEY: InjectionKey<Ref<Readonly<Record<string, string>>>> = Symbol('form-issues')
+export const FORM_ISSUES_KEY: InjectionKey<Ref<readonly SubmissionIssue[]>> = Symbol('form-issues')
 export const DRAFT_SETTINGS_KEY: InjectionKey<Ref<SiteSettings | undefined>> = Symbol('draft-settings')
 
 export function useBoot(): Boot {
@@ -602,7 +603,7 @@ export function useVitrantPreviewState(): VitrantPreviewState {
   })
 }
 
-export function useVitrantFormSubmit(form: () => string) {
+export function useFormSubmit(form: () => string) {
   const boot = useBoot()
   const startedAt = Date.now()
   return (values: Readonly<Record<string, string | boolean>>) =>
@@ -2013,7 +2014,7 @@ const embed = useVitrantEmbed(
 
 ### Forms
 
-Vitrant knows the block types `form` and `form-field`, their field names, and the slot `fields`. Use these names exactly. See [core/delivery.md](core/delivery.md#forms).
+Build a form from field blocks. A field block has one field of the type `form-input`, and it draws one input. The `form` block takes these blocks in its slot `fields`. It can also take a text block or a row block that holds field blocks. The old block `form-field` still works, but never use it for a new form. Keep it in `allow`, so a form that exists keeps its old fields. See [core/delivery.md](core/delivery.md#forms). The rules of the value are in [core/content-model.md](core/content-model.md#typed-form-inputs).
 
 ```ts file=src/blocks/ContactForm.schema.ts
 import { type BlockSchema, FORM_NAME_PATTERN } from '@vitrant/vue'
@@ -2027,12 +2028,19 @@ const schema: BlockSchema = {
   schemaVersion: 1,
   category: 'Forms',
   fields: {
-    heading: { type: 'text', label: 'Heading', inline: true, max: 80, semantics: { role: 'heading', level: 2 }, example: 'Write to us' },
+    heading: { type: 'text', label: 'Heading', inline: true, max: 120, semantics: { role: 'heading', level: 2 }, example: 'Write to us' },
     name: { type: 'text', label: 'Form name', searchable: false, required: true, max: 64, pattern: FORM_NAME_PATTERN.source, patternMessage: 'Use small letters, numbers, and hyphens.', example: 'contact' },
     destination: { type: 'form-destination', label: 'Send to', required: true },
   },
   slots: {
-    fields: { label: 'Fields', itemType: 'form-field', addLabel: 'Add field', min: 1 },
+    fields: {
+      label: 'Fields',
+      allow: ['form-text', 'form-email', 'form-tel', 'form-textarea', 'form-select', 'form-checkbox', 'form-radio', 'form-field', 'text', 'form-row'],
+      defaultItem: { type: 'form-text', props: { answer: { label: 'Your name', name: 'name', input: 'text', required: true } } },
+      addLabel: 'Add field',
+      min: 1,
+      max: 20,
+    },
   },
 }
 
@@ -2041,14 +2049,14 @@ export default schema
 
 ```vue file=src/blocks/ContactForm.vue
 <script setup lang="ts">
-import { type BlockProps, HONEYPOT_FIELD, isEditMode, readFormValues, useAnnotate, VitrantSlot } from '@vitrant/vue'
+import { type BlockProps, HONEYPOT_FIELD, isEditMode, readFormValues, type SubmissionIssue, useAnnotate, VitrantSlot } from '@vitrant/vue'
 import { provide, ref } from 'vue'
-import { FORM_ISSUES_KEY, useVitrantFormSubmit } from '../vitrant/composables.ts'
+import { FORM_ISSUES_KEY, useFormSubmit } from '../vitrant/composables.ts'
 
 const props = defineProps<BlockProps>()
 const annotate = useAnnotate()
-const submit = useVitrantFormSubmit(() => props.context.occurrenceId)
-const issues = ref<Readonly<Record<string, string>>>({})
+const submit = useFormSubmit(() => props.context.occurrenceId)
+const issues = ref<readonly SubmissionIssue[]>([])
 const status = ref('')
 const sent = ref(false)
 provide(FORM_ISSUES_KEY, issues)
@@ -2060,8 +2068,8 @@ async function send(event: Event): Promise<void> {
   const form = event.target as HTMLFormElement
   const result = await submit(readFormValues(form))
   sent.value = result.ok
-  issues.value = result.ok ? {} : Object.fromEntries(result.issues.map((issue) => [issue.field, issue.message]))
-  status.value = result.ok ? 'Thank you. Your message is sent.' : result.message
+  issues.value = result.ok ? [] : result.issues
+  status.value = result.ok ? 'Thank you. Your message is sent.' : result.issues.length > 0 ? '' : result.message
   if (!result.ok && result.issues[0] !== undefined) {
     ;(form.elements.namedItem(result.issues[0].field) as HTMLElement | null)?.focus()
   }
@@ -2081,13 +2089,85 @@ async function send(event: Event): Promise<void> {
 </template>
 ```
 
+Each field block has the same shape. Only `type`, `label`, and `input` change. These are the field blocks of a form. Declare one block type for each input type.
+
+| Block type | `input` |
+| --- | --- |
+| `form-text` | `text` |
+| `form-email` | `email` |
+| `form-tel` | `tel` |
+| `form-textarea` | `textarea` |
+| `form-select` | `select` |
+| `form-checkbox` | `checkbox` |
+| `form-radio` | `radio` |
+
+The block type names are examples. Vitrant reads the field type `form-input`, not the name of the block.
+
+```ts file=src/blocks/FormEmail.schema.ts
+import type { BlockSchema } from '@vitrant/vue'
+
+const schema: BlockSchema = {
+  type: 'form-email',
+  label: 'Email address',
+  description: 'An email address field for a form.',
+  schemaVersion: 1,
+  internal: true,
+  category: 'interaction',
+  fields: { answer: { type: 'form-input', input: 'email', label: 'Form input', required: true } },
+}
+export default schema
+```
+
+```vue
+<script setup lang="ts">
+import { type BlockProps, formInputAttributes, isEditMode, useAnnotate, useVitrantFormInput } from '@vitrant/vue'
+import { computed, inject } from 'vue'
+import { FORM_ISSUES_KEY } from '../vitrant/composables.ts'
+
+const props = defineProps<BlockProps>()
+const annotate = useAnnotate()
+const answer = useVitrantFormInput('answer')
+const issues = inject(FORM_ISSUES_KEY, undefined)
+const id = computed(() => `field-${props.context.occurrenceId}`)
+const issue = computed(() => issues?.value.find((item) => item.field === answer.value?.name))
+const attributes = computed(() => answer.value && formInputAttributes(answer.value, id.value, issue.value !== undefined))
+</script>
+
+<template>
+  <p v-if="answer" v-bind="annotate()">
+    <label :for="id">{{ answer.label }}</label>
+    <input v-bind="attributes" :placeholder="answer.placeholder">
+    <span v-if="issue" :id="`${id}-error`">{{ issue.message }}</span>
+  </p>
+  <p v-else-if="isEditMode(context)" v-bind="annotate()">Visitors do not see this field. Its settings are not complete.</p>
+</template>
+```
+
+`useVitrantFormInput(key)` takes the key of the field and returns a computed value. The value is `undefined` when the stored value is not complete, or when an earlier field of the form has the same name. Draw nothing for a visitor then, and a notice in edit mode. Otherwise it holds `input`, `name`, `label`, `required`, and, when set, `help`, `placeholder`, `autocomplete`, and `choices`. `formInputAttributes(answer, id, invalid)` gives `id`, `name`, `required`, `type`, `autocomplete`, `aria-invalid`, and `aria-describedby` for an `input`. It adds no class and no style. `formInputProblems(value)` lists what is wrong with a stored value. Each problem has a `message`, and a `setting` when one setting caused it. Use it to name the setting in the notice of edit mode.
+
+Draw each input type as follows.
+
+| `answer.input` | Draw |
+| --- | --- |
+| `text`, `email`, `tel` | An `input`. `formInputAttributes` sets its `type` |
+| `textarea` | A `textarea`. Give it the `name`, `id`, and `required` of the attributes, and no `type` |
+| `select` | A `select` with a first empty `option` and one `option` for each of `choices`. Use `answer.placeholder` as the text of the empty option |
+| `checkbox` | An `input type="checkbox"` and a `label` that holds `<VitrantRichText :value="answer.label" />`. The label of a checkbox is rich text, not a string |
+| `radio` | A `fieldset` with a `legend` of `answer.label`, and one `input type="radio"` with `name`, `value`, and a `label` for each of `choices` |
+
+Show `answer.help` under the input in an element with the id `<id>-help`, and the issue in an element with the id `<id>-error`. `formInputAttributes` points `aria-describedby` at these ids. For a radio group, set `name`, `value`, and `required` on each radio input yourself, because `formInputAttributes` gives no `value`.
+
+A form can hold a row block that has slots of its own, and each slot holds field blocks. Draw the slots with `VitrantSlot`. Vitrant reads the fields of a form in the order of the page, also inside rows.
+
+The old block `form-field` stays for forms that exist. Do not use it for a new form.
+
 ```ts file=src/blocks/FormField.schema.ts
 import { type BlockSchema, FORM_FIELD_NAME_SCHEMA_PATTERN } from '@vitrant/vue'
 
 const schema: BlockSchema = {
   type: 'form-field',
-  label: 'Form field',
-  description: 'One input of a form.',
+  label: 'Old form field',
+  description: 'The old way to add a field. New forms use the field blocks, such as Short text or Checkbox.',
   useWhen: 'Ask the visitor for one value.',
   synonyms: ['input'],
   schemaVersion: 1,
@@ -2117,7 +2197,7 @@ const name = computed(() => String(props.node.props['name'] ?? ''))
 const kind = computed(() => String(props.node.props['kind'] ?? 'text'))
 const required = computed(() => props.node.props['required'] === true)
 const id = computed(() => `field-${props.context.occurrenceId}`)
-const issue = computed(() => issues?.value[name.value])
+const issue = computed(() => issues?.value.find((item) => item.field === name.value))
 </script>
 
 <template>
@@ -2129,7 +2209,7 @@ const issue = computed(() => issues?.value[name.value])
       <option v-for="option in optionsOf(node.props['options'])" :key="option">{{ option }}</option>
     </select>
     <input v-else :id="id" :name="name" :type="kind" :required="required" :aria-invalid="issue !== undefined">
-    <span v-if="issue">{{ issue }}</span>
+    <span v-if="issue">{{ issue.message }}</span>
   </p>
   <p v-else-if="isEditMode(context)" v-bind="annotate()">Give this field a name.</p>
 </template>
@@ -2141,10 +2221,12 @@ The browser posts to your own route `/_vitrant/forms`, and the server relays to 
 | --- | --- |
 | A field without a name | Draws nothing for a visitor, and a notice in edit mode. Never use the id of the node as the name, because the API refuses it |
 | Honeypot | Always render the input with the name `HONEYPOT_FIELD`, hidden by style, not by `type="hidden"` |
-| `readFormValues(form)` | Reads the named inputs of the form element |
-| `startedAt` | `useVitrantFormSubmit` takes it when the block mounts. The API refuses a submission that comes too fast |
-| `path` | `useVitrantFormSubmit` sends `boot.path`, the content path. Never send `boot.url` or an address with a language prefix: the API answers 404 `form-not-found` |
-| Menu | `useVitrantFormSubmit` sends no `menu`. For a form in a menu, add the menu key to the payload |
+| `novalidate` | Always set `novalidate` on the `form` element. Then the browser shows no bubbles of its own, and the messages of the issues are the only messages |
+| `readFormValues(form)` | Reads the named inputs of the form element. A checkbox is a boolean. A radio group gives the value of the selected radio input, and nothing when none is selected |
+| Summary of the form | Show the `message` of the whole form only when the answer has no `issues`. For an issue with a field, show only the message at the field |
+| `startedAt` | `useFormSubmit` takes it when the block mounts. The API refuses a submission that comes too fast |
+| `path` | `useFormSubmit` sends `boot.path`, the content path. Never send `boot.url` or an address with a language prefix: the API answers 404 `form-not-found` |
+| Menu | `useFormSubmit` sends no `menu`. For a form in a menu, add the menu key to the payload |
 | Button text | A text that an editor types into a button needs two markups, see [core/editing.md](core/editing.md#the-element-of-an-inline-field) |
 | Result | `{ ok: true }`, or `{ ok: false, code, message, issues }`. Each issue has `field`, `code`, and `message` |
 | Words | The `message` of an issue exists in English and German only, and the `message` of the whole form in English only. The sample shows it to stay short. Show your own words per `code` in each language of the site, see [core/delivery.md](core/delivery.md#send-it) |
@@ -3181,7 +3263,8 @@ Read this when you need a signature or the meaning of a name that the samples im
 | `useVitrantMenus` | | `() => Boot['menus']` | Menus by key |
 | `useVitrantSettings` | | `() => ComputedRef<SiteSettings>` | Settings values |
 | `useVitrantPreviewState` | | `() => VitrantPreviewState` | Only below `VitrantPageHost` |
-| `useVitrantFormSubmit` | | `(form: () => string) => (values: Readonly<Record<string, string \| boolean>>) => Promise<FormSubmitResult>` | Sends one submission |
+| `useFormSubmit` | | `(form: () => string) => (values: Readonly<Record<string, string \| boolean>>) => Promise<FormSubmitResult>` | Sends one submission |
+| `useVitrantFormInput` | | `(key: string) => ComputedRef<FormInputValue \| undefined>` | Reads the `form-input` field `key` of the current block. Comes from `@vitrant/vue` |
 | `loadVitrant` | `server/settings.ts` | `(env?) => Promise<VitrantServer>` | Options and content source. Throws when the languages or the manifest cannot be read |
 | `pageContent`, `entryContent`, `menusFor`, `splitOf` | `server/content.ts` | See the file | Content of an address, of an entry preview, and the menus |
 | `answerRoute` | `server/routes.ts` | `(vitrant, caches, url, request, response) => Promise<boolean>` | `false` when the address is a page |
@@ -3192,8 +3275,8 @@ Import the Vue names from `@vitrant/vue`. Never import from `@vitrant/vue/nuxt` 
 
 | Import path | Names in the samples | Described in |
 | --- | --- | --- |
-| `@vitrant/vue` | `VitrantSnapshotView`, `VitrantPageHost`, `VitrantEditView`, `VitrantSlot`, `VitrantRichText`, `VitrantTable`, `useVitrantPage`, `useAnnotate`, `useAnnotateSlot`, `useVitrantImage`, `useVitrantEmbed`, `createBlockRegistry`, `provideBlockRegistry`, `provideImageWidths`, `createImageWidthPolicy`, `describeDraftIssues`, `readFormValues`, `submitVitrantForm`, and types | [nuxt.md](nuxt.md#api-reference) |
-| `@vitrant/vue` | Schema types, `isLinkRef`, `isResolvedListing`, `isEditMode`, `sitePathUrl`, `optionsOf`, `imageWidthTable`, `asSiteId`, `HONEYPOT_FIELD`, `FILE_KIND`, `FILE_TEMPLATE_FIELDS` | [core/content-model.md](core/content-model.md) |
+| `@vitrant/vue` | `VitrantSnapshotView`, `VitrantPageHost`, `VitrantEditView`, `VitrantSlot`, `VitrantRichText`, `VitrantTable`, `useVitrantPage`, `useAnnotate`, `useAnnotateSlot`, `useVitrantImage`, `useVitrantEmbed`, `createBlockRegistry`, `provideBlockRegistry`, `provideImageWidths`, `createImageWidthPolicy`, `describeDraftIssues`, `readFormValues`, `submitVitrantForm`, `useVitrantFormInput`, and types | [nuxt.md](nuxt.md#api-reference) |
+| `@vitrant/vue` | Schema types, `isLinkRef`, `isResolvedListing`, `isEditMode`, `sitePathUrl`, `optionsOf`, `imageWidthTable`, `asSiteId`, `HONEYPOT_FIELD`, `FILE_KIND`, `FILE_TEMPLATE_FIELDS`, `FORM_INPUTS`, `formInputAttributes`, `formInputProblems`, `formDefinitionOf`, `FormInputValue`, `FormInputProblem`, `FormInputSetting` | [core/content-model.md](core/content-model.md) |
 | `@vitrant/vue`, `@vitrant/vue/server` | The request, content, preview, search, form, file, and visitor helpers | [core/integration.md](core/integration.md), [core/delivery.md](core/delivery.md) |
 | `@vitrant/vue` | `adminOriginsOf`, `frameAncestorsPolicy`, `safeSitePath` | [core/integration.md](core/integration.md) |
 | `@vitrant/vue` | `createEditSession`, `createWindowTransport`, `parentOriginHint`, `describeSessionState`, `EDIT_PAGE_STYLES` | [core/integration.md](core/integration.md#the-edit-page) |

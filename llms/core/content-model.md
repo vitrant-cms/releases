@@ -20,6 +20,7 @@ Read this file before you write a block, a template, or any code that reads cont
 - [Schema changes](#schema-changes)
 - [The promotion gate](#the-promotion-gate)
 - [Lint, budgets, and CI checks](#lint-budgets-and-ci-checks)
+- [Typed form inputs](#typed-form-inputs)
 
 ## Entries, nodes, and snapshots
 
@@ -280,6 +281,7 @@ Every field value can be missing. `required` stops publish, but a draft and a pr
 | `query` | `ResolvedListing` | missing, or `items: []` | One element for each item. |
 | `repeater` | list of objects | missing or `[]` | One element for each object. |
 | `table` | table value | missing, or no rows | The table helper. |
+| `form-input` | `FormInputValue` | missing, or a value that fails its check | The form input helper of your adapter. See [Typed form inputs](#typed-form-inputs). |
 
 The helpers are in [delivery.md](./delivery.md#rendering-helpers) and in your stack file.
 
@@ -477,10 +479,15 @@ Vitrant recognizes a form by these block types and keys. Use them exactly, or a 
 | Block type | Required keys | Optional keys |
 | --- | --- | --- |
 | `form` | `name` (text), `destination` (`form-destination`), slot `fields` | `heading` |
-| `form-field` | `label`, `name`, `kind` | `required` (boolean), `options` (one choice for each line, for `select`) |
+| any block that holds a question | a field of type `form-input` | - |
 | `newsletter` | `destination` (`form-destination`) | `name`, `emailLabel` |
+| `form-field` (old block) | `label`, `name`, `kind` | `required` (boolean), `options` (one choice for each line, for `select`) |
 
-`kind` is `text`, `email`, `tel`, `textarea`, `select`, or `checkbox`. A form name matches `^[a-z][a-z0-9-]{0,63}$`. A field name matches `^(?!website$)[a-z][a-z0-9_-]{0,63}$`, because `website` is the hidden spam field. The constants are `FORM_NAME_PATTERN`, `FORM_FIELD_NAME_SCHEMA_PATTERN`, and `HONEYPOT_FIELD`. Submission is in [delivery.md](./delivery.md#forms).
+A question is a block with one field of type `form-input`. Build a new form from such blocks, one block for each input type. The field type holds the label, the name, and the answer settings. See [Typed form inputs](#typed-form-inputs). The form slot `fields` can also hold other blocks, such as a block that lays out two questions in a row. See [Layout blocks in a form](#layout-blocks-in-a-form).
+
+The block `form-field` is the old way to build a form. It keeps working for content that uses it, and a form can mix it with typed blocks. Do not use it for a new form. Its `kind` is `text`, `email`, `tel`, `textarea`, `select`, or `checkbox`.
+
+A form name matches `^[a-z][a-z0-9-]{0,63}$`. A field name matches `^(?!website$)[a-z][a-z0-9_-]{0,63}$`, because `website` is the hidden spam field. The constants are `FORM_NAME_PATTERN`, `FORM_FIELD_NAME_SCHEMA_PATTERN`, and `HONEYPOT_FIELD`. Submission is in [delivery.md](./delivery.md#forms).
 
 ### Embeds
 
@@ -1029,7 +1036,7 @@ Your integration builds the manifest from the schema files. It fills `requires.f
 
 `canvasWidth` is the page width of the editor canvas, 320 to 3840, default 1280. Set it to the width of your desktop layout.
 
-The stock image provides the field types `table`, `repeater`, `form-destination`, the design field types, the validator `embed-url`, the query source `entry-kind`, and the six embed providers. It provides no way to add your own field type, query source, or validator. Always build with the listed types.
+The stock image provides the field types `table`, `repeater`, `form-input`, `form-destination`, the design field types, the validator `embed-url`, the query source `entry-kind`, and the six embed providers. It provides no way to add your own field type, query source, or validator. Always build with the listed types.
 
 ### Build and push
 
@@ -1230,3 +1237,96 @@ The `budget` key of a block raises its script, style, or render time allowance. 
 2. Push to a local Vitrant install. The message says that the manifest is active.
 3. Open the admin. Add each new block to a page, then publish the page.
 4. Open the page on the site. Test it with the optional fields empty.
+
+## Typed form inputs
+
+Read this when a block holds one question of a form. A question is a block with a field of type `form-input`. Build one block for each input type. A form block holds these blocks in its slot `fields`. For the form block, see [Form fields](#form-fields). For the submission, see [delivery.md](./delivery.md#forms).
+
+### Declare a question
+
+```ts
+import type { BlockSchema } from '@vitrant/core'
+
+const schema: BlockSchema = {
+  type: 'form-email',
+  label: 'Email address',
+  schemaVersion: 1,
+  internal: true,
+  fields: { answer: { type: 'form-input', input: 'email', label: 'Form input', required: true } },
+}
+```
+
+- Set `input` in the declaration. It is one of `FORM_INPUTS`: `text`, `email`, `tel`, `textarea`, `select`, `checkbox`, `radio`. The lint refuses any other value with "Choose a supported input type.".
+- Never set a `default` on the declaration. The lint refuses it with "A form input needs its own name. Remove the default.", because each stored input needs its own name.
+- Add `form-input` to `requires.fieldTypes`. The build does it for you.
+- `required` on the declaration is the common field key: publish stops while the editor has not set the question. It is not the `required` of the value.
+- Set `internal: true`. The **Blocks** panel then does not offer the block at the root of a page, and a drop there is refused with "<label> blocks only work inside a form. Put the block into the fields of a form.".
+- Let the slot `fields` of the form name the block type in `allow`.
+- Change the `input` of a released block only with a new field. The release check reports `The input type of "<key>" in "<block>" changed. Add a field for the new input type.`.
+
+### The value
+
+The editor stores a `FormInputValue` in the field. It is an object that the schema reads strictly: a key that the input does not use makes the value invalid. Every value has `input`, `name`, `label`, and `required`.
+
+| `input` | Keys besides the four | Notes |
+| --- | --- | --- |
+| `text` | `help`, `placeholder`, `autocomplete` | `autocomplete` is one of `name`, `given-name`, `family-name`, `organization`, `street-address`, `postal-code`, `country-name`. |
+| `email` | `help`, `placeholder` | |
+| `tel` | `help`, `placeholder` | |
+| `textarea` | `help`, `placeholder` | |
+| `select` | `help`, `placeholder`, `choices` | 1 to 100 choices. |
+| `radio` | `help`, `choices` | 2 to 20 choices. No `placeholder`. |
+| `checkbox` | `help` | The `label` is rich text. No `placeholder`. |
+
+```json
+{ "input": "radio", "name": "plan", "label": "Which plan do you want?", "required": true, "choices": [{ "value": "basic", "label": "Basic" }, { "value": "pro", "label": "Pro" }] }
+```
+
+Rules for the keys:
+
+- `required` is a boolean, and the value must have it. It says whether the visitor must answer.
+- `label` is 1 to 80 characters. `help` and `placeholder` are at most 200 characters. A text is trimmed, and it has no `<` and no `>`.
+- `name` is the key of the answer in a submission. It matches `^(?!website$)[a-z][a-z0-9_-]{0,63}$`: it starts with a lowercase letter, has at most 64 characters, and uses lowercase letters, digits, `-`, and `_`. `website` is reserved for the hidden spam field (`HONEYPOT_FIELD`).
+- A choice is `{ value, label }`. `value` and `label` have 1 to 80 characters each. No two choices share a value.
+- The label of a `checkbox` is a rich text document with one paragraph. It can use the marks bold, italic, and link, and no other mark or node. Its plain text has 1 to 500 characters. A link uses `http`, `https`, `mailto`, `tel`, a path on the site, an anchor that starts with `#`, or a path that starts with `./` or `../`. The plain text has no `<` and no `>`. A plain string is read as one paragraph of plain text.
+
+`formInputProblems(value, field?)` lists what is wrong with a value. A problem is `{ setting?, choice?, boxes?, message }`. `setting` is a `FormInputSetting`: `label`, `name`, `required`, `help`, `placeholder`, `autocomplete`, or `choices`. A message names the setting as the admin names it, for example "Use at most 80 characters in the label." or "Choice 1 and choice 2 have the same value. Give each choice its own value.". With the declaration as `field`, it also compares the input type.
+
+### Layout blocks in a form
+
+A block in the slot `fields` can hold other blocks in its own slots. A layout block can put questions side by side, for example a row with two cells. Such a block declares slots with `allow`, and the form slot allows the block. For example, a block `form-row` with the slots `first` and `second` can hold one typed block in each. Your frontend declares such a block, or you add the Form starting point of the model editor, which ships a `form-row` block ("Row of fields") with the slots `first` and `second`.
+
+Publish walks the whole tree below the form. A question in a layout block belongs to the form, in the same way as a question that is a direct child. See [What publish does](#what-publish-does-with-a-form).
+
+### What publish does with a form
+
+This section is the view of the content model. For what your frontend reads from `_form`, see [delivery.md](./delivery.md#what-publish-writes-into-a-form). For the message that a destination receives, see [delivery.md](./delivery.md#the-message-of-a-destination).
+
+At render, Vitrant writes `_form` on every `form` node: `{ version: 1, fields, repeats }`. `_form` and `_formRepeated` are reserved prop keys. Never declare a field with one of them.
+
+- **The walk.** `formInputsOf(form, schemaOf)` visits the nodes depth first. Of one node it takes first its own question fields, then the children of its slots, in the order of `slotOrder`, the slots of the schema, and then the slots that the node has. It does not enter a `form` or a `newsletter` inside the form.
+- **`fields`.** One entry for each question: `occurrenceId`, `key`, `name`, `label`, `required`, `input`, and `choices` (`select`, `radio`) or `links` (`checkbox`, a list of `{ text, href }`). For a checkbox, `label` is the plain text of its rich text label. An entry of an old `form-field` block has `legacy: true`, its `kind` as `input`, and the key `name`.
+- **Left out.** A question whose value fails its check, for example no name or no label, is not in `fields`. A question whose `input` differs from its declaration is not in `fields` either. A visitor cannot see or send it.
+- **`repeats`.** The first question of a name is kept. Each later question of the same name goes to `repeats` as `{ occurrenceId, key }`, and the block gets `_formRepeated` with its keys. `formInputOf(node, key)` answers `undefined` for such a key, so the block draws nothing for a visitor.
+- **The definition.** `buildFormDefinition(node, id)` reads `_form`. A `radio` is a `select` there, with the values of its choices as options. Without `_form`, it reads only the old `form-field` blocks of the slot `fields`.
+
+Two placement rules stop a publish:
+
+| Code | Sentence | Cause |
+| --- | --- | --- |
+| `nested-form` | `A form cannot hold another form. Move "<block>" outside the other form.` | A `form` whose nearest `form` or `newsletter` block above it is a `form`. |
+| `input-outside-form` | `This <block> field is not inside a form, so no visitor can send it. Move it into a form.` | A block that declares a `form-input` field and has no `form` as the nearest `form` or `newsletter` block above it. |
+
+`<block>` is the label of the block, or its type when the label is missing. A block inside a `newsletter` is outside a form. Both codes carry the `nodeId` of the block. They are errors in the validation of an entry and when Vitrant publishes the page itself: a publish by a person, a scheduled publish, a launch, a republish of the page, and a publish that carries a `reason`. They are warnings in a draft render, in a launch preview, in a render of a menu or of the settings, and when a change in another entry renders this page again. A republish of the whole site and the refresh after an unpublish give warnings too.
+
+### Helpers
+
+| Name | Does |
+| --- | --- |
+| `FORM_INPUTS` | The list of the seven inputs. |
+| `formInputsOf(form, schemaOf)` | The walk above. It answers every question in order, repeats included. |
+| `formInputProblems(value, field?)` | The problems of one value, each with its setting. |
+| `buildFormDefinition(node, id)` | The `FormDefinition` that the API checks a submission against. |
+| `validateSubmission()` | Checks the answers of a visitor. |
+
+Your adapter has a helper that reads one question in a block. See the file of your stack.

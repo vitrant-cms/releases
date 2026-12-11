@@ -111,10 +111,10 @@ File `package.json`:
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@vitrant/core": "^0.33.0"
+    "@vitrant/core": "^0.34.0"
   },
   "devDependencies": {
-    "@vitrant/devkit": "^0.33.0",
+    "@vitrant/devkit": "^0.34.0",
     "@types/node": "^24",
     "happy-dom": "^21.0.4",
     "typescript": "~6.0.3",
@@ -525,6 +525,7 @@ Vitrant gives you plain objects for the values that need rules. Your adapter tur
 | Text | `hasText(value)` | `true` for a string with content | `false` |
 | Embed | `resolveEmbed()` then `embedOf()` | state and frame | state `unknown` |
 | Form | `readFormValues()`, `submitVitrantForm()` | values, result | a result with `ok: false` |
+| Field of a form | `formInputOf(node, key)`, `formInputAttributes()` | the value, the attributes | `undefined`. Draw nothing for a visitor. |
 
 #### Rich text
 
@@ -590,6 +591,18 @@ A table plan has `header` cells with `key`, `column`, `align`, `scope`, and `lab
 An embed has three states. `unknown` means that no provider accepts the address. `consent` means that the visitor must agree first, so draw a button and no frame. `granted` has the `frame` attributes. A server render must pass `false` as the grant, so no third party loads before the visitor agrees.
 
 A form block posts to a route of your frontend, and that route relays the body to the API. The `form` value of the payload is the `occurrenceId` of the form block. The `site` and `locale` values are those of the page. `path` is the content path of the page, `snapshot.path`, never the address of the request: on a page in a second language the address answers 404 `form-not-found`. Send `startedAt`, the time at which the form appeared, and move the focus to the first field with an issue. A form in a menu also sends `menu`. Post to the forms route below your base path. A form field without a name draws nothing outside edit mode, and a notice in edit mode. See [core/delivery.md](core/delivery.md#forms).
+
+A field block has one field of the type `form-input`. Read it with `formInputOf(node, key)`. The function returns the value, or `undefined` when the stored value is not complete, or when an earlier field of the form has the same name. Draw nothing for a visitor then, and a notice in edit mode. Otherwise the value has `input` (`text`, `email`, `tel`, `textarea`, `select`, `checkbox`, or `radio`), `name`, `label`, `required`, and, when set, `help`, `placeholder`, `autocomplete`, and `choices`. The label of a checkbox is rich text: draw it with the plan of `richTextPlanOf(value)`. All other labels are strings. `formInputAttributes(input, id, invalid)` gives `id`, `name`, `required`, `type`, `autocomplete`, `aria-invalid`, and `aria-describedby`. It adds no class and no style. It gives no `type` for `select` and `textarea`, and no `value` for a radio input. `formInputProblems(value)` lists what is wrong with a stored value, and the `setting` of each problem when there is one.
+
+| `input` | Draw |
+| --- | --- |
+| `text`, `email`, `tel` | An `input` with the attributes |
+| `textarea` | A `textarea` |
+| `select` | A `select` with a first empty `option` and one `option` for each of `choices` |
+| `checkbox` | An `input type="checkbox"` inside a `label` that holds the rich text of `label` |
+| `radio` | A `fieldset` with a `legend` of `label`, and one `input type="radio"` with `name`, `value`, and a `label` for each of `choices` |
+
+Read the fields of a published form in the order of the page with `formDefinitionOf(node)`. A form can hold layout blocks, such as a row with slots of its own. Draw them as any other block. Set `novalidate` on the `form` element, so the browser shows no bubbles of its own. Show the message of the whole form only when the refusal has no `issues`. For an issue with a field, show only the message at the field. The theme library uses a linked error summary instead. The summary lists every issue, and each issue links to its field. The issue also shows at its field.
 
 These blocks use all the helpers. They assume block types `hero`, `prose`, `data-table`, `embed`, and `form`.
 
@@ -664,7 +677,7 @@ export const contentBlocks: Blocks = defineBlocks({
   form: ({ node, annotate, annotateSlot, slot }) => {
     const fields = slotList(node.slots, FORM_FIELDS_SLOT).length === 0 ? '' : slot(FORM_FIELDS_SLOT)
     const honeypot = '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>'
-    return `<form${annotate()}${attributes({ 'data-form': node.occurrenceId })}><div${annotateSlot(FORM_FIELDS_SLOT)}>${fields}</div>${honeypot}<button type="submit">Send</button><p role="status"></p></form>`
+    return `<form${annotate()}${attributes({ 'data-form': node.occurrenceId, novalidate: '' })}><div${annotateSlot(FORM_FIELDS_SLOT)}>${fields}</div>${honeypot}<button type="submit">Send</button><p role="status"></p></form>`
   },
 })
 ```
@@ -2734,7 +2747,11 @@ Import these from `@vitrant/core`, or from `@vitrant/core/server` on a server. T
 | `hasText` | `(value) => value is string` | Trimmed text with content. |
 | `embedOf` | `(target, granted, { title?, loading? }, grant) => VitrantEmbed` | `loading` defaults to `lazy`. `EMBED_SANDBOX`, `EMBED_REFERRER_POLICY`. |
 | `createSessionConsent` | `() => { granted(provider), request(provider), subscribe(listener) }` | A grant lasts for the browser tab. Replace it with your consent tool. Experiments do not read it. |
-| `readFormValues` | `(form) => Record<string, string \| boolean>` | A checkbox gives a boolean. Adds the empty trap field `website`. |
+| `readFormValues` | `(form) => Record<string, string \| boolean>` | A checkbox gives a boolean. A radio input that is not selected gives nothing. Adds the empty trap field `website`. |
+| `formInputOf` | `(node, key) => FormInputValue \| undefined` | Reads one `form-input` field. `undefined` when it is not complete or an earlier field has the same name. |
+| `formInputAttributes` | `(input, id, invalid?) => { id, name, required, type?, autocomplete?, 'aria-invalid'?, 'aria-describedby'? }` | Semantic attributes, no class, no style. |
+| `formInputProblems` | `(value, field?) => FormInputProblem[]` | A `FormInputProblem` has a `message`, and a `setting` (`FormInputSetting`) when one setting caused it. |
+| `formDefinitionOf` | `(node) => FormDefinition \| undefined` | The fields of a published `form` node in the order of the page. |
 | `submitVitrantForm` | `(endpoint, payload, fetch?) => Promise<{ ok: true } \| { ok: false, code, message, issues }>` | `code` is `network` or `http-<status>` when the server gives none. |
 | `formRelayOf` | `({ raw, siteId, declaredLength? }) => { ok, body } \| { ok: false, status, error }` | For your server route. `FORM_SUBMIT_PATH`, `FORM_BODY_LIMIT_BYTES` 64 KB. |
 | `EDIT_ROUTE` | `'/_vitrant/edit'` | |
