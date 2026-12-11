@@ -141,36 +141,30 @@ allowBuilds:
   msgpackr-extract: false
 ```
 
-3. Create the folders for your blocks and your templates.
+3. `ng add` creates the folders `src/app/blocks` and `src/app/templates`, and sets `projects.<name>.architect.build.options.vitrant.templates` to `src/app/templates`. For a project that an earlier version of the package set up, run `mkdir -p src/app/blocks src/app/templates` and set that option yourself.
 
-```bash
-mkdir -p src/app/blocks src/app/templates
-```
+4. Write at least one block ([Write a block](#write-a-block)) and one page template ([Templates, menus, settings, and collections](#templates-menus-settings-and-collections)).
 
-5. Name the template folder in `angular.json`: set `projects.<name>.architect.build.options.vitrant.templates` to `src/app/templates`.
-
-6. Write at least one block ([Write a block](#write-a-block)) and one page template ([Templates, menus, settings, and collections](#templates-menus-settings-and-collections)).
-
-7. Write the generated folder once, so that your editor finds the imports.
+5. Write the generated folder once, so that your editor finds the imports.
 
 ```bash
 node node_modules/@vitrant/angular/dist/build/bin.js collect
 ```
 
-8. In the admin, set up the site before the first build, because the build reads its languages and its address.
+6. In the admin, set up the site before the first build, because the build reads its languages and its address.
    - A new site: open **Settings**, **Sites**, choose **New site**, use your site id, set **Frontend id** to the value of `vitrant.frontendId` in `angular.json`, and choose **Create site**.
    - A site that exists: read its **Frontend id** in the site settings under **Frontend and delivery**, and set `vitrant.frontendId` in `angular.json` to this value. A site without a **Frontend id** of its own uses its site id. `ng add` writes the project name, which is often another value.
    - Then set **Public address** under **Site address** in the site settings to the address that visitors use. Without it the pages have no alternate language links, and `/sitemap.xml` is empty.
 
-9. Start the development server with the manifest token of your Vitrant install.
+7. Start the development server with the manifest token of your Vitrant install.
 
 ```bash
 VITRANT_MANIFEST_TOKEN=<manifest token> ng serve
 ```
 
-10. In the admin, open the site settings, section **Preview**, and set **Frontend URL** to the address of your frontend, for example `http://localhost:4200`. The editor then loads your edit page. In development, use the same host name for the admin and the frontend: `localhost` and `127.0.0.1` count as two sites for cookies. Serve the frontend on another origin than the admin.
+8. In the admin, open the site settings, section **Preview**, and set **Frontend URL** to the address of your frontend, for example `http://localhost:4200`. The editor then loads your edit page. In development, use the same host name for the admin and the frontend: `localhost` and `127.0.0.1` count as two sites for cookies. Serve the frontend on another origin than the admin.
 
-To verify: the terminal prints `Vitrant build step: ... blocks and ... templates for site "my-site"`, then `Vitrant manifest ... is active in the API`. `http://localhost:4200/_vitrant/config` answers JSON with your site id.
+To verify: the terminal prints `Vitrant build step: ... blocks and ... templates for site "my-site"`. The number of templates is at least 1, and the terminal prints no warning that starts with `No template was found`. Then it prints `Vitrant manifest ... is active in the API`. `http://localhost:4200/_vitrant/config` answers JSON with your site id.
 
 When your frontend declares delivery or site search values, apply them after the first push: in the site settings, **Frontend and delivery**, **Use the frontend's values**, **Save delivery**, and in **Site search**, **Use the website's values**, **Save search settings**.
 
@@ -189,7 +183,7 @@ It changes these files.
 
 | File | Change |
 | --- | --- |
-| `angular.json` | Build builder becomes `@vitrant/angular:application`. Serve builder becomes `@vitrant/angular:dev-server`. Adds the `vitrant` options with `siteId`, `frontendId`, and `apiUrl` when given. An existing value stays. Adds `localhost` and `127.0.0.1` to `security.allowedHosts`. |
+| `angular.json` | Build builder becomes `@vitrant/angular:application`. Serve builder becomes `@vitrant/angular:dev-server`. Adds the `vitrant` options with `siteId`, `frontendId`, `templates` set to `src/app/templates`, and `apiUrl` when given. An existing value stays. Adds `localhost` and `127.0.0.1` to `security.allowedHosts`. |
 | `src/server.ts` | Adds the request handler of Vitrant before the Angular middleware. |
 | `src/app/app.config.ts` | Adds `provideVitrant()` and `provideVitrantBlocks(vitrantRegistry)`. Changes `provideClientHydration()` to `provideClientHydration(withEventReplay())`. |
 | `src/app/app.config.server.ts` | Adds `provideVitrantServer(sharedVitrantServer(vitrantBuild, process.env, { visitors: visitorOptions }))`. |
@@ -204,8 +198,10 @@ It writes these files only when they do not exist.
 | `src/app/vitrant/entry-page.ts` | A starter page that draws the blocks. It does not write the head of the page. Replace it, see [The page component](#the-page-component). |
 | `src/app/vitrant/not-found.ts` | A starter not-found component with the inputs `place`, `language`, and `address`. |
 | `src/app/vitrant/visitor-options.ts` | `export const visitorOptions: VitrantVisitorOptions = {}` |
+| `src/app/blocks/.gitkeep` | An empty file, only when the folder `src/app/blocks` holds no file. The folder is the default of the option `blocks`. |
+| `src/app/templates/.gitkeep` | An empty file, only when the folder `src/app/templates` holds no file. The option `templates` names this folder. |
 
-`ng add` does not write `templates`, `collections`, `requires`, `delivery`, or `search`, and it does not create the block folder. Add these yourself.
+`ng add` does not write `collections`, `requires`, `delivery`, or `search`. Add these yourself.
 
 A second run of `ng add` changes nothing. `ng add` changes a file only when the file is what the Angular generator writes. For any other file it prints `<path> was not changed. <reason> Write these lines by hand:` and the lines. Copy those lines, or use the complete files in this section.
 
@@ -743,7 +739,7 @@ The options sit in `angular.json` under `projects.<name>.architect.build.options
 | `canvasWidth` | integer 320 to 3840 | None | The desktop width of the editing canvas | None |
 | `pushManifest` | boolean | `false` | Push and activate the manifest after a successful build | `VITRANT_PUSH_MANIFEST` |
 | `blocks` | folder | `src/app/blocks` | The folder of the block pairs | None |
-| `templates` | folder | None | The folder of the templates. Without it the manifest has no templates. | None |
+| `templates` | folder | None | The folder of the templates. Without it the manifest has no templates, editors cannot create a page, and the build step warns. `ng add` writes `src/app/templates`. | None |
 | `generated` | folder | `src/generated` | Where the build writes its modules | None |
 | `basePath` | string | The `baseHref` of the build, else empty | The path below which the site is served. It must equal the Vitrant field **Path after the domain**, see [A site below a path](#a-site-below-a-path) | None |
 | `collections` | list of `{ key, label, templates, defaultSort?, columns? }` | None | Collections that editors browse | None |
@@ -5500,7 +5496,7 @@ Read this when you build, push the manifest, or set up a pipeline.
 
 A schema that is not valid, a block without a component, or a lint error stops the build. A lint warning prints `path: message` and the fix.
 
-`ng serve` runs `@vitrant/angular:dev-server`. It writes the same files, watches the block and template folders, and writes them again 150 ms after a change. It also pushes the manifest after a change when the sync is on: the API is on this machine, or `VITRANT_SYNC_MANIFEST=true`. Set `VITRANT_MANIFEST_TOKEN` for that.
+`ng serve` runs `@vitrant/angular:dev-server`. It creates a missing block or template folder, writes the same files, watches the block and template folders, and writes them again 150 ms after a change. It also pushes the manifest after a change when the sync is on: the API is on this machine, or `VITRANT_SYNC_MANIFEST=true`. Set `VITRANT_MANIFEST_TOKEN` for that.
 
 The dev server excludes the `@vitrant` packages, `cookie`, and `zod` from prebundling. You do not configure this.
 
@@ -5757,6 +5753,7 @@ Read this when something does not work.
 | Images do not load in production | `assetBaseUrl` names an internal address | Set `VITRANT_ASSET_BASE_URL` at build and at start |
 | The site shows English only, and the site has other languages | The build could not read the site record, so it used its last resort | Build with the API up, or name `VITRANT_LOCALES` and the other language settings with the values of the site |
 | A block does not draw and the console shows `Unknown block type` | No component for the type in this build | Add the pair, or build again |
+| The admin offers no template for a new page, and the build step prints `No template was found` | The option `templates` is not set, or its folder holds no template | Set `vitrant.templates` to `src/app/templates`, add a page template there, and restart `ng serve` |
 | The initial bundle warning of `ng build` | See [Bundle size](#bundle-size) | Raise the budget |
 | `ng serve` shows unresolved imports of `../generated/...` | No build ran yet | Run the `collect` command once |
 
@@ -5767,6 +5764,7 @@ Read this when something does not work.
 | `The project "<name>" is not in angular.json. Pass the name of an application with --project.` | Wrong `--project` | Name an application of `angular.json` |
 | `Name the application to set up with --project.` | Several applications | Pass `--project` |
 | `The build writes src/generated. A project that was not built yet shows errors in the editor until then. ...` | Information | Run the `collect` command |
+| `Put the schemas of the blocks into <folder> and the page templates into <folder>. Editors cannot create a page until a template exists.` | Information | Write the schemas and the templates there |
 | `<path> does not exist, so it was not changed. The guide shows the lines to write.` | A missing file | Write it from [Set up the project](#set-up-the-project) |
 | `<path> was not changed. <reason> Write these lines by hand:` | The file is not the generator output. Reasons: `The file is not the server of the Angular generator.`, `The file has no providers list.`, `The file has routes of its own.`, `The file has server routes of its own.` | Copy the printed lines into the file |
 
@@ -5775,6 +5773,9 @@ Read this when something does not work.
 | Message | Cause | Fix |
 | --- | --- | --- |
 | `The folder of the blocks, <folder>, does not exist. Create it, or name the folder in the option "blocks" of the vitrant options of the project in angular.json.` | No block folder | Create it |
+| `The folder of the templates, <folder>, does not exist. Create it, or name the folder in the option "templates" of the vitrant options of the project in angular.json.` | The option `templates` names a folder that does not exist. `ng build` and `collect` stop. | Create the folder, or correct the option |
+| `No template was found. Editors cannot create a page. Set "templates" in the vitrant options of angular.json to the folder of the templates, such as "src/app/templates". Then restart ng serve.` | Warning. The option `templates` is not set, so the manifest has no template. | Set the option and restart `ng serve` |
+| `No template was found in <folder>. Editors cannot create a page. Add a page template to this folder.` | Warning. The folder has no template. | Add a page template |
 | `Block "<type>" has the schema <file> but no component <file>.` | Missing component file | Add the component with the same base name |
 | `Block "<type>" has the schema <file> and more than one component: ... Keep one of them.` | Two component files | Keep one |
 | `Block "<type>" has the component file <file>, but the file exports no class with @Component. Write "@Component({ ... }) export class X { ... }" in it.` | No exported component class | Export the class |
@@ -5815,6 +5816,7 @@ Read this when something does not work.
 
 | Message | Cause | Fix |
 | --- | --- | --- |
+| `Created the folder <folder>, because it did not exist.` | Information. The dev server creates a missing blocks or templates folder. | None |
 | `Watching <folder> and <folder> for a change of a schema or a block.` | Information | None |
 | `The Vitrant manifest is not synced with the API. Set VITRANT_MANIFEST_TOKEN to the same value on the frontend and the API.` | No token | Set it and restart |
 | `Vitrant manifest unchanged: the API already runs content <hash>, activated as deployment <id>. Nothing to sync.` | Information | None |
