@@ -17,14 +17,14 @@ Vitrant is a self-hosted CMS. This repository is the public side of its releases
 | `ghcr.io/vitrant-cms/vitrant-site` | The website from the theme library. |
 | `ghcr.io/vitrant-cms/vitrant-install` | The Docker Compose file that installs both. |
 
-Every version has three tags: `0.33.2`, `0.33`, and `0`. There is no `latest` tag. The images run on `linux/amd64` and `linux/arm64`.
+Every version has three tags: `0.34.0`, `0.34`, and `0`. There is no `latest` tag. The images run on `linux/amd64` and `linux/arm64`.
 
 ## Install on a server
 
 Open the inbound TCP ports 80, 443, and 8443. Then run this line on the server, with the IP address of the server in place of `203.0.113.5`:
 
 ```
-ADDRESS=203.0.113.5 docker compose -f oci://ghcr.io/vitrant-cms/vitrant-install:0.33 up -d
+ADDRESS=203.0.113.5 docker compose -f oci://ghcr.io/vitrant-cms/vitrant-install:0.34 up -d
 ```
 
 Read the setup token with `docker compose -p vitrant logs vitrant`. Copy the line `Setup token` from the block "Set up your Vitrant". Then open `https://<the IP address>/admin/`, enter the setup token, and make your account.
@@ -43,7 +43,7 @@ Start the CMS with `docker run`. Use the image tag that matches the major and mi
 
 ```sh
 export VITRANT_MANIFEST_TOKEN="$(openssl rand -hex 32)"
-docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.33
+docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.34
 docker logs vitrant-dev
 export VITRANT_API_URL=http://localhost:4400
 export VITRANT_ADMIN_ORIGINS=http://localhost:4400
@@ -54,7 +54,7 @@ Open `http://localhost:4400/admin/` and enter the setup token from `docker logs 
 The other way is the install file with `ADDRESS=localhost`:
 
 ```
-ADDRESS=localhost docker compose -f oci://ghcr.io/vitrant-cms/vitrant-install:0.33 up -d
+ADDRESS=localhost docker compose -f oci://ghcr.io/vitrant-cms/vitrant-install:0.34 up -d
 ```
 
 Read the setup token with `docker compose -p vitrant logs vitrant`. Then the admin is at `http://localhost/admin/`, and the website of the theme library is at `http://localhost:8443/`.
@@ -66,7 +66,7 @@ The address and the port depend on your settings. When you map another port with
 Download `cosign.pub` from this repository and run:
 
 ```
-cosign verify --key cosign.pub ghcr.io/vitrant-cms/vitrant:0.33
+cosign verify --key cosign.pub ghcr.io/vitrant-cms/vitrant:0.34
 ```
 
 The same key signs `vitrant-site` and `vitrant-install`.
