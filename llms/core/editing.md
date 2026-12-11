@@ -378,7 +378,7 @@ The keyboard focus is often inside your page. The page then sends these keys to 
 
 On macOS, Cmd replaces Ctrl. A paste goes to the admin too.
 
-The page sends no key and no paste while the focus is in a text control, a `select`, a `contenteditable` element, or an inline edit. It also sends none when your handler already called `preventDefault()`.
+The page sends no key and no paste while the focus is in a text control, a `select`, a `contenteditable` element, or an inline edit. The exception is Ctrl S: it saves from there too, and an edit in progress is sent first. The page keeps Ctrl C and Ctrl X while text is selected, so the browser copies the text. It sends no key while an input method composes, and none when your handler already called `preventDefault()`.
 
 - Never call `preventDefault()` on these keys or on `paste` in edit mode, because the shortcut of the editor then does nothing.
 - Always switch off keyboard shortcuts of your page in edit mode.
