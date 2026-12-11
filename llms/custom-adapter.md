@@ -635,7 +635,7 @@ export const contentBlocks: Blocks = defineBlocks({
     const media =
       picture === undefined
         ? ''
-        : `<img${attributes(Object.fromEntries(Object.entries(picture.attributes).map(([name, value]) => [name, String(value)])))}>`
+        : `<img${attributes(Object.fromEntries(Object.entries(picture.attributes).map(([name, value]) => [name, String(value)])))}${annotate('image')}>`
     const action =
       link === undefined || !hasText(buttonLabel)
         ? ''
@@ -1075,6 +1075,7 @@ An annotation is a `data-vitrant-*` attribute. It tells the admin which element 
 | --- | --- | --- |
 | `annotationAttributes(node, renderMode)` | The one outermost element of a block. | `{}` |
 | `annotationAttributes(node, renderMode, field)` | The element that holds the value of an inline field and nothing else. | `{}` |
+| `annotationAttributes(node, renderMode, field)` | The element that shows an image or video field: the `img`, the `picture`, or the `video`. | `{}` |
 | `slotAttributes(node, renderMode, slot)` | The element that directly holds the child blocks of a slot. | `{}` |
 | `unknownBlockAttributes(node, renderMode)` | The unknown block placeholder. | the marker. Do not call it. |
 | `blockErrorAttributes(node, renderMode, error)` | The error placeholder. | the marker. Do not call it. |
@@ -1113,10 +1114,24 @@ In edit mode the markup of a block looks like this:
 ```
 
 - Always put only the value inside a field element, because the session reads its whole text.
+- Always put the field annotation of an image or video field on the element that shows it, see [Field marks on media](#field-marks-on-media).
 - Never add white space around the value in a template that keeps it.
 - Never show a fallback text for an empty field in edit mode. `EDIT_PAGE_STYLES` shows the field name in an empty element.
 - Always give a multiline field the CSS `white-space: pre-line`.
 - Never put a block annotation on an element with `display: contents`, because it has no box.
+
+### Field marks on media
+
+A field annotation is not only for inline text. Put it on the element that shows an image or video field, with the key of the field, so the admin can select the picture and the **Edit photo** dialog can show it in the frame that the page draws it in.
+
+`collectRects()` reports the box of every element that carries a field annotation. When the element is an `img`, a `picture`, or a `video`, the report also holds `media` with the computed `object-fit` and `object-position`, taken from the `img` inside a `picture`. The dialog needs a rect with this field key and a box larger than zero. It waits one second for it. Then it says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.`
+
+- Always annotate the `img`, the `picture`, or the `video`, and never a wrapper around it, because only these three give `object-fit` and `object-position`.
+- For a CSS background, annotate the element that paints it. The dialog then assumes `cover` and uses the focal point.
+- Write the annotation in edit mode only, as every helper does, so production markup stays clean.
+- Annotate only an image field of the block itself, and not the picture of another entry.
+- When a block draws a placeholder for an empty image field in edit mode, annotate the placeholder.
+- `EDIT_PAGE_STYLES` gives an empty annotated element `display: inline-block`, except an `img` or a `video`, which keep the display of your page.
 
 ### The conformance suite
 
@@ -2138,6 +2153,7 @@ A stale patch that the page already applied is ignored without a message.
 | --- | --- | --- |
 | Blocks show but a click selects nothing | No block annotation. | Put `annotate()` on the root element of each block. |
 | Outlines sit at the wrong place | `reportRendered()` runs before the DOM changed. | Call it after the update of your framework. |
+| **Edit photo** says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.` | The element that shows the image field has no field annotation, so `collectRects()` reports no rect for the field. | Put `annotationAttributes(node, mode, field)` on the `img`. See [Field marks on media](#field-marks-on-media). |
 | Typing stops after a few letters | The field element is replaced at each render. | Key list items by `occurrenceId`. Keep the element. |
 | Typed text appears twice | Your component keeps its own copy of the value. | Render from the node only. |
 | An empty slot takes no block | No slot annotation, or the slot element is not rendered when empty. | Render the slot element in edit mode. |

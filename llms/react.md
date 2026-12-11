@@ -1611,11 +1611,13 @@ After you add or change a schema, run `pnpm vitrant:generate` to renew the regis
 
 ### Mark the elements
 
-`annotatorOf(props)` returns a function. Call it without a name for the block element, and with a field name for the element of an inline field. Outside edit mode it returns an empty object.
+`annotatorOf(props)` returns a function. Call it without a name for the block element, and with a field name for the element of an inline field or of an image field. Outside edit mode it returns an empty object.
 
 - Always spread `annotate()` on the root element of the block, because a click selects the block there.
 - Always keep the element of an inline field in edit mode, also when the field is empty, because the editor types into it.
 - Never put other elements or text inside the element of an inline field.
+- Always spread `annotate('image')`, with the key of the field, on the element that shows an image field: the `img`, a `picture`, or a `video`. Never put it on a wrapper around the `img`. The mark makes the picture selectable on the canvas, and it lets the **Edit photo** dialog show the picture in the frame that the page draws it in, with the `object-fit` and `object-position` of the element. For a CSS background, put it on the element that paints it, and the dialog assumes `cover` and uses the focal point. It exists only in edit mode, so production markup stays clean.
+- Mark only an image field of the block itself, and not the picture of another entry, such as the cover of an article in a list. When the block draws a placeholder for an empty image field in edit mode, mark the placeholder.
 - In edit mode, never put an inline field inside a `<button>` or a `<summary>`, because a typed space presses it, see [core/editing.md](core/editing.md#the-element-of-an-inline-field).
 - Add the CSS of [Empty fields](core/editing.md#empty-fields) to your global stylesheet, because the editor sets `display: inline-block` on an empty field, also on a heading or a table cell.
 
@@ -1854,7 +1856,11 @@ export default function Image(props: BlockProps) {
   }
   return (
     <figure className="image" {...annotate()}>
-      <div {...annotate('image')}>{image === undefined ? 'No image' : <img {...image.attributes} alt={image.attributes.alt} />}</div>
+      {image === undefined ? (
+        <div {...annotate('image')}>No image</div>
+      ) : (
+        <img {...image.attributes} alt={image.attributes.alt} {...annotate('image')} />
+      )}
       {hasText(caption) || editing ? <figcaption {...annotate('caption')}>{hasText(caption) ? caption : null}</figcaption> : null}
     </figure>
   )
@@ -2848,6 +2854,7 @@ Read this when something fails. The messages are exact.
 | `The admin refused this frontend: deployment-mismatch.` | The build and the active manifest differ | Build and push with the same variables |
 | `Unknown block type "<type>"` in the canvas | The registry has no component for it | Run `pnpm vitrant:generate` and restart |
 | `Block "<type>" failed to render.` | The component threw | Handle empty values |
+| The **Edit photo** dialog says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.` | The element that shows the image field has no field annotation, or a wrapper has it and the `img` has not | Spread `annotate('image')`, with the key of the field, on the `img`. See [Mark the elements](#mark-the-elements). |
 | `Reference could not be resolved (<reason>).` | A referenced entry is missing or not published | Publish it, or pick another |
 | `The block context was not built by the Vitrant adapter. Render the block through VitrantNodeList or VitrantSlot.` | Your code called a block component itself | Draw blocks with `VitrantSlot` or `VitrantSnapshotView` |
 | `The public configuration of Vitrant is missing. Wrap next.config.ts in withVitrant() and build the project again.` | A component read the configuration outside `VitrantSiteConfigProvider`. The text names Next, also in this setup | Draw the component inside the provider. Never call `vitrantPublicConfig()` |
@@ -2874,7 +2881,7 @@ Components and functions.
 | `snapshotEnvironmentOf` | `(snapshot, options) => VitrantEnvironment` | The render environment of a snapshot |
 | `VitrantNodeList` | `({ nodes, environment })` | Draws projected nodes |
 | `VitrantSlot` | `(props: BlockProps & { name: string; annotated?: boolean })` | Draws one slot |
-| `annotatorOf` | `(props: BlockProps) => (field?: string) => AnnotationAttributes` | Marks of the block and its inline fields |
+| `annotatorOf` | `(props: BlockProps) => (field?: string) => AnnotationAttributes` | Marks of the block, its inline fields, and its image fields |
 | `slotAnnotatorOf` | `(props: BlockProps) => (slot: string) => AnnotationAttributes` | Marks of a slot container |
 | `VitrantRichText` | `({ value: unknown; components?: RichTextComponents })` | Draws rich text |
 | `VitrantTable` | `({ value: unknown; components?: TableComponents })` | Draws a table. A value that is no table draws nothing |

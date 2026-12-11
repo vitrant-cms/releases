@@ -2061,7 +2061,7 @@ This table maps each primitive field type to the value in `node.props` and to th
 | `number` | number | Check `typeof value === 'number'`, then format with `Intl.NumberFormat` and `context.locale` |
 | `boolean` | boolean | `flagProp()`: only `true` is on |
 | `enum` | one of `options` | `optionProp()` with a fallback, then `@switch` |
-| `asset` | asset reference | `injectVitrantImage()` or `img[vitrantImage]`, see [Images](#images). For a file link: `context.assetUrl(ref)`. |
+| `asset` | asset reference | `injectVitrantImage()` or `img[vitrantImage]`, plus `[vitrantField]` on the `img`, see [Images](#images). For a file link: `context.assetUrl(ref)`. |
 | `link` | link reference | `context.resolveLink(ref)`, then your link component. Draw no link for `undefined`. |
 | `date` | ISO 8601 string | Format with `Intl.DateTimeFormat` and `context.locale`. For the `timeZone`, see below |
 | `reference` | listing item or `null` on a published page, `{ entryId }` in some edit states | `isListingItem(value)`, see [References](#references) |
@@ -2612,7 +2612,7 @@ The sample draws the caption outside the box that scrolls. Put the table style o
 
 ### Images
 
-`injectVitrantImage(reference, options?)` returns a signal of `VitrantImage`, or `undefined` for a value that is no asset. You draw the `img`. `sizes` describes the layout of the sample. Do not copy the value: give the real width of the image in your layout.
+`injectVitrantImage(reference, options?)` returns a signal of `VitrantImage`, or `undefined` for a value that is no asset. You draw the `img` and mark it with `[vitrantField]`, see [Mark the element of an image field](#mark-the-element-of-an-image-field). `sizes` describes the layout of the sample. Do not copy the value: give the real width of the image in your layout.
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
@@ -2742,6 +2742,7 @@ import { SiteLink } from './lib/site-link.ts'
     @if (image(); as drawn) {
       <img
         class="picture"
+        [vitrantField]="'image'"
         [attr.src]="drawn.attributes.src"
         [attr.srcset]="drawn.attributes.srcset"
         [attr.sizes]="drawn.attributes.sizes"
@@ -2810,6 +2811,7 @@ import { SiteLink } from './lib/site-link.ts'
     @if (image()) {
       <img
         class="picture"
+        [vitrantField]="'image'"
         [vitrantImage]="node().props['image']"
         [vitrantImageOptions]="{ sizes: '(min-width: 40rem) 20rem, 100vw' }"
         [style.--focal-x]="properties().focalX"
@@ -2936,6 +2938,20 @@ export function provideSiteImageWidths(load: () => Promise<object>): Environment
 ```
 
 Use either `img[vitrantImage]` or `NgOptimizedImage` on one element, never both. For `NgOptimizedImage` features such as `priority`, pass the attributes of `injectVitrantImage()` to `ngSrc` and `ngSrcset`.
+
+### Mark the element of an image field
+
+Mark the element that shows an image field with `[vitrantField]="'image'"`, where `image` is the key of the field, and import `VitrantField`. The samples of [Images](#images) do it. The mark makes the picture selectable on the canvas. It also lets the **Edit photo** dialog show the picture in the frame that the page draws it in, with the `object-fit` and `object-position` of the element.
+
+| Rule | Reason |
+| --- | --- |
+| Mark the `img`, the `picture`, or the `video`. | The page reports the box of the marked element, and for these three also its `object-fit` and `object-position`. |
+| For a CSS background, mark the element that shows it. | The dialog then assumes `cover` and uses the focal point. |
+| Always write the property binding `[vitrantField]="'image'"`. | The static `vitrantField="image"` leaves the attribute `vitrantfield` in production markup. |
+| Mark only an image field of the block itself. | A picture of another entry, such as the cover of an article in a list, is not a field of this block. |
+| When the block draws a placeholder for an empty image field in edit mode, mark the placeholder. | The editor can then select the field and open the dialog. |
+
+The mark exists only in edit mode, so the production markup stays clean. Without the mark, the dialog says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.`
 
 ### Embeds
 
@@ -5749,6 +5765,7 @@ Read this when something does not work.
 | `NG0503` in the server log | A rich text or table component uses `<ng-content />` | Use `<ng-container *vitrantChildren />` |
 | `NG0910` or `NG0904` | A binding of `sandbox`, `allow`, or `src` on an `iframe` | Use `iframe[vitrantEmbedFrame]` |
 | A hydration mismatch | A table component with an element selector, a date without a named time zone, or a browser value in the template | Use attribute selectors on table elements, the same `timeZone` on server and browser, and `afterNextRender()` for browser values |
+| The **Edit photo** dialog says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.` | The element that shows the image field has no field mark, so the page reports no frame for it | Add `[vitrantField]="'image'"` to the `img`, with the key of the field, and import `VitrantField`. See [Mark the element of an image field](#mark-the-element-of-an-image-field). |
 | Images answer 400 | A width that the API does not serve | Declare the widths in the block `breakpoints` and give the width table to the application |
 | Images do not load in production | `assetBaseUrl` names an internal address | Set `VITRANT_ASSET_BASE_URL` at build and at start |
 | The site shows English only, and the site has other languages | The build could not read the site record, so it used its last resort | Build with the API up, or name `VITRANT_LOCALES` and the other language settings with the values of the site |

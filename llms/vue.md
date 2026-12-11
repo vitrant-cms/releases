@@ -1734,9 +1734,12 @@ In your project, make `linkLabel` inline, because an editor sees it as the link 
 | `defineProps<BlockProps>()` | A block gets `node` (type, props, slots) and `context` (render mode, language, route, link resolver) |
 | `annotate()` | Marks the root element. In published mode it returns an empty object |
 | `annotate('title')` | Marks the element of one field. The editor selects it, and for `inline: true` types into it |
+| `annotate('image')` | Marks the element that shows an image field, as the `img` of the sample does |
 | `useVitrantImage` | Returns the image attributes, or `undefined` without an image |
 | `context.resolveLink` | Turns a link value into `{ href, rel? }`, or `undefined` when the target is not published |
 | `breakpoints` | The image widths that this block may ask for |
+
+Mark the element that shows an image field with `annotate('image')`, with the key of the field: the `img`, a `picture`, or a `video`. The mark makes the picture selectable on the canvas, and it lets the **Edit photo** dialog show the picture in the frame that the page draws it in, with the `object-fit` and `object-position` of the element. For a CSS background, mark the element that paints it, and the dialog assumes `cover` and uses the focal point. The mark exists only in edit mode, so production markup stays clean. Mark only an image field of the block itself, and not the picture of another entry. When the block draws a placeholder for an empty image field in edit mode, mark the placeholder.
 
 An inline text element must hold the text of the field and nothing else. Do not add a unit, an icon, or a space inside it. Render the element also when the field is empty, so an editor can click it. In edit mode, never put it inside a `<button>` or a `<summary>`, because a typed space presses it, see [core/editing.md](core/editing.md#the-element-of-an-inline-field). The editor sets `display: inline-block` on an empty field, so add the CSS of [Empty fields](core/editing.md#empty-fields) to your global stylesheet.
 
@@ -3241,6 +3244,7 @@ For the messages of the form relay and of other routes, see [core/integration.md
 | A change in `server/` has no effect | Node does not reload | Restart the server |
 | A changed schema renders old data | The server read the manifest at start | Push, then restart. In production, build too |
 | The **Preview** tab shows the published page on a real server | The cookie is not `Secure` | Use HTTPS and `VITRANT_TRUST_PROXY=true` |
+| The **Edit photo** dialog says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.` | The element that shows the image field has no field annotation, so the page reports no frame for it | Add `annotate('image')`, with the key of the field, to the `img` with `v-bind`. See [A block with text, an image, and a link](#a-block-with-text-an-image-and-a-link). |
 | Images load locally but not in production | The browser cannot reach the API address | Set `VITRANT_ASSET_BASE_URL` |
 | `Sourcemap for ... points to missing source files` in `pnpm dev` | The packages ship maps without sources | No action |
 | A publish does not show | No webhook and the cache still holds the page, or a CDN | Connect the webhook, purge the CDN |

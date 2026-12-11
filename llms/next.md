@@ -1941,6 +1941,7 @@ export default function Hero(props: BlockProps): ReactNode {
           alt={image.attributes.alt}
           className="hero-image"
           style={image.focal === undefined ? undefined : { objectPosition: `${image.focal.x * 100}% ${image.focal.y * 100}%` }}
+          {...annotate('image')}
         />
       )}
     </section>
@@ -2160,7 +2161,7 @@ An inline field is a field that an editor types into on the page. Set `inline: t
 
 | Helper | Signature | Put it on |
 | --- | --- | --- |
-| `annotatorOf(props)` | `(field?: string) => AnnotationAttributes` | `annotate()` on the root element of the block. `annotate('field')` on the element that holds the text of that field |
+| `annotatorOf(props)` | `(field?: string) => AnnotationAttributes` | `annotate()` on the root element of the block. `annotate('field')` on the element that holds the text of that field, and `annotate('image')` on the element that shows an image field, see [Images](#images) |
 | `slotAnnotatorOf(props)` | `(slot: string) => AnnotationAttributes` | Your own element that contains a slot |
 
 Outside edit mode both give `{}`, so a visitor gets no `data-vitrant-` attribute.
@@ -2458,6 +2459,9 @@ It gives `{ reference, attributes, placeholder?, focal? }`. `attributes` is `src
 | `alt` | `string` | The reference, then the media library, then empty | The alt text |
 | `loading` | `'lazy' \| 'eager'` | `'lazy'` | The `loading` attribute |
 
+- Always spread `annotate('image')`, with the key of the field, on the element that shows the field: the `img`, a `picture`, or a `video`. It makes the picture selectable on the canvas, and it lets the **Edit photo** dialog show the picture in the frame that the page draws it in, with the `object-fit` and `object-position` of the element. For a CSS background, put it on the element that paints it, and the dialog assumes `cover` and uses the focal point. It exists only in edit mode, so production markup stays clean.
+- Mark only an image field of the block itself. Never mark the picture of another entry, such as the cover of an article in a list.
+- When the block draws a placeholder for an empty image field in edit mode, put `annotate('image')` on the placeholder.
 - Always use a plain `img`. Do not use `next/image`: the asset address carries a signature, and a changed query answers 401.
 - Always keep `alt={image.attributes.alt}`, also when it is empty, because empty means decorative.
 - Pass `width` and `height` through, so the page does not move when the image loads.
@@ -4904,6 +4908,7 @@ The form answers are in [core/delivery.md](core/delivery.md#forms). The relay it
 | New blocks are not in the palette | The manifest is not active | Check the terminal lines above, and **Frontends and manifests** |
 | A click on a block selects nothing | The root element lacks `annotate()` | Add it |
 | Typing on the page loses the cursor | The inline element is replaced on each render | Keep it stable |
+| The **Edit photo** dialog says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.` | The element that shows the image field has no field annotation, so the page reports no frame for it | Spread `annotate('image')`, with the key of the field, on the `img`. See [Images](#images). |
 
 ### Other symptoms
 

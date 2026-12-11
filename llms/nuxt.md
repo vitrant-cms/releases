@@ -1347,7 +1347,9 @@ An inline field is a field an editor changes by typing on the page. Set `inline:
 - Draw marks such as quotation marks or a required star with CSS or with a sibling element.
 - Keep the element in edit mode while the value is empty.
 - For rich text, annotate the element around `VitrantRichText`.
-- For an image field, `annotate('image')` on the `img` makes it selectable.
+- For an image field, put `annotate('image')`, with the key of the field, on the element that shows it: the `img`, a `picture`, or a `video`. It makes the picture selectable on the canvas, and it lets the **Edit photo** dialog show the picture in the frame that the page draws it in, with the `object-fit` and `object-position` of the element.
+- For an image that is a CSS background, mark the element that paints it. The dialog then assumes `cover` and uses the focal point.
+- The mark exists only in edit mode, so production markup stays clean. Mark only an image field of the block itself, and not the picture of another entry. When the block draws a placeholder for an empty image field in edit mode, mark the placeholder.
 
 See [core/editing.md](core/editing.md#inline-editing).
 
@@ -4934,6 +4936,7 @@ Messages of the mode for several sites: `The option "sites" is "v". The one mode
 | --- | --- | --- |
 | The canvas says **The page preview did not load** | The frontend is down, or the admin origin is not allowed | Check **Frontend URL** and set `VITRANT_ADMIN_ORIGINS`. Restart a server. Build a static site again |
 | `EntryPage.vue` has no effect | Wrong folder | Put it in `app/vitrant` |
+| The **Edit photo** dialog says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.` | The element that shows the image field has no field annotation, so the page reports no frame for it | Add `annotate('image')`, with the key of the field, to the `img` with `v-bind`. See [Inline fields](#inline-fields). |
 | Images answer 400 | A width the API does not serve | Use `breakpoints` |
 | Images answer 401 | A URL without signature | Use `useVitrantImage()` |
 | Images load locally but not in production | The browser cannot reach `assetBaseUrl` | Set `VITRANT_ASSET_BASE_URL` |

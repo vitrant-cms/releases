@@ -129,6 +129,7 @@ Put the annotations on these elements:
 | --- | --- | --- |
 | Block | The one outermost element of the block | Always |
 | Field | The element that holds the value of the field and nothing else | Each field with `inline: true` |
+| Field | The element that shows the picture or video: the `img`, the `picture`, or the `video` | Each image or video field of the block |
 | Slot | The element that directly holds the child blocks | Each slot |
 
 | Attribute | On | Meaning |
@@ -159,12 +160,15 @@ A block in edit mode renders like this:
 | The block annotation on an element with `display: contents` | The element has no box, so the outline has no size |
 | A conditional root element that is absent for an empty block | The block disappears from the canvas and cannot be selected |
 | No field annotation | No typing in place, no grey field name, no caret of a colleague |
+| No field annotation on the element of an image field | **Edit photo** cannot show the picture in the frame of the page. It says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.` |
 | A field annotation on a wrapper with a label or an icon | Typing changes the wrong text, and the page reloads its content |
 | No slot annotation | An empty slot shows nothing and takes no block |
 
 Always render the root element of a block in edit mode, also when the block has nothing to show. If a block shows no text and no media, the admin draws a placeholder over it after a short time. The text is the `placeholder` of the block schema, or `<Label>: nothing to show yet. Select it and fill its fields.`
 
-A field that is not an inline field can carry a field annotation, such as an image. A click on it selects the block. Do this only for an element that always has content, because an empty annotated element shows the field name.
+A field annotation is not only for inline text. Put it on the element that shows an image or a video field, with the field key. A click on it selects the block. It also lets **Edit photo** show the picture in the frame that the page draws it in: the page reports the box of the element, and for an `img`, a `picture`, or a `video` also its `object-fit` and `object-position`. For a CSS background, annotate the element that paints it. **Edit photo** then assumes `cover` and uses the focal point. The annotation exists only in edit mode, so the production markup stays clean.
+
+When a block draws a placeholder for an image field that is empty, annotate the placeholder, so the editor can still select the field. Annotate only an element that always has content, because an empty annotated element, except an `img` or a `video`, shows the field name.
 
 The admin measures every annotated element again after a resize, a scroll, a DOM change, a media load, a font load, and an animation.
 
@@ -585,7 +589,7 @@ In edit mode, do not set the attribute that hides, because the editor must still
 | --- | --- | --- | --- |
 | Image field, **Replace file** | Selects or replaces a picture | Use the image helper of your adapter. Never build an asset address. | The picture shows in **Edit** and live |
 | **Focal point and crops**, **Focal** | Marks the important part | Apply `focal` with `object-position` through a custom property | Move the point and see the crop follow |
-| **Edit photo** | Crops or turns a picture | Keep no copy of the old address | The change shows after publish |
+| **Edit photo** | Crops or turns a picture. The canvas shows the unsaved photo while the dialog is open, and **Cancel** puts the saved photo back. | Keep no copy of the old address. Put the field annotation of the image field on the element that shows the picture, see [Annotations](#annotations). | In the dialog, **On the page** shows the picture in its frame and not the message `The page does not mark this picture.` A visitor sees the change after publish. |
 | **Alt text**, **Decorative**, **Suggest alt text** | Describes a picture | Render the `alt` that the helper gives, also when it is empty | Read the `alt` in the page source |
 | **Use the <language> picture**, for example **Use the German picture** | In a translation, takes the picture of the page that it was translated from. The label names the language of that page. | Render the reference that the content holds | Change the language and look |
 | File field | Offers a download | Use the link helper, and show the file name | The file downloads |
