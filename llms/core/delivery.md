@@ -1298,13 +1298,13 @@ export function videoEmbed(url: string) {
 }
 ```
 
-`resolveEmbed(registry, url)` returns `{ provider, label, src, aspect, consent, allow?, title? }` or `undefined`. It accepts `https` only. The built-in providers are YouTube (`youtube`, served from the no-cookie domain, 16:9), Vimeo (`vimeo`, with tracking off, 16:9), Google Maps (`google-maps`, 4:3), OpenStreetMap (`openstreetmap`, 4:3), CodePen (`codepen`, 16:9), and Spotify (`spotify`, 5:2). All of them need consent.
+`resolveEmbed(registry, url)` returns `{ provider, label, src, aspect, consent, allow?, title? }` or `undefined`. It accepts `https` only. It also takes the iframe code a provider gives, such as `<iframe src="https://..."></iframe>`, and reads its `src` first. An embed field stores what the editor pasted, so pass the stored value to it as it is. The built-in providers are YouTube (`youtube`, served from the no-cookie domain, 16:9), Vimeo (`vimeo`, with tracking off, 16:9), Google Maps (`google-maps`, 4:3), OpenStreetMap (`openstreetmap`, 4:3), CodePen (`codepen`, 16:9), and Spotify (`spotify`, 5:2). All of them need consent.
 
 `embedOf(target, granted, { title?, loading? }, grant)` returns:
 
 | `state` | What to draw |
 | --- | --- |
-| `unknown` | Nothing, or a plain link. The URL is of no known provider. |
+| `unknown` | Nothing. The value is of no known provider. Do not link it, because it can be iframe code. |
 | `consent` | A button with the provider `label` that calls `grant()`. Keep the box at the `aspect` ratio. |
 | `granted` | A frame with all keys of `frame` |
 

@@ -509,7 +509,7 @@ const schema: BlockSchema = {
 export default schema
 ```
 
-The providers are `youtube`, `vimeo`, `google-maps`, `openstreetmap`, `codepen`, and `spotify`. A site can allow fewer of them under **Embeds** in its settings. Render with the embed helper of your adapter, never with the stored address as the frame source, because only the helper builds a checked address.
+The providers are `youtube`, `vimeo`, `google-maps`, `openstreetmap`, `codepen`, and `spotify`. A site can allow fewer of them under **Embeds** in its settings. Render with the embed helper of your adapter, never with the stored value as the frame source, because only the helper builds a checked address. The stored value is what the editor pasted: the address or the iframe code of the provider. Read it only through the embed helper of your adapter, never as a link or as a frame source.
 
 | Message | Cause | Fix |
 | --- | --- | --- |

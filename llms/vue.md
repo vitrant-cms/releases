@@ -1967,7 +1967,7 @@ The sample draws the caption outside the box that scrolls, and `.table-scroll` o
 
 ### Embeds
 
-The block type `embed` with a text field `url` and the validator `embed-url` is the type that Vitrant knows. The component loads nothing from the other service until the visitor agrees. `embed.state` is `consent`, `granted`, or `unknown` for an address of no known provider. For `unknown`, show a plain link. `App.vue` gives the embeds the answer of the cookie banner, see [Consent for experiments](#consent-for-experiments). Without a yes there, the visitor can allow one provider for the browser tab. To connect another consent tool, see [core/delivery.md](core/delivery.md#embeds).
+The block type `embed` with a text field `url` and the validator `embed-url` is the type that Vitrant knows. The component loads nothing from the other service until the visitor agrees. `embed.state` is `consent`, `granted`, or `unknown` for an address of no known provider. For `unknown`, show nothing. The stored value can be iframe code, so never link it. `App.vue` gives the embeds the answer of the cookie banner, see [Consent for experiments](#consent-for-experiments). Without a yes there, the visitor can allow one provider for the browser tab. To connect another consent tool, see [core/delivery.md](core/delivery.md#embeds).
 
 ```ts file=src/blocks/EmbedBlock.schema.ts
 import type { BlockSchema } from '@vitrant/vue'
