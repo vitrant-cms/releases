@@ -683,6 +683,8 @@ useHead(page.head)
 
 The shell holds the header, the menu, the language switch, and the footer. The page view and the edit view both use it, so the canvas looks like the site.
 
+**Example only.** The keys `primary` and `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
 ```vue file=src/components/SiteShell.vue
 <script setup lang="ts">
 import { sitePathUrl, type VitrantLanguageVersion, VitrantSnapshotView } from '@vitrant/vue'
@@ -2283,6 +2285,8 @@ export default schema
 
 A menu template has `kind: 'menu'` and a `key` field. The editor creates one menu entry for each key and each language. The shell reads the menus `primary` and `footer` from `useVitrantMenus()` and renders each with `VitrantSnapshotView`, so a menu item is a normal block. `primary` and `footer` are examples. First read the menus that the site has and use their keys. Write the key into the description of the template.
 
+**Example only.** The keys `primary` and `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
 ```ts file=src/templates/menu.schema.ts
 import type { TemplateSchema } from '@vitrant/vue'
 
@@ -2378,6 +2382,55 @@ export default schema
 ```
 
 An empty or missing value is not in the object. Always give a fallback that names no business, as the shell does with the interface word `Home` in `settings['siteName'] ?? 'Home'`. Never give a settings field a `default` with a name, an address, or a text of one business. Vitrant stores the default as the value of the site.
+
+### Header and footer
+
+Read this when you build the header or the footer of the site. [Header and footer](./core/content-model.md#header-and-footer) holds the parts and the rules that do not depend on the framework.
+
+| Part | Where it is in this file |
+| --- | --- |
+| The header, the page slot, and the footer in one component | `SiteShell.vue` in [The shell](#the-shell) |
+| The template of a menu, for the header and for the footer | [Menus](#menus) |
+| Reading a menu by key | `useVitrantMenus()` in [The shell](#the-shell) |
+| The name and the footer line | [Settings](#settings) |
+| The page on the edit page | [The edit view](#the-edit-view) |
+
+`SiteShell.vue` reads the menus `primary` and `footer` and draws each with `VitrantSnapshotView` in a `nav` inside the `header` element and the `footer` element. It draws the footer when it has a menu or a footer line. The edit view draws the draft between the header and the footer of the shell, and the right-click menu of the admin still finds both elements.
+
+The generic template of [Menus](#menus) serves any key. A template for the footer alone gives the footer its own name, limits, and blocks.
+
+**Example only.** The key `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
+```ts file=src/templates/site-footer.schema.ts
+import type { TemplateSchema } from '@vitrant/vue'
+
+const schema: TemplateSchema = {
+  name: 'site-footer',
+  label: 'Footer menu',
+  description: 'The links at the end of every page, such as the imprint and the privacy page.',
+  schemaVersion: 1,
+  kind: 'menu',
+  titleField: 'title',
+  fields: {
+    title: { type: 'text', label: 'Name', description: 'The name that editors see in the list of menus.', required: true, max: 60 },
+    key: {
+      type: 'text',
+      label: 'Place',
+      description: 'The place on the site that shows this menu. The footer shows the menu with the key "footer".',
+      example: 'footer',
+      required: true,
+      max: 40,
+      pattern: '^[a-z][a-z0-9-]*$',
+    },
+  },
+  root: { itemType: 'menu-item', allow: ['menu-item'], addLabel: 'Add link', min: 1, max: 40 },
+}
+
+export default schema
+```
+
+- Always read the keys of the menus that the site has. When the site names its footer menu otherwise, change the key in `SiteShell.vue`.
+- Never write a name, a link, or a footer line into the shell. Read them from the menus and the [settings](#settings).
 
 ### Data entries with their own page
 

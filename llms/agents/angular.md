@@ -17,7 +17,7 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Rich text, tables, images: `node_modules/@vitrant/angular/llms/angular.md#rich-text`, `node_modules/@vitrant/angular/llms/angular.md#tables`, `node_modules/@vitrant/angular/llms/angular.md#images`
 - Links, embeds, forms: `node_modules/@vitrant/angular/llms/angular.md#links-of-your-site`, `node_modules/@vitrant/angular/llms/angular.md#embeds`, `node_modules/@vitrant/angular/llms/angular.md#forms`
 - Templates, collections, references: `node_modules/@vitrant/angular/llms/angular.md#templates`, `node_modules/@vitrant/angular/llms/angular.md#collections-and-listings`, `node_modules/@vitrant/angular/llms/angular.md#references`
-- Menus, settings: `node_modules/@vitrant/angular/llms/angular.md#menus`, `node_modules/@vitrant/angular/llms/angular.md#site-settings`
+- Menus, settings, header, footer: `node_modules/@vitrant/angular/llms/angular.md#menus`, `node_modules/@vitrant/angular/llms/angular.md#site-settings`, `node_modules/@vitrant/angular/llms/angular.md#header-and-footer`
 - Layouts, section styles: `node_modules/@vitrant/angular/llms/core/content-model.md#layouts-and-section-styles`
 - Languages, countries: `node_modules/@vitrant/angular/llms/angular.md#languages-and-countries`
 - Previews, View as: `node_modules/@vitrant/angular/llms/angular.md#previews`
@@ -42,15 +42,16 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Always write `label`, `description`, `example`, and `default` for this customer's business, because editors read them. Give no `default` to a settings field that holds a fact.
 - Never decide consent yourself, and run no experiment without it. Connect the banner or consent tool of the site as `node_modules/@vitrant/angular/llms/angular.md#consent-for-experiments` says.
 - Keep the base href equal to **Path after the domain** of the site, because the build stops on a difference.
+- Always list every host of the site in `NG_ALLOWED_HOSTS` as a bare name, at server start. Never pass `allowedHosts` to `AngularNodeAppEngine`, because it replaces the variable.
 - Always mount the static files first, then the Vitrant request handler, then the Angular handler, because another order answers redirects and previews wrongly.
 - Always keep each block renderable on the server, because a browser global in a constructor stops the render.
 - Always draw an element for an empty block, field, or slot in edit mode, because the editor needs something to click.
 - Always check each input value of a block, because a draft can be incomplete.
 - Always resolve links and images with the helpers of the adapter, because a link field holds an entry id and an image address holds a signature.
-- Never put the API address, the webhook secret, or the manifest token into browser code, because a token in a bundle is public.
+- Never put the API address, the webhook secret, or the manifest token into browser code.
 - Never put a secret into a settings field, because all settings are public.
 - Never send `X-Frame-Options`, or a `frame-ancestors` policy without the admin origin, because the admin frames your pages.
-- Never redirect from the edit page or put a login or consent wall on it, because the editor cannot pass it.
+- Never redirect from the edit page or put a login or consent wall on it.
 - Never put a fixed overlay over the edited area, because it takes the editor's clicks.
 - Never edit `src/generated/`, because each build writes it again.
 - Never rename or retype a field that has content, because the old value stays under the old key or Vitrant refuses the manifest.

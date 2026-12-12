@@ -21,7 +21,7 @@ Read the overview first. Then read the file of your stack. Read a core file when
 
 ## Core
 
-- [Content model](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/content-model.md): which fields, slots, templates, collections, menus, and settings exist, how the manifest works, and which schema changes are safe.
+- [Content model](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/content-model.md): which fields, slots, templates, collections, menus, settings, header, and footer exist, how the manifest works, and which schema changes are safe.
 - [Delivery](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery.md): where content comes from, addresses, languages, countries, caching, redirects, head, search, forms, visitor rules, several sites, and environment variables.
 - [Editing](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/editing.md): edit mode, annotations, inline editing, previews, and what the frontend does for every Vitrant control.
 - [Integration](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/integration.md): the routes, pages, cache rules, static output, build, and markup rules that an integration adds.

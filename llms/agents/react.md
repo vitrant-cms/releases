@@ -18,7 +18,7 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Rich text, images, links: `node_modules/@vitrant/react/llms/react.md#a-rich-text-block`, `node_modules/@vitrant/react/llms/react.md#an-image-block`, `node_modules/@vitrant/react/llms/core/delivery.md#rendering-helpers`
 - Tables, embeds, forms: `node_modules/@vitrant/react/llms/react.md#render-content`, `node_modules/@vitrant/react/llms/core/delivery.md#forms`
 - Templates, collections, lists: `node_modules/@vitrant/react/llms/react.md#a-page-template`, `node_modules/@vitrant/react/llms/react.md#a-collection-and-its-list-block`
-- Menus, settings: `node_modules/@vitrant/react/llms/react.md#menus`, `node_modules/@vitrant/react/llms/react.md#settings`
+- Menus, settings, header, footer: `node_modules/@vitrant/react/llms/react.md#menus`, `node_modules/@vitrant/react/llms/react.md#settings`, `node_modules/@vitrant/react/llms/react.md#header-and-footer`
 - Layouts, section styles: `node_modules/@vitrant/react/llms/core/content-model.md#layouts-and-section-styles`
 - Languages, countries: `node_modules/@vitrant/react/llms/react.md#languages-and-countries`
 - Previews, View as: `node_modules/@vitrant/react/llms/react.md#previews`, `node_modules/@vitrant/react/llms/core/editing.md#view-as`

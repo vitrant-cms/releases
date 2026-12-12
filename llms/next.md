@@ -783,6 +783,8 @@ export default async function EntryPage({ state, address, experiments, site }: V
 
 The layout component that the page and the edit frame share. The header and the footer are `ul` lists, because menu blocks draw `li` elements.
 
+**Example only.** The keys `primary` and `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
 Save as `src/components/SiteFrame.tsx`:
 
 ```tsx
@@ -3319,6 +3321,8 @@ export default function ArticleList(props: BlockProps): ReactNode {
 
 A menu is an entry of a `menu` template. Its field `key` says where your site shows it. The samples use `primary` for the header and `footer` for the footer. `primary` and `footer` are examples. First read the menus that the site has and use their keys. Write the key into the description of the template.
 
+**Example only.** The key `primary`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
 Save as `src/templates/SiteHeader.schema.ts`:
 
 ```ts
@@ -3363,6 +3367,8 @@ const schema: TemplateSchema = {
 
 export default schema
 ```
+
+**Example only.** The key `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
 
 A template can be a JSON file. `$schema` gives completion and checks in an editor. The path points to a file that the build writes. Save as `src/templates/Menu.schema.json`:
 
@@ -3611,6 +3617,25 @@ function vitrantSettingsLink(settings: SiteSettings, reference: unknown): Resolv
 
 - Never put a secret into a settings field. Every value is public.
 - The admin shows the fields of this template in the site settings, in the section **Name, logo and contact**. Settings reach the website after **Publish settings**. [core/content-model.md](core/content-model.md#frontend-settings) holds the rules.
+
+### Header and footer
+
+Read this when you build the header or the footer of the site. [Header and footer](./core/content-model.md#header-and-footer) holds the parts and the rules that do not depend on the framework.
+
+| Part | Where it is in this file |
+| --- | --- |
+| The header, the main region, and the footer in one component | `SiteFrame.tsx` in [The page and the edit frame](#the-page-and-the-edit-frame) |
+| The template of the header menu | `SiteHeader.schema.ts` in [Menus](#menus) |
+| The template of the footer menu | `Menu.schema.json` in [Menus](#menus) |
+| The name, the logo, the contact link, and the footer line | [Settings](#settings) |
+| The header and the footer on the edit page | [EditFrame](#editframe) |
+
+`SiteFrame` draws the header menu and the footer menu in `ul` lists inside the `header` element and the `footer` element. The page and `EditFrame` pass each menu as a `ReactNode`, which they draw with `VitrantSnapshotView`. `EditFrame` reads the menus with `useVitrantMenus(locale)` and finds each by its key. On the edit page a menu with the key `footer` fills the footer, and the editor edits it as the footer.
+
+The footer menu template is the `Menu.schema.json` sample in [Menus](#menus). Its key is `footer`. The same template serves any key that the layout draws.
+
+- Always read the keys of the menus that the site has. When the site names a footer menu otherwise, change `FOOTER_MENU_KEY` in `src/vitrant/regions.ts`.
+- Never write a name, a link, or a footer line into `SiteFrame`. Read them from the [settings](#settings).
 
 ## Languages and countries
 

@@ -752,6 +752,22 @@ The route `/_vitrant/forms` of `client.ts` is a route of your server. See [core/
 
 To verify the helpers, render a page that has a rich text link with the address `javascript:alert(1)`. The page must show the text without a link.
 
+### Header and footer
+
+Read this when you decide what your adapter offers for the header and the footer of a site. The parts and the rules of both are in [core/content-model.md](core/content-model.md#header-and-footer). Your adapter draws no markup for them. It gives the project three things.
+
+| The adapter offers | How |
+| --- | --- |
+| A menu read by key for one language | A function that returns `source.menus(locale)`, the `MenuTable` of that language, and `{}` when the read fails. A missing key gives `undefined`, and the project draws nothing. See [core/content-model.md](core/content-model.md#menus). |
+| A way to draw a menu snapshot | Draw `menus[key]` with `renderSnapshot()` of [Render a snapshot](#render-a-snapshot), so the node list draws `menus[key].root` and the links of the menu resolve through its own snapshot. Draw nothing for an empty menu. |
+| The edit region of a menu | The edit frame gets `kind`, `template`, and `properties`. For a menu entry, draw the draft tree in the header or the footer, and draw the published menus in the other regions. See [core/editing.md](core/editing.md#the-edit-frame). |
+
+- Never read a menu by position or by name. A key is the only stable address, and the project learns the keys from the menus of the site.
+- Never throw when a menu read fails. The page draws without the menu.
+- Keep the `header` and the `footer` element of the project outside the blocks. The edit session finds them for the right-click menu, and your adapter writes no code for it.
+
+To verify, publish a menu with a key, read it with your function, and draw it in the header. Then edit the same menu in the admin, and check that the canvas shows the draft in the header.
+
 ### Edit mode on the edit session
 
 In edit mode the admin frames your edit page. The page and the admin talk with messages. `createEditSession()` from `@vitrant/core` does the whole page side: handshake, tree store, rectangles, pointer, keys, paste, inline editing, carets, and scrolling.

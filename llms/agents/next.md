@@ -17,7 +17,7 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Rich text, images, links, tables: `node_modules/@vitrant/react/llms/next.md#rich-text`, `node_modules/@vitrant/react/llms/next.md#images`, `node_modules/@vitrant/react/llms/next.md#links-1`, `node_modules/@vitrant/react/llms/next.md#tables`
 - Embeds, forms: `node_modules/@vitrant/react/llms/next.md#embeds-and-consent`, `node_modules/@vitrant/react/llms/next.md#forms`
 - Templates, lists, references: `node_modules/@vitrant/react/llms/next.md#page-templates`, `node_modules/@vitrant/react/llms/next.md#listings-and-references`
-- Menus, settings: `node_modules/@vitrant/react/llms/next.md#menus`, `node_modules/@vitrant/react/llms/next.md#settings`
+- Menus, settings, header, footer: `node_modules/@vitrant/react/llms/next.md#menus`, `node_modules/@vitrant/react/llms/next.md#settings`, `node_modules/@vitrant/react/llms/next.md#header-and-footer`
 - Layouts, section styles: `node_modules/@vitrant/react/llms/core/content-model.md#layouts-and-section-styles`
 - Languages, countries: `node_modules/@vitrant/react/llms/next.md#languages-and-countries`
 - Previews, View as: `node_modules/@vitrant/react/llms/next.md#previews`

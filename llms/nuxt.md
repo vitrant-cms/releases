@@ -665,6 +665,8 @@ If the properties of an entry change the look, such as a theme field, read it fr
 
 The shell holds the header and the footer, and reads the menus. Both files above use it.
 
+**Example only.** The keys `primary` and `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
 File `app/components/SiteShell.vue`:
 
 ```vue
@@ -2817,6 +2819,8 @@ A menu is an entry of kind `menu` with a property `key`. An editor changes it on
 
 `useVitrantMenus(locale?)` returns a ref to an object of menu snapshots by key. It is an async function: use `await` in `setup`. The object is empty when the site has no menu or the read fails, so the header must look right without links. A language without its own menu of a key gets the menu of the default language.
 
+**Example only.** The key `primary`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
 File `app/templates/site-header.schema.json`:
 
 ```json
@@ -2855,39 +2859,9 @@ File `app/templates/site-header.schema.json`:
 }
 ```
 
-File `app/templates/menu.schema.json`:
+The footer menu uses the generic menu template, which is in [Header and footer](#header-and-footer).
 
-```json
-{
-  "$schema": "../../.nuxt/vitrant-json-schema/template-schema.json",
-  "name": "menu",
-  "label": "Menu",
-  "description": "A list of links, such as the footer menu with the key footer.",
-  "schemaVersion": 1,
-  "kind": "menu",
-  "fields": {
-    "title": {
-      "type": "text",
-      "required": true,
-      "max": 60
-    },
-    "key": {
-      "type": "text",
-      "required": true,
-      "max": 40,
-      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-      "patternMessage": "Use lowercase letters, digits, and single dashes.",
-      "description": "The name the site renders the menu by."
-    }
-  },
-  "root": {
-    "itemType": "menu-item",
-    "addLabel": "Add link",
-    "min": 1,
-    "max": 40
-  }
-}
-```
+**Example only.** The keys `primary` and `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
 
 File `app/components/SiteHeader.vue`:
 
@@ -2935,6 +2909,8 @@ const name = computed(() => (hasText(settings.value['siteName']) ? settings.valu
 const logo = computed(() => vitrantSettingsAssetUrl(settings.value, settings.value['logo']))
 </script>
 ```
+
+**Example only.** The key `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
 
 File `app/components/SiteFooter.vue`:
 
@@ -3127,6 +3103,53 @@ Never give a settings field a `default` with a name, an address, or a text of on
 - A `repeater` field holds a list of items with the same fields, such as social links.
 - Settings are the same in every language. Put text that needs translation into a menu or an entry.
 - Settings are public. Never store a secret there.
+
+### Header and footer
+
+Read this when you build the header or the footer of the site. [Header and footer](./core/content-model.md#header-and-footer) holds the parts and the rules that do not depend on the framework.
+
+| Part | Where it is in this file |
+| --- | --- |
+| The shell with the skip link, the header, and the footer | [The shell](#the-shell) |
+| The header and the footer components | `SiteHeader.vue` and `SiteFooter.vue` in [Menus](#menus) |
+| The template of the header menu | [Menus](#menus) |
+| Reading a menu by key | `useVitrantMenus()` in [Menus](#menus) |
+| The name, the logo, and other site values | [Settings](#settings) |
+| The header and the footer on the edit page | [The edit frame](#the-edit-frame) |
+
+`SiteShell.vue` reads the menus with `useVitrantMenus()` and passes the menu of each key to `SiteHeader.vue` and `SiteFooter.vue`, which draw it with `VitrantSnapshotView` in a `header` and a `footer` element. On the edit page the frame passes the draft tree into the slot of the region that `regionOf()` names. A menu of the header template fills the header, and any other menu fills the footer.
+
+The footer menu uses the generic menu template. Its key is `footer`. Add a text field to the settings template for a footer line, and read it with `useVitrantSettings()` as `SiteHeader.vue` reads the name.
+
+**Example only.** The key `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
+File `app/templates/menu.schema.json`:
+
+```json file=app/templates/menu.schema.json
+{
+  "$schema": "../../.nuxt/vitrant-json-schema/template-schema.json",
+  "name": "menu",
+  "label": "Menu",
+  "description": "A list of links, such as the footer menu. The site header has a template of its own.",
+  "schemaVersion": 1,
+  "kind": "menu",
+  "fields": {
+    "title": { "type": "text", "required": true, "max": 60, "description": "What editors call this menu." },
+    "key": {
+      "type": "text",
+      "required": true,
+      "max": 40,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "patternMessage": "Use lowercase letters and digits, starting with a letter, with single dashes between them.",
+      "description": "The name the site renders it by, such as footer. Lowercase letters, digits, and dashes."
+    }
+  },
+  "root": { "itemType": "menu-item", "addLabel": "Add menu item", "min": 1, "max": 40 }
+}
+```
+
+- Always read the keys of the menus that the site has. When the site names its footer menu otherwise, change `FOOTER_MENU_KEY` in `app/vitrant/regions.ts`.
+- Never write a name, a link, or a footer line into a component. Read them from the menus and the settings.
 
 ### Collections
 

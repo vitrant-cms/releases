@@ -809,7 +809,7 @@ The server reads its variables when it starts. The build reads its variables whe
 | `VITRANT_SITES` | For the multi-site mode | None | `by-address`. Build and start. | `by-address` |
 | `VITRANT_SITE_OVERRIDES` | No | The option `siteOverrides` | JSON object, host to site. Build and start. | `{"staging.example.com":"my-site"}` |
 | `PORT` | No | `4000` (the line in `server.ts`) | Port of the server. | `4000` |
-| `NG_ALLOWED_HOSTS` | In production | The `security.allowedHosts` of the build | Angular: host names that may get a rendered page, comma list. | `www.example.com` |
+| `NG_ALLOWED_HOSTS` | In production | The `security.allowedHosts` of the build, which Angular always adds | Angular: every host name that the deployment answers to, separated by commas. Bare names only, with no scheme, port, or path. Start, and read once: restart after a change. A host that is not on the list gets 400. See [Allowed hosts](#allowed-hosts). | `www.example.com,example.com` |
 | `NG_TRUST_PROXY_HEADERS` | No | Angular default | Angular: which forwarded headers to trust. Never list `x-forwarded-prefix` in the multi-site mode. | |
 
 `VITRANT_FRONTEND_ID` and `VITRANT_DEPLOYMENT_ID` are written into the build. All other values that the build and the server both read can change at start without a new build.
@@ -995,6 +995,8 @@ export function homeAddressOf(input: HomeAddressInput): string {
 The layout is your component. This sample has the skip link, the preview notice, the header with the primary menu, the main region, and the footer. The edit frame reuses it.
 
 The name, the logo, the footer line, and the contact link come from the [site settings](#site-settings). Never write them into your code. Without a name, the header shows the words of the home link.
+
+**Example only.** The keys `primary` and `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
 
 File `src/app/components/site-layout.ts`:
 
@@ -3974,6 +3976,8 @@ Your page component draws every template with `*vitrantSnapshotView`. To draw a 
 
 A menu is an entry of a `menu` template with a `key`. Your layout reads the menus by key. The menu template names the key values that your layout draws.
 
+**Example only.** The key `primary`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
 ```json file=src/app/templates/site-header.schema.json
 {
   "$schema": "../../../.vitrant/json-schema/template-schema.json",
@@ -4204,6 +4208,68 @@ protected readonly footerNote = computed(() => this.settings()['footerNote'])
 A path from `vitrantSettingsLink()` is a path inside the site. Add the base path in a plain anchor. On a failed read the signal holds `{}`, so every setting needs a default. On the edit page the signal holds the draft values of the admin.
 
 See [Frontend settings](./core/content-model.md#frontend-settings).
+
+### Header and footer
+
+Read this when you build the header or the footer of the site. [Header and footer](./core/content-model.md#header-and-footer) holds the parts and the rules that do not depend on the framework.
+
+| Part | Where it is in this file |
+| --- | --- |
+| The header, the main region, and the footer in one component | [The layout](#the-layout) |
+| The template of the header menu | [Menus](#menus) |
+| Reading a menu by key, and drawing it | `injectVitrantMenus()` in [Menus](#menus) |
+| The name, the logo, the contact link, and the footer line | [Site settings](#site-settings) |
+| The header and the footer on the edit page | [The edit frame](#the-edit-frame) |
+
+The [layout sample](#the-layout) draws both menus. It reads the header menu and the footer menu with `injectVitrantMenus()` and draws each with `*vitrantSnapshotView`, in a `nav` inside the `header` element and the `footer` element. It hides a region when its menu has no items. On the edit page the edit frame passes the draft menu to the region of its key, so the editor edits the footer menu as the footer.
+
+The footer menu uses the generic menu template. Its key is `footer`. The same template serves any key that the layout draws.
+
+**Example only.** The key `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
+```json file=src/app/templates/menu.schema.json
+{
+  "$schema": "../../../.vitrant/json-schema/template-schema.json",
+  "name": "menu",
+  "label": "Menu",
+  "description": "A list of links, such as the footer.",
+  "schemaVersion": 1,
+  "kind": "menu",
+  "titleField": "title",
+  "fields": {
+    "title": {
+      "type": "text",
+      "label": "Menu name",
+      "description": "The name that editors see in the list of menus.",
+      "example": "Footer",
+      "required": true,
+      "max": 60,
+      "semantics": {
+        "role": "none"
+      }
+    },
+    "key": {
+      "type": "text",
+      "label": "Place",
+      "description": "The place on the site that shows this menu, in lowercase letters. The site reads \"footer\".",
+      "example": "footer",
+      "required": true,
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "patternMessage": "Use lowercase letters, digits, and dashes. Start with a letter."
+    }
+  },
+  "root": {
+    "itemType": "menu-item",
+    "min": 1,
+    "max": 40,
+    "addLabel": "Add link"
+  }
+}
+```
+
+- Always read the keys of the menus that the site has. When the site names a footer menu otherwise, change the key in the layout and in `MENU_KEYS` of [the edit frame](#the-edit-frame).
+- A menu whose key is not in `MENU_KEYS` is edited in the main region.
+- Never write a name, a link, or a footer line into the component. Read them from the [site settings](#site-settings).
 
 ### Collections and listings
 
@@ -5457,10 +5523,10 @@ NG_ALLOWED_HOSTS=www.example.com,www.example.org \
 | --- | --- |
 | Always use the output mode `server` with base href `/`. | Each site has its own prefix from its record. A static output serves one site. |
 | Always use the `server.ts` that runs the site step, and `provideVitrantSiteServer()`. | A render without its site stops with an error. |
-| Always list every host of every site in `NG_ALLOWED_HOSTS`. | Angular refuses a page for another host with 400. |
+| Always list every host of every site in `NG_ALLOWED_HOSTS`, as bare host names. | Angular refuses a page for another host with 400. See [Allowed hosts](#allowed-hosts). |
 | Never list `x-forwarded-prefix` in `NG_TRUST_PROXY_HEADERS`. | The prefix comes from the site records. |
 
-The build then needs no site, no API address, and no secret: the server reads them when it starts. No page is prerendered. The manifest says that `prerendered` is served as `server-rendered`.
+Every host that reaches the server needs an entry, also for one site on two domains: the second domain, the address with and without `www`, and a staging subdomain. The build then needs no site, no API address, and no secret: the server reads them when it starts. No page is prerendered. The manifest says that `prerendered` is served as `server-rendered`.
 
 The [server sample](#the-server-file) shows the order in `server.ts`:
 
@@ -5681,14 +5747,43 @@ docker run -p 4000:4000 \
 
 The manifest token is a build secret. It is not in the image and not on the running server. The health check succeeds when the process answers, so a stopped Vitrant install does not restart your site.
 
+### Allowed hosts
+
+Read this when the server answers 400 for a domain, or before you serve a second domain.
+
+Angular compares the host name of every request with a list. A host that is not on the list gets status 400, the type `text/plain`, and the body `Header "host" with value "<host>" is not allowed.` The server log shows `ERROR: Bad Request ("<url>").` followed by the same line. The list is `NG_ALLOWED_HOSTS` and the `security.allowedHosts` of the build.
+
+```bash
+NG_ALLOWED_HOSTS=www.example.com,example.com,staging.example.com node dist/my-site/server/server.mjs
+```
+
+The three names are examples. Use the hosts of the deployment.
+
+| Rule | Detail |
+| --- | --- |
+| Write bare host names. | Angular splits the value at commas, trims each entry, and compares it with the host name of the `Host` header. It drops the port of the header. A value with `https://`, a path, a trailing slash, or a port never matches. |
+| Name every host of the deployment. | A second domain, the address with and without `www`, a staging or dev subdomain, and a temporary address that your hosting platform gives. |
+| Know the wildcard. | `*.example.com` allows every host that ends with `.example.com`, but not `example.com`. List `example.com` too. `*` turns the check off. Never use it in production. |
+| Set it at start. | Angular reads `NG_ALLOWED_HOSTS` once, when the server starts. Set it in the environment of the start, not only of the build, and restart after a change. |
+| Keep the engine without options. | `new AngularNodeAppEngine({ allowedHosts: [...] })` in `server.ts` replaces `NG_ALLOWED_HOSTS`, so the variable is then ignored. The `security.allowedHosts` of the build is always added. Keep `new AngularNodeAppEngine()`, as [the server file](#the-server-file) has it. |
+| List the forwarded host. | When `NG_TRUST_PROXY_HEADERS` trusts `x-forwarded-host` or `forwarded`, the host in that header must be on the list too. |
+
+To verify: request a listed host and an unlisted host. The first answers 200, and the second answers 400 with the body above.
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: www.example.com' http://localhost:4000/
+curl -s -H 'Host: unlisted.example.net' http://localhost:4000/
+```
+
 ### After the first deploy
 
 1. In the admin, set the **Frontend URL** of the site in the site settings under **Preview** to the public address.
 2. Set the **Site address** of the site, so the canonical links and the sitemap name it.
 3. Add the webhook to `/_vitrant/revalidate` ([The publish webhook and your cache](#the-publish-webhook-and-your-cache)) and use **Send test**.
 4. Check that the admin origin is in `VITRANT_ADMIN_ORIGINS`.
+5. Check that `NG_ALLOWED_HOSTS` names every domain of the site, as [Allowed hosts](#allowed-hosts) says.
 
-Behind a proxy with HTTPS, keep the `Host` header of the visitor, or add the forwarded headers and set `NG_TRUST_PROXY_HEADERS`. Set `VITRANT_TRUST_PROXY=true` only when your proxy sets the forwarded headers itself. Never let a proxy add `X-Frame-Options`.
+Behind a proxy with HTTPS, keep the `Host` header of the visitor, or add the forwarded headers and set `NG_TRUST_PROXY_HEADERS`. A forwarded host must be on the `NG_ALLOWED_HOSTS` list too. Set `VITRANT_TRUST_PROXY=true` only when your proxy sets the forwarded headers itself. Never let a proxy add `X-Frame-Options`.
 
 See [Running in production](./core/delivery.md#running-in-production) for the behaviour when Vitrant is down, and for logs.
 
@@ -5758,7 +5853,7 @@ Read this when something does not work.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Angular answers 400 for your domain | The host is not allowed | Add it to `NG_ALLOWED_HOSTS` |
+| Angular answers 400 for your domain | The host is not on the list. The body is `Header "host" with value "<host>" is not allowed.`, and the log shows `ERROR: Bad Request ("<url>").` | Add the bare host name to `NG_ALLOWED_HOSTS` in the environment of the server start, and restart. Name every domain, with and without `www`, and every staging address. Write no `https://`, no port, and no path. `*.example.com` does not cover `example.com`. Remove `allowedHosts` from `new AngularNodeAppEngine()` in `server.ts`. Behind a proxy, add the host of `x-forwarded-host` too. See [Allowed hosts](#allowed-hosts). |
 | The editor canvas stays empty | The edit page did not answer, or the browser refused the frame | Set **Frontend URL**, add the admin origin to `VITRANT_ADMIN_ORIGINS`, remove `X-Frame-Options`. The server reads the variable at start, so restart it. No build is necessary. See [How edit mode works](./core/editing.md#how-edit-mode-works). |
 | A publish does not show | The route is prerendered, or a cache holds the page | Choose a server mode, or build again. Add the webhook and the purge hook. |
 | A route of your own answers 404 or redirects | The Vitrant handler runs before it | Mount your route before the Vitrant handler in `server.ts`, and add it to your Angular routes before the Vitrant routes |
@@ -5875,6 +5970,7 @@ The process exits with code 1 and prints one of these.
 | `VITRANT_ASSIGNMENT_SECRET is set and the visitor options have no "consent", so no visitor is put into a group of an experiment. ...` | No `consent` function | See [Consent for experiments](#consent-for-experiments) |
 | `VITRANT_WEBHOOK_SECRET is shorter than 16 characters. It works, but a short secret is easier to guess. ...` | A short secret | Use the secret of the admin |
 | `<name> is set and VITRANT_TRUST_PROXY is not, so the visitor header it names is not read. ...` | Header variable without trust | Set `VITRANT_TRUST_PROXY=true` behind your proxy |
+| `ERROR: Bad Request ("<url>").` and `Header "host" with value "<host>" is not allowed.` | The host is not on the list, and the answer is 400 | See [Allowed hosts](#allowed-hosts) |
 | `The menus could not be read. The page shows none. <reason>`, `The settings could not be read. The page shows its defaults. <reason>` | Read failed | Check the API |
 | `An image of the block "<type>" asks for the widths ..., which the API refuses with 400. ...` | Undeclared widths | Declare them in `breakpoints` |
 | `Unknown block type "<type>"`, `Block "<type>" failed to render.` | See [An unknown block and a failed block](#an-unknown-block-and-a-failed-block) | Fix the block |

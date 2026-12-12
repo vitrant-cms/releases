@@ -17,7 +17,7 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Rich text, images, links: `node_modules/@vitrant/vue/llms/vue.md#a-block-with-rich-text`, `node_modules/@vitrant/vue/llms/vue.md#a-block-with-text-an-image-and-a-link`, `node_modules/@vitrant/vue/llms/core/delivery.md#rendering-helpers`
 - Tables, embeds, forms: `node_modules/@vitrant/vue/llms/vue.md#tables`, `node_modules/@vitrant/vue/llms/vue.md#embeds`, `node_modules/@vitrant/vue/llms/vue.md#forms`
 - Templates, collections, lists: `node_modules/@vitrant/vue/llms/vue.md#templates-menus-settings-and-collections`, `node_modules/@vitrant/vue/llms/core/content-model.md#templates`
-- Menus, settings: `node_modules/@vitrant/vue/llms/vue.md#menus`, `node_modules/@vitrant/vue/llms/vue.md#settings`
+- Menus, settings, header, footer: `node_modules/@vitrant/vue/llms/vue.md#menus`, `node_modules/@vitrant/vue/llms/vue.md#settings`, `node_modules/@vitrant/vue/llms/vue.md#header-and-footer`
 - Layouts, section styles: `node_modules/@vitrant/vue/llms/core/content-model.md#layouts-and-section-styles`
 - Languages, countries: `node_modules/@vitrant/vue/llms/vue.md#languages-and-countries`
 - Previews, View as: `node_modules/@vitrant/vue/llms/vue.md#previews`, `node_modules/@vitrant/vue/llms/core/editing.md#view-as`

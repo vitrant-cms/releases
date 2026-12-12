@@ -1390,7 +1390,9 @@ function PreviewNotice({ page }: { readonly page: VitrantPageProps }) {
 
 ### SiteFrame
 
-The published page and the edit page draw the same header and footer.
+The published page and the edit page draw the same header and footer. The header is a `header` element and the footer is a `footer` element, so that the right-click menu of the admin finds them.
+
+**Example only.** The keys `primary` and `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
 
 ```tsx file=app/vitrant/SiteFrame.tsx
 import { VitrantSnapshotView, vitrantSettingsAssetUrl, hasText, useVitrantPublicConfig, type EntrySnapshot, sitePathUrl } from '@vitrant/react'
@@ -1409,31 +1411,42 @@ export interface SiteFrameProps {
 export function SiteFrame(props: SiteFrameProps) {
   const config = useVitrantPublicConfig()
   const header = Object.values(props.menus).find((menu) => menu.properties['key'] === 'primary')
+  const footerMenu = Object.values(props.menus).find((menu) => menu.properties['key'] === 'footer')
   const footer = props.settings['footerText']
   const name = props.settings['siteName']
   const brand = hasText(name) ? name : 'Home'
   const logo = vitrantSettingsAssetUrl(props.settings, props.settings['logo'])
+  const menuView = (menu: EntrySnapshot) => (
+    <VitrantSnapshotView
+      snapshot={menu}
+      registry={registry}
+      imageWidths={imageWidths}
+      assetBaseUrl={config.assetBaseUrl}
+      route={props.route}
+    />
+  )
   return (
     <>
-      <div className="site-header">
+      <header className="site-header">
         <a href={sitePathUrl(config, props.locale, '/')}>{logo === undefined ? brand : <img src={logo} alt={brand} />}</a>
-        {header === undefined ? null : (
+        {header === undefined || header.root.length === 0 ? null : (
           <nav aria-label="Main">
-            <ul>
-              <VitrantSnapshotView
-                snapshot={header}
-                registry={registry}
-                imageWidths={imageWidths}
-                assetBaseUrl={config.assetBaseUrl}
-                route={props.route}
-              />
-            </ul>
+            <ul>{menuView(header)}</ul>
           </nav>
         )}
         {props.languages}
-      </div>
+      </header>
       <main>{props.children}</main>
-      {hasText(footer) ? <footer>{footer}</footer> : null}
+      {footerMenu === undefined && !hasText(footer) ? null : (
+        <footer>
+          {footerMenu === undefined || footerMenu.root.length === 0 ? null : (
+            <nav aria-label="Footer">
+              <ul>{menuView(footerMenu)}</ul>
+            </nav>
+          )}
+          {hasText(footer) ? <p>{footer}</p> : null}
+        </footer>
+      )}
     </>
   )
 }
@@ -2093,6 +2106,8 @@ Publish fills `articles` with the items. `item.path` is the public address with 
 
 A menu entry has a `key`. Your layout shows the menu in a fixed place by that key.
 
+**Example only.** The key `primary`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
 ```ts file=app/vitrant/templates/menu.schema.ts
 import { MENU_KEY_PATTERN, type TemplateSchema } from '@vitrant/react'
 
@@ -2237,6 +2252,63 @@ A template of kind `settings` declares values for the whole site. Each site has 
 - Never put a secret into a settings field, because each visitor can read it.
 
 To verify: change the footer text in the site settings, publish, and reload the page.
+
+### Header and footer
+
+Read this when you build the header or the footer of the site. [Header and footer](./core/content-model.md#header-and-footer) holds the parts and the rules that do not depend on the framework.
+
+| Part | Where it is in this file |
+| --- | --- |
+| The header, the page, and the footer in one component | [SiteFrame](#siteframe) |
+| The template of a menu, for the header and for the footer | [Menus](#menus) |
+| The name, the logo, and the footer text | [Settings](#settings) |
+| The page on the edit page | [The edit page](#the-edit-page) |
+
+`SiteFrame` finds the menus by the key of each entry, `primary` for the header and `footer` for the footer, and draws each with `VitrantSnapshotView` in a `nav` inside the `header` element and the `footer` element. It draws no region for a menu that is missing or empty. On the edit page, `SiteFrame` draws the published menus around the draft. While an editor edits a menu, it draws no published menu, and the draft menu stands in the page.
+
+The generic template of [Menus](#menus) serves any key. A template for the footer alone gives the footer its own name, limits, and blocks.
+
+**Example only.** The key `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
+```ts file=app/vitrant/templates/site-footer.schema.ts
+import { MENU_KEY_PATTERN, type TemplateSchema } from '@vitrant/react'
+
+const schema: TemplateSchema = {
+  name: 'site-footer',
+  label: 'Footer menu',
+  description: 'The links at the end of every page, such as the imprint and the privacy page.',
+  schemaVersion: 1,
+  kind: 'menu',
+  titleField: 'title',
+  fields: {
+    title: {
+      type: 'text',
+      required: true,
+      max: 60,
+      label: 'Name',
+      description: 'The name that editors see in the list of menus.',
+      example: 'Footer',
+      semantics: { role: 'none' },
+    },
+    key: {
+      type: 'text',
+      required: true,
+      max: 40,
+      pattern: MENU_KEY_PATTERN.source,
+      label: 'Place',
+      description: 'The place on the site that shows this menu. The footer shows the menu with the key "footer".',
+      example: 'footer',
+      semantics: { role: 'none' },
+    },
+  },
+  root: { label: 'Links', itemType: 'menu-item', allow: ['menu-item'], addLabel: 'Add link', min: 1, max: 40 },
+}
+
+export default schema
+```
+
+- Always read the keys of the menus that the site has. When the site names its footer menu otherwise, change the key in `SiteFrame`.
+- Never write a name, a link, or a footer text into `SiteFrame`. Read them from the menus and the [settings](#settings).
 
 ## Languages and countries
 

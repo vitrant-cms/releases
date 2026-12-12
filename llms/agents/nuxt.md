@@ -17,7 +17,7 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Rich text, images, links, tables: `node_modules/@vitrant/vue/llms/nuxt.md#rich-text`, `node_modules/@vitrant/vue/llms/nuxt.md#images`, `node_modules/@vitrant/vue/llms/nuxt.md#links`, `node_modules/@vitrant/vue/llms/nuxt.md#tables`
 - Embeds, forms: `node_modules/@vitrant/vue/llms/nuxt.md#embeds-and-consent`, `node_modules/@vitrant/vue/llms/nuxt.md#forms`
 - Templates, collections, lists, references: `node_modules/@vitrant/vue/llms/nuxt.md#templates`, `node_modules/@vitrant/vue/llms/nuxt.md#lists`, `node_modules/@vitrant/vue/llms/nuxt.md#references`
-- Menus, settings: `node_modules/@vitrant/vue/llms/nuxt.md#menus`, `node_modules/@vitrant/vue/llms/nuxt.md#settings`
+- Menus, settings, header, footer: `node_modules/@vitrant/vue/llms/nuxt.md#menus`, `node_modules/@vitrant/vue/llms/nuxt.md#settings`, `node_modules/@vitrant/vue/llms/nuxt.md#header-and-footer`
 - Layouts, section styles, **Site Design**: `node_modules/@vitrant/vue/llms/nuxt.md#section-styles`, `node_modules/@vitrant/vue/llms/nuxt.md#site-design`
 - Languages, countries: `node_modules/@vitrant/vue/llms/nuxt.md#languages-and-countries`
 - Previews, View as: `node_modules/@vitrant/vue/llms/nuxt.md#previews`

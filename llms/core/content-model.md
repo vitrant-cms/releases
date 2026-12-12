@@ -13,6 +13,7 @@ Read this file before you write a block, a template, or any code that reads cont
 - [Collections, listings, and references](#collections-listings-and-references)
 - [Frontend settings](#frontend-settings)
 - [Menus](#menus)
+- [Header and footer](#header-and-footer)
 - [Layouts and section styles](#layouts-and-section-styles)
 - [Guidance and example images](#guidance-and-example-images)
 - [The manifest](#the-manifest)
@@ -894,6 +895,98 @@ The menus of one language are a `MenuTable`: `{ menus: Record<key, EntrySnapshot
 - A language without its own menu gets the menu of the default language.
 - A country gets the Global menu for a key it has no own menu for.
 - A link to a target that is no longer public has no address. Show the label alone.
+
+## Header and footer
+
+Read this when you build the header or the footer of the site.
+
+### What Vitrant gives and what it does not
+
+| Vitrant gives | Where |
+| --- | --- |
+| The menus of the site, read by key and by language | [Menus](#menus) |
+| One settings template for the name, the logo, the contact data, and the footer line | [Frontend settings](#frontend-settings) |
+| The edit regions: on the edit page a menu entry is drawn in the header or the footer where it lives | [The edit frame](./editing.md#the-edit-frame) |
+| The right-click menu on the site header and the site footer, with **Edit** and the name of the menu | [Right-click menu](./editing.md#right-click-menu) |
+
+Vitrant gives no markup and no style. Your project draws the header and the footer with its own elements. The design comes from the user.
+
+### The parts
+
+A header holds these parts. Draw only the parts the site has.
+
+- The brand: the name and the logo, read from the settings.
+- The header menu, read by its key.
+- Extra blocks that the template of the header menu allows, such as a search field, and a switch for the language and a switch for the country. A switch is built from the language versions and the country versions of the page, never from guessed addresses.
+- A menu button on phones, which opens and closes the header menu.
+
+A footer holds these parts.
+
+- The footer menu, read by its key.
+- Legal links, such as the imprint and the privacy page. Make them items of the footer menu, so that an editor changes them.
+- The footer line, read from the settings.
+- A link to the privacy choices, when the site asks for consent. See [Consent](./delivery.md#consent).
+
+### Rules
+
+- Always read every visible word of the header and the footer from the menus and the settings. Never write a name, a link, a language, a country, or a menu key into your code as a fact of one site.
+- Always read which menus the site has, and use their keys. Write the key into the description of the template, so that editors know which key to use.
+- A missing menu draws nothing, without an error. An empty menu hides its region, so that no gap stays.
+- A language without its own menu gets the menu of the default language. A country gets the Global menu for a key it has no own menu for. See [Menus](#menus).
+- A link to a target that is no longer public has no address. Show the label alone.
+- Always draw the site header in a `header` element and the site footer in a `footer` element, outside the blocks and outside `article`, `aside`, `main`, `nav`, `section`, and `dialog`. The right-click menu finds them by these elements.
+- On the edit page, draw a menu entry in its own region: a header menu in the header, a footer menu in the footer. The editor then edits it as the header or the footer. See [The edit frame](./editing.md#the-edit-frame).
+
+### A footer menu template
+
+A footer menu is a menu entry with the key of the footer. Its template has the kind `menu`, the fields `title` and `key`, and a root that allows the blocks of the footer.
+
+**Example only.** The key `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
+
+```json
+{
+  "name": "footer-menu",
+  "label": "Footer menu",
+  "description": "The links at the end of every page, such as the imprint and the privacy page.",
+  "schemaVersion": 1,
+  "kind": "menu",
+  "titleField": "title",
+  "fields": {
+    "title": {
+      "type": "text",
+      "required": true,
+      "max": 60,
+      "label": "Menu name",
+      "description": "The name that editors see in the list of menus."
+    },
+    "key": {
+      "type": "text",
+      "required": true,
+      "max": 40,
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "label": "Place",
+      "description": "The place on the site that shows this menu. The site reads \"footer\".",
+      "example": "footer"
+    }
+  },
+  "root": {
+    "itemType": "menu-item",
+    "allow": ["locale-switch", "country-switch"],
+    "addLabel": "Add link",
+    "min": 1,
+    "max": 40
+  }
+}
+```
+
+`menu-item` is the block of [Menus](#menus). `locale-switch` and `country-switch` are blocks that your site declares. Leave them out when the site needs no switch in the footer.
+
+### How to check
+
+1. Right-click the header in the admin. The menu offers **Edit** with the name of the header menu. Edit a link, publish, and reload the page. Do the same for the footer.
+2. Open a page in a language that has no menu of its own. The header and the footer show the menu of the default language.
+3. Remove the key of a menu in a test site, or open a site that has no footer menu. The page draws without the footer menu and without an error.
+4. Change the name or the footer line in the site settings and publish them. The header and the footer show the change on the next load.
 
 ## Layouts and section styles
 
