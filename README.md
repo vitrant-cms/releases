@@ -17,7 +17,7 @@ Vitrant is a self-hosted CMS. This repository is the public side of its releases
 | `ghcr.io/vitrant-cms/vitrant-site` | The website from the theme library. |
 | `ghcr.io/vitrant-cms/vitrant-install` | The Docker Compose file that installs both. |
 
-Every version has three tags: `0.34.0`, `0.34`, and `0`. There is no `latest` tag. The images run on `linux/amd64` and `linux/arm64`.
+Every version has three tags: `0.34.7`, `0.34`, and `0`. There is no `latest` tag. The images run on `linux/amd64` and `linux/arm64`.
 
 ## Install on a server
 
