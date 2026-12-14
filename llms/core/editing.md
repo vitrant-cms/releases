@@ -653,7 +653,7 @@ A prerendered site does not show a publish until the next build. Tell the projec
 
 | Control | What the editor does | What the frontend must do | How to check it |
 | --- | --- | --- | --- |
-| **Checks**, margin notes, **Fix the link**, **Add alt text**, **Publish anyway** | Reads and fixes problems | Declare the semantics of fields, see the next section | Each finding is true |
+| **Checks**, margin notes, **Show the link**, **Add alt text**, **Publish anyway** | Reads and fixes problems | Declare the semantics of fields, see the next section | Each finding is true |
 | **Link checks**, **Check against the brand guide** | Reviews links and words | Keep links as link fields, not as text | A broken link is reported |
 | **People** and presence | Sees colleagues, their selections, and their carets | Do not remove elements with `data-vitrant-cursor` attributes from `body` | Open the page in two sessions |
 | **Comments**, **Comment on this block**, **Reply**, **Resolve**, **Go to the field** | Discusses a block or a field | Annotate blocks and fields | A comment mark sits at the block |
