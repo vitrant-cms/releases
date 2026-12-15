@@ -1303,11 +1303,7 @@ File `app/blocks/LocaleSwitch.vue`:
 <template>
   <li class="locale-switch" v-bind="annotate()">
     <span :id="labelId" class="visually-hidden">{{ label }}</span>
-    <ul
-      class="locale-switch__list"
-      :aria-labelledby="labelId"
-      v-bind="annotateSlot('locales')"
-    >
+    <ul class="locale-switch__list" :aria-labelledby="labelId" v-bind="annotateSlot('locales')">
       <VitrantSlot name="locales" annotated />
     </ul>
   </li>
@@ -1463,7 +1459,9 @@ File `app/blocks/HeadingBlock.vue`:
       :id="anchor"
       class="heading__text"
       v-bind="annotate('text')"
-    >{{ node.props.text }}</component>
+    >
+      {{ node.props.text }}
+    </component>
   </div>
 </template>
 
@@ -2382,11 +2380,9 @@ File `app/blocks/FormField.vue`:
       <span v-bind="annotate('label')">{{ node.props.label }}</span>
     </label>
     <template v-else>
-      <label
-        :for="inputId"
-        class="form-field__label"
-        v-bind="annotate('label')"
-      >{{ node.props.label }}<span v-if="required" aria-hidden="true"> *</span></label>
+      <label :for="inputId" class="form-field__label" v-bind="annotate('label')">
+        {{ node.props.label }}<span v-if="required" aria-hidden="true"> *</span>
+      </label>
       <textarea
         v-if="kind === 'textarea'"
         :id="inputId"
@@ -2422,9 +2418,14 @@ File `app/blocks/FormField.vue`:
       :id="errorId"
       class="form-field__error"
       role="alert"
-    >{{ issue }}</p>
+    >
+      {{ issue }}
+    </p>
     <p v-if="repeated" class="form-field__note">Another field of this form has this name. Give this field its own name.</p>
-    <p v-else-if="name === undefined" class="form-field__note">This field has no <strong>Field name</strong>, so visitors do not see it.</p>
+    <p v-else-if="name === undefined" class="form-field__note">
+      This field has no
+      <strong>Field name</strong>, so visitors do not see it.
+    </p>
   </div>
 </template>
 
@@ -2978,7 +2979,9 @@ File `app/blocks/MenuItem.vue`:
       :rel="link.rel?.join(' ')"
       :aria-current="current ? 'page' : undefined"
       v-bind="annotate('label')"
-    >{{ node.props.label }}</a>
+    >
+      {{ node.props.label }}
+    </a>
     <span v-else class="menu-item__label" v-bind="annotate('label')">{{ node.props.label }}</span>
     <ul v-if="nested || editing" class="menu-item__children" v-bind="annotateSlot('items')">
       <VitrantSlot name="items" annotated />
@@ -3211,15 +3214,18 @@ File `app/blocks/ArticleList.vue`:
 ```vue file=app/blocks/ArticleList.vue
 <template>
   <section class="article-list" v-bind="annotate()">
-    <h2
-      v-if="hasText(node.props.title)"
-      :id="anchor"
-      v-bind="annotate('title')"
-    >{{ node.props.title }}</h2>
+    <h2 v-if="hasText(node.props.title)" :id="anchor" v-bind="annotate('title')">
+      {{ node.props.title }}
+    </h2>
     <p v-if="!resolved && editing" class="article-list__note">The articles appear here in a moment.</p>
     <ul v-if="resolved">
       <li v-for="item in items" :key="item.entryId">
-        <a v-if="typeof item.path === 'string' && item.path.startsWith('/')" :href="address(item.path)">{{ titleOf(item) }}</a>
+        <a
+          v-if="typeof item.path === 'string' && item.path.startsWith('/')"
+          :href="address(item.path)"
+        >
+          {{ titleOf(item) }}
+        </a>
         <span v-else>{{ titleOf(item) }}</span>
         <span v-if="item.draft" class="article-list__draft">Draft</span>
       </li>
@@ -3835,11 +3841,9 @@ File `app/blocks/SearchBlock.vue`:
 <template>
   <section class="search" v-bind="annotate()">
     <form class="search__form" role="search" @submit.prevent="submit">
-      <label
-        :for="inputId"
-        class="search__label"
-        v-bind="annotate('label')"
-      >{{ textOf('label') }}</label>
+      <label :for="inputId" class="search__label" v-bind="annotate('label')">
+        {{ textOf('label') }}
+      </label>
       <div class="search__row">
         <input
           :id="inputId"
@@ -3854,11 +3858,9 @@ File `app/blocks/SearchBlock.vue`:
       </div>
     </form>
     <p v-if="editing" class="search__note">{{ schema.placeholder }}</p>
-    <p
-      v-else
-      class="search__status"
-      role="status"
-    >{{ state.kind === 'idle' ? '' : state.text }}</p>
+    <p v-else class="search__status" role="status">
+      {{ state.kind === 'idle' ? '' : state.text }}
+    </p>
     <ol v-if="state.kind === 'results'" class="search__results">
       <li v-for="hit in state.hits" :key="hit.path" class="search__hit">
         <a class="search__link" :href="search.hrefOf(hit)">{{ hit.title }}</a>

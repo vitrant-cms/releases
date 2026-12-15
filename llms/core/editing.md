@@ -565,7 +565,7 @@ A short block between other blocks, such as a table row or a link in a menu, get
 | Layout and design fields, **Design** section | Selects columns, spacing, and colour scheme | Offer fixed choices as `enum` fields, and render each value | Each choice changes the page |
 | Collection fields **What to list**, **Order**, **How many to show**, pinned items, **Period**, **Leave out this page** | Fills a list block from a collection | Draw zero, one, and many items, and items without an image | Select a query with no result |
 | Reference field | Selects one entry to show in a block | Draw the resolved entry, and draw correctly when it is empty or not published, see [content-model.md](content-model.md#collections-listings-and-references) | Clear the field, then select an entry |
-| **New page** and the template choice | Creates a page from a template | Render each template, also without blocks | Create one page of each template |
+| **New page**, its arrow **More to create**, and the template choice | Creates a page, or a menu, a file download, or other content, from a template | Render each template, also without blocks | Create one page of each template |
 | **Desktop**, **Tablet**, **Mobile** | Sets the canvas width to 1280, 820, or 390 px | Use responsive CSS. Set `canvasWidth` in the manifest if the design needs it. | No horizontal scroll at any width |
 
 The `canvasWidth` default is 1280, and the range is 320 to 3840. The canvas frame has this real width, and the admin only scales it down.
@@ -613,7 +613,7 @@ In edit mode, an input without a name, and an input that repeats the name of an 
 | Link field: **Page**, **File**, **Web address** | Selects a target | Render the `href`, `external`, and `rel` of `context.resolveLink`. Render no link when it returns nothing. | Follow each link in **Preview** |
 | **Heading** and **Top of the page** in a link | Links to one heading | Set `id` on each heading from `context.headings` | The link scrolls to the heading |
 | Heading level and the outline | Selects a level | Render the heading element of that level | **Checks** has no heading warning |
-| **Menus**, **New page** with a menu template | Edits the header and footer navigation | Read menus with the menu helper, offer a **Menu** button on phones, draw empty and nested menus | Right-click the header, edit, and publish |
+| **Menus**, **New menu** in the arrow beside **New page** | Edits the header and footer navigation | Read menus with the menu helper, offer a **Menu** button on phones, draw empty and nested menus | Right-click the header, edit, and publish |
 | **Settings**, **Name, logo and contact**, **Page shown**, **Publish settings**, **Put back the live settings** | Changes the site name, logo, contact data, and other site values | Declare a template of kind `settings`, read it everywhere, and write no such value in code | The settings preview shows each change |
 | Page fields and search fields, **Draft search metadata** | Writes the title, description, and robots value | Render the head from the page, see [delivery.md](delivery.md#the-head-of-a-page) | Read the head in the page source |
 | **Site search** settings: **Off**, **Published index**, **Server index** | Selects how visitors search | Serve a results page and a search box, see [delivery.md](delivery.md#site-search) | A published page is found, a `noindex` page is not |
