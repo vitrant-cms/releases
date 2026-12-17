@@ -419,7 +419,7 @@ A preview answers with `no-store` and tells robots not to index it. Never cache 
 
 ### Share a preview link
 
-The editor selects **More actions**, then **Share a preview link**. The editor sets **Label** and **Expires after**, from 1 day to 3 months, and selects **Create link** and **Copy link**. The link shows one time. It shows the latest draft of one page, read only. The editor can revoke it in the site settings under **Preview**.
+The editor selects **More actions**, then **Share a preview link**. The editor sets **Label** and **Expires after**, from 1 day to 3 months, and selects **Create link** and **Copy link**. The link shows one time. It shows the latest draft of one page, read only. Other pages that the page lists or links show their draft only when the editor may open them, and their published version otherwise. The editor can revoke it in the site settings under **Preview**.
 
 The person who opens it has no admin. This person sees your page only, so your page must say that it is a draft.
 

@@ -1401,13 +1401,14 @@ The record step runs on each request, after the rules about the visitor chose th
 
 ### The endpoint
 
-An adapter that serves sources mounts `/_vitrant/extension` (`EXTENSION_ENDPOINT`). `extensionHandler({ sources, formDestinations?, secret, name, version?, imageBase? })` is a function from a Web `Request` to a `Response`.
+An adapter that serves sources mounts `/_vitrant/extension` (`EXTENSION_ENDPOINT`). `extensionHandler({ sources, formDestinations?, secret, name, version?, imageBase?, callMemory? })` is a function from a Web `Request` to a `Response`. Build it once, not for each request, because it remembers the one-time value of each call that it accepted.
 
 - `GET /_vitrant/extension` answers the description of the sources and of the form destinations, signed by Vitrant.
 - `POST /_vitrant/extension/record-source/search` and `/record-source/get` answer the calls of the API. The body names `source`.
 - `POST /_vitrant/extension/form-destination/submit` answers a form submission. The body names `destination`. See [A form destination of the frontend](#a-form-destination-of-the-frontend).
 - The secret is `VITRANT_EXTENSION_SECRET`, read at start. The administrator gets it once, when they connect the address under **Settings**, **Extensions**. `extensionSecretOf(env)` reads it.
-- Every refusal has one answer: the status 401 and the same body. This holds for a wrong signature, a stale timestamp, a missing header, a wrong method, a wrong path, and a body over 256 KiB. A server with no secret refuses every call the same way.
+- Every refusal has one answer: the status 401 and the same body. This holds for a wrong signature, a stale timestamp, a missing header, a wrong or missing call signature, a call that it already accepted, a wrong method, a wrong path, and a body over 256 KiB. A server with no secret never builds the handler. It answers 404 with an empty body to every request at the endpoint, and the log gets one line that names `VITRANT_EXTENSION_SECRET`.
+- A server that runs on several instances passes `callMemory`, an object with `remember(once, until)` that all instances share, such as a table with a unique key. It answers `true` for a new value and `false` for a value it holds, or a promise of either. See [The call signature](./extensions.md#the-call-signature).
 - Never cache the answer. The route belongs to no site: in the mode for several sites it skips the step that finds the site.
 
 ### A form destination of the frontend
@@ -2044,7 +2045,7 @@ Each integration reads these names, but not every integration reads every one, a
 | `VITRANT_PUSH_MANIFEST` | No | off | `true` pushes the manifest after a production build. Some integrations need you to connect it to their option. | `true` |
 | `VITRANT_DEPLOYMENT_ID` | No | `local-<time>` | The id on the manifest. Use the build id. | `build-412` |
 | `VITRANT_ADMIN_ORIGINS` | In production | Local admin ports and the API origin | The origins that may frame the edit page, with commas. An entry that is no origin stops the build or the start. | `https://vitrant.example.com` |
-| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | none | Signs the calls of the API to `/_vitrant/extension`. Without it the route refuses every call. Never in the browser. | The secret that the admin shows when you connect the address |
+| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | none | Signs the calls of the API to `/_vitrant/extension`. Without it the route answers 404 to every call and names the variable once in the log. Never in the browser. | The secret that the admin shows when you connect the address |
 | `VITRANT_WEBHOOK_SECRET` | For revalidation | none | Checks the webhook. Without it the route answers 503. Never in the browser. | The secret that the admin shows when you add the webhook |
 | `VITRANT_TRUST_PROXY` | Behind your own proxy | `false` | Reads forwarded host, protocol, and visitor address. In most integrations it also trusts the two headers below. | `true` |
 | `VITRANT_COUNTRY` | For a country deployment | none | The country whose domain this deployment serves. | `at` |

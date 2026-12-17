@@ -124,10 +124,13 @@ Vitrant calls `POST <address>/<capability>/<operation>` with a JSON body, for ex
 | --- | --- |
 | `x-vitrant-extension-call` | The id of the call. |
 | `x-vitrant-extension-timestamp` | The time of the call, ISO 8601. |
-| `x-vitrant-extension-signature` | The signature. |
+| `x-vitrant-extension-signature` | The signature of the timestamp and the body. |
+| `x-vitrant-extension-call-signature` | The call signature: the time, a one-time value, and the signature of the whole call. |
 | `x-vitrant-extension-contract` | The contract: `1`. |
 
-The signature covers the timestamp and the body only. The header `x-vitrant-extension-call` is not authenticated, so never rely on it. Do not use it to recognise a repeat or to trust a call.
+Vitrant sends every header with every call, the `GET` of the description included. The header `x-vitrant-extension-call` is not authenticated, so never rely on it. Do not use it to recognise a repeat or to trust a call. The one-time value of the call signature recognises a repeat.
+
+The call signature is an addition to contract 1 since Vitrant 0.36. A Vitrant image before 0.36 does not send it, and an extension that checks it refuses every call of such an image. Update the image of Vitrant and the packages of a frontend together.
 
 ### The signature
 
@@ -139,15 +142,15 @@ printf '%s.%s' "$TIMESTAMP" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" -hex
 
 Take the hex text after `= ` and put `sha256=` before it.
 
-To verify a call, do these steps in this order:
+To verify the signature, do these steps in this order:
 
 1. Read the raw body as it arrived, before you parse it.
-2. Check that the timestamp is less than 5 minutes (300000 ms) from your clock. A call outside this window is a replay, so refuse it.
+2. Check that the timestamp is less than 5 minutes (300000 ms) from your clock. Refuse a call outside this window.
 3. Compute the signature over the timestamp, a dot, and the raw body.
 4. Compare it with the header in constant time.
 5. Refuse a call in the same way for every reason: the same status and the same body.
 
-In JavaScript, `verifyExtensionSignature(timestamp, body, secret, header)` of `@vitrant/core/server` does steps 3 and 4. It returns `true` when one of the at most two signatures of the header matches. It does not check the timestamp. You do step 2.
+In JavaScript, `verifyExtensionSignature(timestamp, body, secret, header)` of `@vitrant/core/server` does steps 3 and 4. It returns `true` when one of the at most two signatures of the header matches. It does not check the timestamp. You do step 2. Then check the call signature, see [The call signature](#the-call-signature).
 
 After an administrator makes a new secret, Vitrant sends two signatures for ten minutes. The header holds both, the new one first, with a comma between them:
 
@@ -156,6 +159,61 @@ sha256=<signature with the new secret>,sha256=<signature with the old secret>
 ```
 
 Accept the call when one of the signatures matches your secret. A header with more than two signatures is not valid. The ten minutes are for calls only. The webhook subscriptions of the extension switch to the new secret at once, because a webhook delivery carries one signature.
+
+### The call signature
+
+The header `x-vitrant-extension-call-signature` signs the whole call, and its one-time value makes each call usable once. A person who captured a call cannot send it again. The header has parts with a comma between them:
+
+```
+t=<time>,n=<one-time value>,v1=<hex>
+```
+
+- `t` is the time of the call, ISO 8601, the same text as in `x-vitrant-extension-timestamp`.
+- `n` is the one-time value: 22 to 128 of the characters `A-Z`, `a-z`, `0-9`, `-`, and `_` (16 random bytes or more, in base64url). Vitrant makes a new one for each call.
+- `v1` is HMAC-SHA256 in hex with the signing secret as the key. After a new secret, the header has two `v1` parts for ten minutes, the new secret first.
+- A header has one `t`, one `n`, and one or two `v1`. Skip a part with another name.
+
+The signed text is six lines with a line feed between them and none at the end: `v1`, then `t`, `n`, the method (`GET` or `POST`), the operation, and the raw body. The operation is `description` for the `GET` of the description, else `record-source/search`, `record-source/get`, or `form-destination/submit`. It is the operation, not the path, because a proxy can change the start of the path. A picture at the own address of the extension is signed as a `GET` with the operation `thumbnail` and an empty body.
+
+```sh
+printf 'v1\n%s\n%s\n%s\n%s\n%s' "$T" "$N" POST record-source/search "$BODY" | openssl dgst -sha256 -hmac "$SECRET" -hex
+```
+
+Take the hex text after `= `, with no prefix, as the value of `v1`.
+
+An extension that you write yourself checks each call in this order. It refuses the call when one step fails, with the same status and the same body for every reason:
+
+1. Read the raw body. Refuse a body over your limit.
+2. Name the operation from the method and the path. Refuse a method or a path of no operation.
+3. Check the timestamp and the signature, as [The signature](#the-signature) says.
+4. Read `t`, `n`, and the `v1` parts of the call signature. Refuse a call without the header, without `t` or `n`, with either of them twice, with no `v1` or more than two, or with an `n` that does not match the rule above.
+5. Refuse a `t` more than 5 minutes from your clock.
+6. Build the signed text, compute its HMAC-SHA256 with your secret, and compare it with each `v1` in constant time. Accept when one matches.
+7. Remember `n` until 5 minutes after `t`. Refuse a call whose `n` you already remember.
+8. Only now parse the body and answer.
+
+The memory of step 7 holds every `n` of the last 10 minutes. An extension that runs on several instances shares it, for example in Redis or in a database table with a unique key. When the memory is full or does not answer, refuse the call. Never forget a value early.
+
+In JavaScript, `@vitrant/core/server` has the parts:
+
+- `verifyExtensionCallSignature(header, { method, operation, body }, secret)` does steps 4 to 6. It returns `{ once, until }`, the one-time value and the time in ms until you keep it, or `undefined`.
+- `createExtensionCallMemory()` does step 7 in one process. `remember(once, until)` returns `false` for a value that it holds. It keeps 50000 values at most, and refuses new values when it is full.
+- `extensionCallSignatureOf(timestamp, { method, operation, body }, secrets)` builds the header, for a test or a tool that calls an extension.
+
+```js
+import { createExtensionCallMemory, verifyExtensionCallSignature, verifyExtensionSignature } from '@vitrant/core/server'
+
+const memory = createExtensionCallMemory() // one memory for the process, not one for each call
+
+async function isAccepted(headers, method, operation, body, secret) {
+  const timestamp = headers.get('x-vitrant-extension-timestamp') ?? ''
+  const fresh = Math.abs(Date.now() - Date.parse(timestamp)) <= 300000
+  const signed = verifyExtensionSignature(timestamp, body, secret, headers.get('x-vitrant-extension-signature') ?? '')
+  const header = headers.get('x-vitrant-extension-call-signature') ?? ''
+  const call = verifyExtensionCallSignature(header, { method, operation, body }, secret)
+  return fresh && signed && call !== undefined && (await memory.remember(call.once, call.until))
+}
+```
 
 ### The body
 
@@ -198,6 +256,7 @@ Vitrant sends calls only to public addresses. These settings of the install deci
 - `VITRANT_WEBHOOK_ALLOW_TARGETS` lists exact origins, such as `http://catalogue:4500`, that calls may reach on a private network.
 - A link-local, reserved, or cloud metadata address is never allowed.
 - A redirect is never followed.
+- A call for a site goes to the internal address of that site when the address of the extension has the address of the site as its origin, such as a frontend that is its own extension. A call for another site of the extension and the read of the description go there only when `VITRANT_WEBHOOK_ALLOW_TARGETS` lists that internal address. Else they go to the address of the extension.
 
 ## Record source
 
@@ -241,7 +300,7 @@ An extension does one thing for a picture: it answers `image: { url, alt? }` in 
 
 - `url` is an absolute `http:` or `https:` address, or one relative to the address of the extension. Vitrant reads a relative address as relative to the address with a `/` at its end. So `img/a.png` of an extension at `https://shop.example.com/vitrant` is `https://shop.example.com/vitrant/img/a.png`, and `/media/a.png` is `https://shop.example.com/media/a.png`. Any other scheme gives the item no picture. The item stays in the answer.
 - The admin never sends an address. It asks for a thumbnail with a key that the API made for this answer. The key names the extension, the site, the address, and an expiry at most one hour ahead, rounded down to ten minutes, so the same picture keeps the same key for a while. The key is signed, not hidden: a person who may search can read the address in it. Put no secret in the address of a picture.
-- The fetch goes through the same guard as a call: public addresses only, no redirect, a deadline of 5 seconds, and 5 MiB at most. An address at the own address of the extension, with the same origin and a path under its path, carries the signature of a call over an empty body. Another address carries no signature. An extension can keep its pictures private by checking the signature.
+- The fetch goes through the same guard as a call: public addresses only, no redirect, a deadline of 5 seconds, and 5 MiB at most. An address at the own address of the extension, with the same origin and a path under its path, carries the signature of a call over an empty body, and a call signature of a `GET` with the operation `thumbnail`. Another address carries no signature. An extension can keep its pictures private by checking both.
 - The bytes decide the type, not the content type of the answer. JPEG, PNG, WebP, AVIF, and GIF pass. SVG is refused, because it can carry script, and so is every other type.
 - The API scales the picture to 96 pixels wide and answers WebP. It keeps the result for one hour from its fetch, in memory, by extension and address. The store holds at most 500 pictures and 32 MiB. A picture that fails is never kept and never fails the search. The picker shows its placeholder.
 
@@ -288,7 +347,7 @@ A published page holds `{ source, id, label }` for each record and no value. The
 A frontend reads the values of a standalone extension in one of two ways:
 
 - **A JavaScript frontend** lists the source in its sources file with `httpSource({ url, secret, source })` of `@vitrant/core/server`. `url` is the address of the extension. `secret` is its signing secret. `source` is the id of the source in the extension. The name of the export is the id that the page stores, and it may differ from `source`. `httpSource()` signs each call as Vitrant does, sends it only to `url`, and follows no redirect. It ends `search` after 3 seconds and `get` after 2 seconds, unless the option `deadlineMs` is set. It splits a `get` of more than 200 ids into more calls. A call that fails gives a missing record. A source of `httpSource()` serves only the render of pages. The endpoint of the frontend does not list it and does not answer `search` or `get` for it, so the standalone extension stays the one that serves it in the admin. See [Which extension answers a source](#which-extension-answers-a-source).
-- **A frontend that is not JavaScript** sends the call itself: `POST <address>/record-source/get` with the body of [`get`](#get). It signs the call with the signing secret of the extension, by the rules of [The signature](#the-signature), and sends the four headers of [Calls and signatures](#calls-and-signatures). It reads `items` and `maxAge` from the answer. [delivery.md](./delivery.md#the-record-step) holds the rules of the render step, and the file `custom-adapter.md` of the package `@vitrant/devkit` says what an adapter wires.
+- **A frontend that is not JavaScript** sends the call itself: `POST <address>/record-source/get` with the body of [`get`](#get). It signs the call with the signing secret of the extension, by the rules of [The signature](#the-signature) and [The call signature](#the-call-signature), and sends the five headers of [Calls and signatures](#calls-and-signatures). It reads `items` and `maxAge` from the answer. [delivery.md](./delivery.md#the-record-step) holds the rules of the render step, and the file `custom-adapter.md` of the package `@vitrant/devkit` says what an adapter wires.
 
 The render step asks all sources of a page at the same time, 200 ids at most in one call. It waits the deadline of the frontend, 2000 milliseconds by default. A source that fails or is late gives a missing record. A page shows nothing for a missing record. The step caps how long the page may be cached: the smallest `maxAge` of the page, and 30 seconds when a source failed. A page that renders on request shows a new value at once. A prerendered page keeps the values of its build.
 
@@ -327,7 +386,7 @@ Vitrant sends `POST <address>/form-destination/submit` for each submission of a 
 - `values` holds what the visitor typed, by field name. `fields` lists the fields of the form in order.
 - `test` is present only when it is `true`. An extension must not store, send, or act on a call with `"test": true`. It answers as it would for a valid submission, or with a refusal that says what a real one needs. A visitor submission never carries `test`.
 - A **Send test** call has the form `{ "id": "test", "name": "test" }`, the `entry` `test`, no `path`, and the two fields `name` and `email`. Its `values` hold the name and the email address of the person who selected **Send test**. Its `locale` is the default language of the site. A real submission has other fields, so answer a test call before your own checks of fields. Or refuse it with a sentence that says what a real submission needs.
-- Vitrant stores nothing of the submission. The extension is its only holder.
+- Vitrant stores nothing of the submission. The extension is its only holder. A call to an extension in development waits in the database until the process fetches it, with its body sealed.
 
 Answer within 10 seconds, with a status of 200 to 299 and a JSON object:
 
@@ -340,7 +399,7 @@ Answer within 10 seconds, with a status of 200 to 299 and a JSON object:
 - `{}`, an answer with no body, an answer that is not a JSON object, and a `message` that is not text are all a delivery. The block then shows its own sentence. For **Send test**, such an answer reads as a test that was sent. The log of Vitrant gets one line with the name of the extension and the fault, never a value of the visitor. `vitrant-extension check` still fails these answers, so you see the fault before a visitor sends anything.
 - Only `form-destination/submit` takes an answer with no body. Every other call needs a body.
 - Write the sentence in the language of `locale`. The sentence is one language for every visitor of the call.
-- The signature covers the time and the body only. A captured call can be sent again inside the time window. A replay sends the same body. An extension that must not store a submission twice compares `form.id`, `entry`, `submittedAt`, and `values` with the submissions it stored, all four together. Do not use `entry` alone. A visitor who sends the form again gets a new `submittedAt`, so this check does not find that case.
+- An extension that checks the call signature, as [The call signature](#the-call-signature) says, accepts each call once, so it gets each submission once. A visitor who sends the form again makes a new call with a new `submittedAt`.
 
 To refuse a submission, answer 400, 409, or 422 with a sentence that a visitor can act on:
 
@@ -361,6 +420,7 @@ curl -X POST "<address>/form-destination/submit" \
   -H 'content-type: application/json' \
   -H "x-vitrant-extension-timestamp: $TIMESTAMP" \
   -H "x-vitrant-extension-signature: $SIGNATURE" \
+  -H "x-vitrant-extension-call-signature: t=$TIMESTAMP,n=$ONCE,v1=$CALL_SIGNATURE" \
   -d '{"siteId":"<site>","locale":"<locale>","destination":"<destination-id>","form":{"id":"<form id>","name":"<form name>"},"entry":"<entry id>","path":"<path>","submittedAt":"<time>","test":true,"values":{},"fields":[]}'
 ```
 
@@ -459,9 +519,9 @@ A secret and a token are shown one time and never again. An extension that came 
 
 Read this when you build the extension or test it.
 
-An extension in development connects outward to the API. It needs no public address and no tunnel. Vitrant puts each call in a table. The extension fetches the calls and posts each answer back.
+An extension in development connects outward to the API. It needs no public address and no tunnel. Vitrant puts each call in a table, with its body sealed, and removes it when the answer comes or the deadline passes. The extension fetches the calls and posts each answer back. A call of the development connection carries no signature header, because the development key authenticates the connection.
 
-The package `@vitrant/devkit` has the command `vitrant-extension`. Both commands need Node 24.22.1 or later.
+The package `@vitrant/devkit` has the command `vitrant-extension`. Both commands need Node 24.24.0 or later.
 
 ### `vitrant-extension dev`
 
@@ -476,7 +536,7 @@ The command holds the development connection and passes each call of Vitrant to 
 
 - The options are `--api`, `--key`, `--target`, and `--secret`. `--api` is required. The key comes from `VITRANT_DEVELOPMENT_KEY` or `--key`. A key on the command line shows in the list of processes, so prefer the variable. `--target` is `http://localhost:4500` when you give none.
 - `GET` of the description goes to the target. `search` and `get` go to `POST <target>/record-source/<operation>`. A form submission goes to `POST <target>/form-destination/submit` with a deadline of 10 seconds. The command passes a refusal of the target with its status and its sentence. A picture is fetched from your machine, relative to the target.
-- With `VITRANT_EXTENSION_SECRET` or `--secret`, each call to the target is signed as Vitrant signs it. Without a secret, calls are not signed. The first line says which.
+- With `VITRANT_EXTENSION_SECRET` or `--secret`, each call to the target is signed as Vitrant signs it, with both signatures and a new one-time value. Without a secret, calls are not signed. The first line says which.
 - The command waits until the target answers a valid description. It reads the description again every 2 seconds and announces it when it changed. A target that restarts is read again with no step by you.
 - The first line shows the last four characters of the key. The command writes no other part of the key, no secret, and nothing a visitor typed.
 - The command exits 2 for wrong arguments: a missing `--api`, an address that is not valid, no key (neither the variable nor `--key`), or a key that does not start with `vxd_`.
@@ -499,6 +559,8 @@ The command tests an address against contract 1 and needs no Vitrant. It prints 
 | `description` | A signed `GET` answers within 5 seconds with a valid description. A 3xx status fails. An answer over 1 MiB fails. |
 | `refusals` | A wrong signature, a time an hour old, and a missing signature header get the same status and the same body. |
 | `two-signatures` | A header with two signatures is accepted when one matches, in both orders. A header with three is refused. |
+| `call-signature` | A call without the call signature header, with a call signature of a wrong secret, and with a call signature of another operation are all refused. |
+| `replays` | A signed call is accepted once. The same call, with the same time and one-time value, sent a second time is refused. |
 | `search:<source>` | `search` answers within 3 seconds for the limits 50 and 1, with valid items. A list longer than the limit is a note. |
 | `get:<source>` | `get` answers within 5 seconds, leaves out an id that does not exist, and has valid values and `maxAge`. Each dropped preview is a note (10 at most). |
 | `thumbnails:<source>` | Each picture that an item names (five at most) arrives within 5 seconds and 5 MiB as JPEG, PNG, WebP, AVIF, or GIF. |
@@ -516,12 +578,11 @@ Read this before you ship the extension.
 
 - Keep the signing secret and the `vxt_` token on the server of the extension. Never put them in a browser, in a repository, or in a log.
 - Verify every call before you parse the body or act on it. Refuse a call with one answer for every reason: the same status and the same body. Do not tell the caller which check failed.
-- Check the timestamp. Do not use `x-vitrant-extension-call` to trust a call.
+- Check the timestamp, the signature, and the call signature. Remember each one-time value for 5 minutes after its time, and refuse a call with a value that you remember. Do not use `x-vitrant-extension-call` to trust a call.
 - Never log a secret, a token, or what a visitor typed.
 - Treat a call with `"test": true` as a test. Never store it or act on it.
 - Answer a refusal sentence only with text that a person may read. A visitor reads the sentence of a form destination.
 - Put no secret in the address of a picture. Check the signature when a picture must stay private.
-- Find a repeated submission by `form.id`, `entry`, `submittedAt`, and `values` together. Never by `entry` alone.
 - Write sentences for visitors as plain text. Vitrant shows them as plain text.
 
 ## Limits and what is not available yet
@@ -539,10 +600,11 @@ Read this when a user asks for something that the contract does not give.
 A frontend that defines sources with `defineSource()` or form destinations with `defineFormDestination()` is an extension. Its adapter mounts one endpoint, `/_vitrant/extension`, with `extensionHandler({ sources, formDestinations, secret, name })`. Both kinds come from the sources file of the frontend. The name of an export is the id. An administrator connects its address like any other extension. The same sources feed the render step in the same process, so a page makes no HTTP call to read its own sources. See [Record sources](./delivery.md#record-sources) and [A form destination of the frontend](./delivery.md#a-form-destination-of-the-frontend).
 
 - `GET /_vitrant/extension` answers the description with one record source for each key of `sources` and one form destination for each key of `formDestinations`.
-- `extensionHandler()` refuses a source key or a destination key that breaks the id rule when it starts. It also throws at start for an empty secret.
+- `extensionHandler()` refuses a source key or a destination key that breaks the id rule when it starts. It also throws at start for an empty secret, so never pass it one. A server with no secret never builds the handler. `VITRANT_EXTENSION_SECRET` is then unset or empty, as `extensionSecretOf()` reads it. Every request to `/_vitrant/extension` and the paths below it gets 404 with an empty body and `cache-control: no-store`. The server writes one log line, once for the process, that names `VITRANT_EXTENSION_SECRET`.
 - A frontend with one source needs no `source` in the call. A frontend with several sources answers 422 to a call without `source`, and 404 to a source id that it does not have.
-- The handler checks the timestamp and the signature, and it accepts a header with two signatures.
-- Every refusal has one answer: the status 401 and one fixed body. A wrong method, a wrong path, a body over 256 KiB, a stale timestamp, a missing header, and a wrong signature all get it.
+- The handler checks the timestamp, the signature, and the call signature, and it accepts a header with two signatures. It remembers each one-time value in the process with `createExtensionCallMemory()`. A frontend on several instances passes the option `callMemory`, an object with `remember(once, until)` that all instances share, so a call that one instance accepted fails on the others. `remember` answers `true` for a new value, or a promise of it. A memory that throws refuses the call.
+- `extensionAnswerer()` answers the operations and checks no header. An endpoint of your own that uses it first checks both signatures and the one-time value, as [The call signature](#the-call-signature) says.
+- Every refusal has one answer: the status 401 and one fixed body. A wrong method, a wrong path, a body over 256 KiB, a stale timestamp, a missing header, a wrong signature, a wrong call signature, and a call that was already accepted all get it.
 - A source that throws, and a source that gives an answer that is not valid, give the status 500 and a sentence that names the source. The text of the error never leaves the process. The handler never answers 502, 503, or 504 for its own code.
 - A form call names `destination`. The handler answers 404 to an id that it does not have, and 500 to a body that is not a valid submission. `submit` returns `{ message }` or nothing, and the handler answers 200. `submit` returns `{ refusal }` with a sentence, and the handler answers 422 with that sentence, cut at 300 characters. A refusal with no sentence and a `submit` that throws give 500. The handler never answers 400, 409, or 422 for a fault of the call, because Vitrant shows the sentence of those statuses to the visitor.
 - The text of a thrown error and the values of the visitor never leave the process.
@@ -591,9 +653,6 @@ async function submit(body: any) {
   if (body.test) {
     return { status: 200, json: { message: text.testReceived } }
   }
-  if (await alreadyStored(body.form.id, body.entry, body.submittedAt, body.values)) {
-    return { status: 200, json: {} }
-  }
   if (!rulesAllow(body.values)) {
     return { status: 422, json: { error: { message: text.notAllowed } } }
   }
@@ -602,7 +661,7 @@ async function submit(body: any) {
 }
 ```
 
-A test call stores nothing. A repeat is a submission that has the same `form.id`, `entry`, `submittedAt`, and `values` as a stored one. The refusal uses the status 422 with a sentence for the visitor, in the language of `body.locale`.
+A test call stores nothing. The code that receives the call checked both signatures and the one-time value first, so `submit` gets each call once. The refusal uses the status 422 with a sentence for the visitor, in the language of `body.locale`.
 
 ### An extension with events only
 

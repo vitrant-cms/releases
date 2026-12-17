@@ -35,6 +35,7 @@ An adapter has these duties:
 | Error isolation | Keep the page when one block throws. | `blockErrorAttributes()`, `blockFailure()` |
 | Unknown blocks | Draw a placeholder in edit mode and nothing for visitors. | `unknownBlockAttributes()` |
 | Annotations | Mark elements in edit mode only. | `annotationAttributes()` |
+| Log lines | Show an address in a log line or a message without its user name, password, query, and fragment. | `addressForMessage()` |
 | Reactive binding | Render each tree the admin sends, then report it. | `createEditSession()` |
 | Stable elements | Keep an element when its node stays. | the keyed update of your framework |
 | Server render and hydration | Write the same markup on the server and the client. | your framework |
@@ -62,7 +63,7 @@ Follow these rules:
 | `@vitrant/devkit/browser` | The manifest build, lint, and types without Node. | browser |
 | `@vitrant/devkit/conformance` | The tests that your adapter must pass. | your test runner |
 
-All packages are ES modules. Use Node 24.22.1 or later. Never use Node 24.22.0, because it has a known vulnerability.
+All packages are ES modules. Use Node 24.24.0 or later. Older releases have known vulnerabilities.
 
 Always import `@vitrant/core` in code that reaches the browser, because `@vitrant/core/server` loads Node modules. Always keep `@vitrant/core` and `@vitrant/devkit` at the same version.
 
@@ -111,10 +112,10 @@ File `package.json`:
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@vitrant/core": "^0.35.0"
+    "@vitrant/core": "^0.36.0"
   },
   "devDependencies": {
-    "@vitrant/devkit": "^0.35.0",
+    "@vitrant/devkit": "^0.36.0",
     "@types/node": "^24",
     "happy-dom": "^21.0.4",
     "typescript": "~6.0.3",
@@ -1976,10 +1977,48 @@ Read this part when your integration lets a project read records of its own syst
 | The record step | After the rules about the visitor, call `snapshotRecordStepOf(snapshot, sources, { deadlineMs })`, or `recordStepOf(response, sources, { deadlineMs })` on the answer of `resolve()`. Run it for each request, also for the draft and the previews. Pass `validForSeconds` to `cacheControlWithin(control, seconds)` for the `Cache-Control` of the answer |
 | The deadline | Read the option with `recordDeadlineOf(value, optionName)`. The default is 2000 milliseconds, and the range is 100 to 30000 |
 | The form destinations of a project | Read the same exports with `formDestinationsOf(exports, warn)` of `@vitrant/core/server`. The project writes `defineFormDestination()` from the same entry. Read them once, as the sources. A framework with no server for the page has none |
-| The endpoint | Mount `/_vitrant/extension` and the paths below it with `extensionHandler({ sources, formDestinations, secret, name })`, a function from a Web `Request` to a `Response`. Read the secret with `extensionSecretOf(env)` at start. A server with no secret needs a random secret that no one knows, so every call gets the one 401 |
+| The endpoint | Mount `/_vitrant/extension` and the paths below it with `extensionHandler({ sources, formDestinations, secret, name })`, a function from a Web `Request` to a `Response`. Build it once for the process and pass it the method, the headers, and the raw body of each request as they came, because it checks the call signature and remembers each one-time value. Read the secret with `extensionSecretOf(env)` at start. A server with no secret never builds the handler. `VITRANT_EXTENSION_SECRET` is then unset or empty, as `extensionSecretOf()` reads it. Every request to `/_vitrant/extension` and the paths below it gets 404 with an empty body and `cache-control: no-store`. The server writes one log line, once for the process, that names `VITRANT_EXTENSION_SECRET`. Never pass an empty secret to `extensionHandler()`: it throws for one |
 | Several sites | Let the endpoint pass before the step that finds the site. It belongs to the deployment |
 | The webhook | Nothing new. Your revalidate route drops the paths of `site.records-changed` like those of `entry.published` |
 | The development connection | Call `hostSourcesConnection({ config, token })` of `@vitrant/devkit` in your dev server. The runner reads the form destinations from the sources file too, and the connection answers their calls. `config` is `{ apiUrl, frontendId, environment?, name, file, imageBase? }`, and `token` is `VITRANT_MANIFEST_TOKEN`. The host runs the connection in a child process, because Node loads the sources file with no build step. Call `restart()` when `isSourcesFile()` or `isInSourcesFolder()` says a saved path belongs to the sources, and `setImageBase(origin)` when you know the origin of your dev server (`listenOriginOf(address, secure)` gives it). Call `close()` when the dev server ends. The runner is the entry `@vitrant/devkit/connection-runner`, which the host finds by this name. Never import it |
+
+**A server that cannot pass a Web `Request`.** Some servers give you the method, the path, the headers, and the raw body, but no `Request`. Build the endpoint on `extensionAnswerer({ sources, formDestinations, name })` then. The answerer checks no header, so your code checks the call first. It needs all four checks: a timestamp within 5 minutes, the signature with `verifyExtensionSignature()`, the call signature with `verifyExtensionCallSignature()`, and the one-time value in one `createExtensionCallMemory()` that you build once for the process. Read the operation from the path as the handler does: a GET gives `description`, and a POST ends in `/record-source/search`, `/record-source/get`, or `/form-destination/submit`. When a check fails, answer the one refusal, 401 with the fixed body, and nothing else. Read the secret as the endpoint row says, and mount this only when the secret is set.
+
+```ts
+import {
+  createExtensionCallMemory,
+  EXTENSION_HEADERS,
+  extensionAnswerer,
+  verifyExtensionCallSignature,
+  verifyExtensionSignature,
+} from '@vitrant/core/server'
+
+const answer = extensionAnswerer({ sources, formDestinations, name: 'Shop' })
+const memory = createExtensionCallMemory() // one memory for the process, not one for each call
+const operations = ['record-source/search', 'record-source/get', 'form-destination/submit']
+const refused = { status: 401, body: { error: { message: 'The call was refused. Check the signing secret and the clock of this server.' } } }
+
+function operationOf(method: string, path: string): string | undefined {
+  const clean = path.replace(/\/+$/, '')
+  return method === 'GET' ? 'description' : method === 'POST' ? operations.find((name) => clean.endsWith(`/${name}`)) : undefined
+}
+
+async function answerCall(call: { method: string; path: string; headers: Headers; body: string }, secret: string) {
+  const operation = operationOf(call.method, call.path)
+  const timestamp = call.headers.get(EXTENSION_HEADERS.timestamp) ?? ''
+  const signature = call.headers.get(EXTENSION_HEADERS.signature) ?? ''
+  const callSignature = call.headers.get(EXTENSION_HEADERS.callSignature) ?? ''
+  const fresh = Math.abs(Date.now() - Date.parse(timestamp)) <= 300000
+  const signed = verifyExtensionSignature(timestamp, call.body, secret, signature)
+  const checked = operation && verifyExtensionCallSignature(callSignature, { method: call.method, operation, body: call.body }, secret)
+  if (!operation || !fresh || !signed || !checked || !(await memory.remember(checked.once, checked.until))) {
+    return refused
+  }
+  return answer(operation, operation === 'description' ? undefined : JSON.parse(call.body))
+}
+```
+
+`answerCall()` gives `{ status, body }`. Send the body as JSON with `cache-control: no-store`. Refuse a body over 256 KiB before you read it. A body that is no JSON gives 422, or 500 for `form-destination/submit`, as the handler does. Run `extensionEndpointProblems()` on this code, see the conformance cases below.
 
 A dev server that is not Node-based, or an extension that is no frontend, uses the command `vitrant-extension` instead. See [The devkit commands](#the-devkit-commands).
 
@@ -1990,13 +2029,13 @@ A dev server that is not Node-based, or an extension that is no frontend, uses t
 | Check | What the hook does |
 | --- | --- |
 | `recordStepProblems(hook, cases = RECORD_STEP_CASES)` | The hook gets `{ snapshot, sources, deadlineMs }` and answers `{ snapshot, validForSeconds? }`. It runs your own render step on a page with record places. The cases hold the order of ids, a source that never answers (null at the deadline), an unknown id (null, and a list keeps its place), the smallest `maxAge`, a failed source (null and 30 seconds), a page with no records, a record in the properties, and more than 200 ids |
-| `extensionEndpointProblems(hook, tools, cases = EXTENSION_ENDPOINT_CASES)` | The hook gets `{ request: { method, path, headers, body }, sources, formDestinations, secret, name }` and answers `{ status, body }`. Pass `formDestinations` to your endpoint. `tools.sign(timestamp, body, secret)` is `signExtensionCall` of `@vitrant/core/server`. The cases hold the description, a signed `search` and `get`, the form destinations (the description, a delivered submission with and without a message, the flag `test`, a message cut at 300 characters, a refusal with 422, a destination that throws with 500 and no error text, an unknown id with 404, and a body that is no submission with 500), and the one refusal for each wrong call, such as a wrong signature, a stale timestamp, a wrong method or path, and a body over 256 KiB. A server with no secret refuses every call |
+| `extensionEndpointProblems(hook, tools, cases = EXTENSION_ENDPOINT_CASES)` | The hook gets `{ request: { method, path, headers, body }, sources, formDestinations, secret, name }` and answers `{ status, body }`. Pass `formDestinations` to your endpoint. `tools.sign(timestamp, body, secret)` is `signExtensionCall` of `@vitrant/core/server`. `tools.signCall(timestamp, call, secret, once)` is `extensionCallSignatureOf(timestamp, call, [secret], once)`. Without `signCall` the run gives one problem and no case. The cases hold the description, a signed `search` and `get`, the form destinations (the description, a delivered submission with and without a message, the flag `test`, a message cut at 300 characters, a refusal with 422, a destination that throws with 500 and no error text, an unknown id with 404, and a body that is no submission with 500), and the one refusal for each wrong call, such as a wrong signature, a stale timestamp, a missing or wrong call signature, the same call sent a second time, a wrong method or path, and a body over 256 KiB. Keep one endpoint, with its memory of one-time values, for all calls of a run. The case `no-secret` passes when every call gets either 404 with an empty body or the one refusal |
 
-The types of the hooks are `RecordStepHook`, `RecordStepInput`, `RecordStepOutcome`, `RecordStepCase`, `ExtensionEndpointHook`, `ExtensionEndpointInput`, `ExtensionEndpointOutcome`, `ExtensionEndpointTools`, and `ExtensionEndpointCase`. Build the sources of the hook through your own wiring, so the test shows that your integration keeps no rule of its own.
+The types of the hooks are `RecordStepHook`, `RecordStepInput`, `RecordStepOutcome`, `RecordStepCase`, `ExtensionEndpointHook`, `ExtensionEndpointInput`, `ExtensionEndpointOutcome`, `ExtensionEndpointTools`, `ExtensionEndpointSignedCall`, and `ExtensionEndpointCase`. Build the sources of the hook through your own wiring, so the test shows that your integration keeps no rule of its own.
 
 #### The devkit commands
 
-The package `@vitrant/devkit` has the command `vitrant-extension`. Both commands need Node 24.22.1 or later.
+The package `@vitrant/devkit` has the command `vitrant-extension`. Both commands need Node 24.24.0 or later.
 
 ```bash
 export VITRANT_DEVELOPMENT_KEY=vxd_...
@@ -2364,7 +2403,7 @@ Each returns a list of problems. An empty list means a pass.
 | `visitorRuleProblems` | `(hook, tools, cases = VISITOR_RULE_CASES) => Promise<string[]>` | For visitor rules. `hook` renders `{ snapshot, request, config }` and returns `{ status, html, payloads, cacheControl, setCookie, varianceKey? }`. `tools.signedAssignmentCookie` signs the cookie. Pass `signedAssignmentCookie` of `@vitrant/core/server`. |
 
 | `recordStepProblems` | `(hook, cases = RECORD_STEP_CASES) => Promise<readonly string[]>` | The record step. See [Record sources](#record-sources) |
-| `extensionEndpointProblems` | `(hook, { sign }, cases = EXTENSION_ENDPOINT_CASES) => Promise<readonly string[]>` | The endpoint `/_vitrant/extension` |
+| `extensionEndpointProblems` | `(hook, { sign, signCall }, cases = EXTENSION_ENDPOINT_CASES) => Promise<readonly string[]>` | The endpoint `/_vitrant/extension` |
 
 `ADAPTER_CLASS_PREFIX`, `ANNOTATION_ATTRIBUTE_PREFIX`, `SITE_RESOLUTION_CASES`, `VISITOR_RULE_CASES`, `VISITOR_RULE_PAGE`, and the `VISITOR_RULE_*` values are exported for your own checks.
 

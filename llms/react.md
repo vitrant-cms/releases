@@ -151,12 +151,12 @@ Read this when you set up the machine and Vitrant.
 
 | Part | Version |
 | --- | --- |
-| Node | 24.22.1 or later. Never 24.22.0, because it has a known vulnerability |
+| Node | 24.24.0 or later. Older releases have known vulnerabilities |
 | React and React DOM | 19 |
 | React Router | 8, framework mode with `ssr: true` |
 | Vite | 8 |
 | TypeScript | 6.0 |
-| `@vitrant/react` and `@vitrant/devkit` | 0.35.0 |
+| `@vitrant/react` and `@vitrant/devkit` | 0.36.0 |
 
 You need these values from Vitrant.
 
@@ -183,7 +183,7 @@ Create an empty folder. Add these files.
   "type": "module",
   "packageManager": "pnpm@11.24.0",
   "engines": {
-    "node": ">=24.22.1"
+    "node": ">=24.24.0"
   },
   "scripts": {
     "vitrant:generate": "node --env-file-if-exists=.env scripts/vitrant.ts",
@@ -195,7 +195,7 @@ Create an empty folder. Add these files.
     "check:pages": "node --env-file-if-exists=.env scripts/check-pages.ts"
   },
   "dependencies": {
-    "@vitrant/react": "0.35.0",
+    "@vitrant/react": "0.36.0",
     "@react-router/node": "^8.5.3",
     "@remix-run/node-fetch-server": "^1.1.0",
     "isbot": "^5.2.5",
@@ -205,7 +205,7 @@ Create an empty folder. Add these files.
     "sirv": "^3.0.2"
   },
   "devDependencies": {
-    "@vitrant/devkit": "0.35.0",
+    "@vitrant/devkit": "0.36.0",
     "@react-router/dev": "^8.5.3",
     "@types/node": "^24",
     "@types/react": "^19.2.0",
@@ -367,7 +367,7 @@ Read this when you configure a machine or a deployment.
 | `VITRANT_SITE_URL` | No | **Site address** in the admin | Wins over the admin in canonical links and the sitemap. Leave it out in production. Set it for local development or a staging host. With `https:`, the server treats each request as HTTPS | `https://staging.example.com` | Yes |
 | `VITRANT_MANIFEST_TOKEN` | To push | none | Lets `scripts/vitrant.ts` push the manifest | A long random text | Never |
 | `VITRANT_WEBHOOK_SECRET` | For revalidation | none | Checks the webhook of Vitrant | The secret that the admin shows when you add the webhook | Never |
-| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | none | Checks the calls of Vitrant to `/_vitrant/extension`. Without it every call is refused with 401 | The secret that the admin shows when you connect the address | Never |
+| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | none | Checks the calls of Vitrant to `/_vitrant/extension`. Without it every call gets 404, and the log names the variable once | The secret that the admin shows when you connect the address | Never |
 | `VITRANT_DEVELOPMENT_KEY` | For `vitrant-extension dev` | none | The development key, which starts with `vxd_`. Set it in your shell, never in the server | `vxd_...` | Never |
 | `VITRANT_DEPLOYMENT_ID` | No | A hash of the manifest | The id of the build | `build-412` | Yes |
 | `VITRANT_ENVIRONMENT` | No | The default environment of Vitrant | The environment that the push activates | `staging` | No |
@@ -2469,7 +2469,7 @@ const extensionSecret = extensionSecretOf(env)
 const recordDeadlineMs = recordDeadlineOf(undefined, 'recordDeadlineMs')
 ```
 
-3. Answer the endpoint in `server/handlers.server.ts`. Call `extensionHandler()` for the first segment `extension` before `handlerDecisionOf()`, because the table cannot name an address that also takes a segment below it. Without a secret, use a random secret that no one knows, so every call gets the one 401.
+3. Answer the endpoint in `server/handlers.server.ts`. Call `extensionHandler()` for the first segment `extension` before `handlerDecisionOf()`, because the table cannot name an address that also takes a segment below it. Without a secret, never call `extensionHandler()`. Answer 404 with no body and `cache-control: no-store` to every request at `/_vitrant/extension` and below, and write one line to the log, once for the process, that names `VITRANT_EXTENSION_SECRET`.
 
 ```ts
 import { extensionHandler } from '@vitrant/react/server'
@@ -2913,7 +2913,7 @@ Read this when you put the site on a server.
 | **Site address** is set in the admin, and `VITRANT_SITE_URL` is not set | Canonical links and the sitemap need the real address |
 | `VITRANT_TRUST_PROXY=true` behind your proxy | Forms count the limit per visitor |
 
-`server.ts` loads TypeScript directly, which needs Node 24.22.1 or later.
+`server.ts` loads TypeScript directly, which needs Node 24.24.0 or later.
 
 [core/delivery.md](core/delivery.md#running-in-production) has the checklist for all frontends.
 

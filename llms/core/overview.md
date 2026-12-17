@@ -75,7 +75,7 @@ The framework packages depend on `@vitrant/core` and `@vitrant/devkit`. Add one 
 
 The `@vitrant` packages are on public npm. They need no `.npmrc` and no token.
 
-Use Node 24.22.1 or later. Never use Node 24.22.0, because it has a known vulnerability.
+Use Node 24.24.0 or later. Older releases have known vulnerabilities.
 
 The published code is minified. Read the type declarations (`.d.ts`) of a package for signatures, and these files for behavior.
 
@@ -287,7 +287,7 @@ Generate the token once. Run the frontend in the same shell.
 
 ```sh
 export VITRANT_MANIFEST_TOKEN="$(openssl rand -hex 32)"
-docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.35
+docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.36
 docker logs vitrant-dev
 export VITRANT_API_URL=http://localhost:4400
 export VITRANT_ADMIN_ORIGINS=http://localhost:4400

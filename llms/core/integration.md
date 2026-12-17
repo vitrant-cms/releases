@@ -76,7 +76,7 @@ This file holds a complete server for one site, in the files below. It uses the 
 
 The server does not hold these parts. Add them when your project needs them: a render cache, the harness page, a deployment below a base path, several sites, and a snapshot source.
 
-Node 24.22.1 or later runs the TypeScript files directly. Do not use an older version.
+Node 24.24.0 or later runs the TypeScript files directly. Do not use an older version.
 
 ```bash
 npm install @vitrant/core @vitrant/devkit

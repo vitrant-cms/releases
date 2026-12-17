@@ -74,11 +74,11 @@ Read this when you choose versions or prepare Vitrant before you create the proj
 
 | Part | Version | Note |
 | --- | --- | --- |
-| Node | 24.22.1 or later | Never use 24.22.0. It has a known vulnerability |
+| Node | 24.24.0 or later | Older releases have known vulnerabilities |
 | pnpm | 11 or later | Any package manager works. The commands in this file use pnpm |
 | `next` | `~16.4.5` | See the reason below |
 | `react`, `react-dom` | `^19.2.0` | The version that `create-next-app` writes fits |
-| `@vitrant/react` | 0.35.0 | The version these docs describe. It ships this file |
+| `@vitrant/react` | 0.36.0 | The version these docs describe. It ships this file |
 | `@vitrant/devkit` | The version of `@vitrant/react` | Only for the lint script in CI |
 | The Vitrant install | The release that ships these packages | [core/overview.md](core/overview.md#versions-and-compatibility) |
 
@@ -638,7 +638,7 @@ Next fixes many values at build. The server reads some of them again at start. A
 | `VITRANT_ASSET_BASE_URL` | No | `<API address>/assets` | build | The base of image addresses. A value set here is fixed | `https://vitrant.example.com/assets` |
 | `VITRANT_SITE_URL` | No | The site record | build and start | Wins over the admin in canonical links. Leave it out. Set it for a staging host, or for a build that cannot read the site | `https://staging.example.com` |
 | `VITRANT_WEBHOOK_SECRET` | For the webhook | None | start | Secret that the admin shows when you add the webhook. Without it `/_vitrant/revalidate` answers 503. Fewer than 16 characters work, with a warning at start | `<secret>` |
-| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | None | start | Secret that the admin shows when you connect the address `<your site>/_vitrant/extension`. Without it `/_vitrant/extension` refuses every call with 401 | `<secret>` |
+| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | None | start | Secret that the admin shows when you connect the address `<your site>/_vitrant/extension`. Without it `/_vitrant/extension` answers 404 to every call, and the log names the variable once | `<secret>` |
 | `VITRANT_TRUST_PROXY` | Behind a reverse proxy | `false` | start | `true` reads the forwarded visitor address, host, and protocol | `true` |
 | `VITRANT_LOCALES` | For a build without the API | The site record | build | Comma list of languages. The build then reads nothing from the site record, so set `VITRANT_SITE_URL` too | `en,de` |
 | `VITRANT_DEFAULT_LOCALE` | No | `en` with `VITRANT_LOCALES` | build | The default language | `en` |
@@ -4464,7 +4464,7 @@ export const products = defineSource<ProductValues>({
 `search` returns `{ id, title, subtitle?, image? }` rows for the picker. `get` returns `{ items }`, an object that holds the values of each id it knows. An id it does not know is left out. Add `maxAge` (whole seconds) to the answer of `get` when a page may keep its values only for that time. Add `previews`, a map of id to `{ title, subtitle?, image? }`, so a picked record shows its picture and second line in the admin after a reload. The render of a page ignores `previews`. Import with the file extension (`./products-file.ts`), because Node loads this file in development without the build of Next. For the same reason the file cannot use the alias `@/`.
 
 2. In production, open Settings, under Extensions, and connect the address `<your site>/_vitrant/extension`. Vitrant makes the signing secret and shows it once.
-3. Set that secret as `VITRANT_EXTENSION_SECRET` in the environment of the server, and restart the server. Without the secret, every call to `/_vitrant/extension` is refused. Never write the secret in `next.config.ts`: `withVitrant()` stops the build for the option `extensionSecret`.
+3. Set that secret as `VITRANT_EXTENSION_SECRET` in the environment of the server, and restart the server. Without the secret, every call to `/_vitrant/extension` answers 404, and the server log has one line that names `VITRANT_EXTENSION_SECRET`. Never write the secret in `next.config.ts`: `withVitrant()` stops the build for the option `extensionSecret`.
 4. In development, start `next dev` with `VITRANT_MANIFEST_TOKEN` set. The integration connects the sources with no address and no secret. A save of the sources file shows in Settings, under Extensions, about one second later. Add the file while `next dev` runs, and restart `next dev` once. The pictures of the records get their thumbnails from the port of `next dev`: the value of `-p`, else the variable `PORT`, else 3000.
 5. Add a `record` field to a block schema with `source: 'products'`. The value of the prop is `RecordValue<T> | null`. Show your own text for `null`: a record that is late (more than `recordDeadlineMs`, 2000 by default), fails, or is gone gives `null`.
 
@@ -4854,7 +4854,7 @@ EXPOSE 3000
 CMD ["node", "server.js"]
 ```
 
-Check that the Node version of the image is 24.22.1 or later. Add `.env*`, `node_modules`, and `.next` to `.dockerignore`. Give the build `--build-arg VITRANT_API_URL=<address>` and `--build-arg VITRANT_SITE_ID=<id>`, so it reads the languages and countries of the site. For a build that cannot reach the API, add `ENV` lines for `VITRANT_LOCALES`, `VITRANT_DEFAULT_LOCALE`, `VITRANT_LOCALE_PREFIX`, and `VITRANT_COUNTRIES` with the values of the site, and give the server `VITRANT_SITE_URL` with the **Site address** of the site.
+Check that the Node version of the image is 24.24.0 or later. Add `.env*`, `node_modules`, and `.next` to `.dockerignore`. Give the build `--build-arg VITRANT_API_URL=<address>` and `--build-arg VITRANT_SITE_ID=<id>`, so it reads the languages and countries of the site. For a build that cannot reach the API, add `ENV` lines for `VITRANT_LOCALES`, `VITRANT_DEFAULT_LOCALE`, `VITRANT_LOCALE_PREFIX`, and `VITRANT_COUNTRIES` with the values of the site, and give the server `VITRANT_SITE_URL` with the **Site address** of the site.
 
 ```bash
 docker run -p 3000:3000 -e VITRANT_API_URL=https://vitrant.example.com -e VITRANT_SITE_ID=site -e VITRANT_ADMIN_ORIGINS=https://vitrant.example.com -e VITRANT_WEBHOOK_SECRET=<secret> my-site

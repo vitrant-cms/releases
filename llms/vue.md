@@ -127,7 +127,7 @@ Read this when you install the tools.
 
 | Item | Version | Note |
 | --- | --- | --- |
-| Node.js | 24.22.1 or later | Never use 24.22.0. It has a security defect. Node runs the `.ts` files of the server directly |
+| Node.js | 24.24.0 or later | Older releases have security defects. Node runs the `.ts` files of the server directly |
 | pnpm | 11 or later | `corepack enable` gives it |
 | `vue` | 3.5 | |
 | `vue-router` | 5 | |
@@ -135,9 +135,9 @@ Read this when you install the tools.
 | `@unhead/vue` | 2 | The head of the page |
 | `sirv` | 3 | Serves the built client files |
 | `typescript` | `~6.0.3` | With `vue-tsc` 3 |
-| `@vitrant/vue` | 0.35 | This file describes this version |
-| `@vitrant/devkit` | 0.35 | The manifest script, and checks of served pages |
-| Vitrant API and admin | 0.35 | The install that these packages come with |
+| `@vitrant/vue` | 0.36 | This file describes this version |
+| `@vitrant/devkit` | 0.36 | The manifest script, and checks of served pages |
+| Vitrant API and admin | 0.36 | The install that these packages come with |
 
 Get these facts from the operator of Vitrant before you start. Do not guess them.
 
@@ -148,7 +148,7 @@ Get these facts from the operator of Vitrant before you start. Do not guess them
 | An admin account | The operator, or the first visit of a new install |
 | Manifest token | Set `VITRANT_MANIFEST_TOKEN` on the container and the frontend. See the Docker setup in the core overview. |
 
-Verify: `node -v` prints `v24.22.1` or later.
+Verify: `node -v` prints `v24.24.0` or later.
 
 ## Set up the project
 
@@ -187,7 +187,7 @@ allowBuilds:
   },
 ...
   "engines": {
-    "node": ">=24.22.1"
+    "node": ">=24.24.0"
   }
 }
 ```
@@ -360,7 +360,7 @@ All variables are read when a command starts. Only the manifest script and the s
 | `VITRANT_DEPLOYMENT_ID` | No | `web-<hash of the manifest>` | The id of this build in the manifest | `build-412` | Yes |
 | `VITRANT_ADMIN_ORIGINS` | In production | Local admin ports and the API origin | The origins that may frame the edit page, with commas | `https://vitrant.example.com` | Yes |
 | `VITRANT_WEBHOOK_SECRET` | For revalidation | none | Checks the webhook. Without it the route answers 503 | The secret that the admin shows when you add the webhook | Never |
-| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | none | Checks the calls of Vitrant to `/_vitrant/extension`. Without it every call is refused with 401 | The secret that the admin shows when you connect the address | Never |
+| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | none | Checks the calls of Vitrant to `/_vitrant/extension`. Without it every call gets 404, and the log names the variable once | The secret that the admin shows when you connect the address | Never |
 | `VITRANT_DEVELOPMENT_KEY` | For `vitrant-extension dev` | none | The development key, which starts with `vxd_`. Set it in your shell, never in the server | `vxd_...` | Never |
 | `VITRANT_ASSET_BASE_URL` | When the browser cannot reach the API address | `<API address>/assets` for images, `/_vitrant/assets` for file routes | The base of images and files. A value changes both | `https://vitrant.example.com/assets` | Yes |
 | `VITRANT_SITE_URL` | No | The **Site address** of the site | Wins over the admin in canonical links. Set it for a staging host only | `https://staging.example.com` | Yes |
@@ -3011,7 +3011,7 @@ export const products = defineSource<{ name: string; price: { amount: number; cu
 
 `search` returns `{ id, title, subtitle?, image? }` rows for the picker. `get` returns `{ items }`, an object that holds the values of each id it knows. An id it does not know is left out. Add `maxAge` (whole seconds) to the answer of `get` when a page may keep its values only for that time. Add `previews`, a map of id to `{ title, subtitle?, image? }`, so a picked record shows its picture and second line in the admin after a reload. The render of a page ignores `previews`.
 
-2. Read the sources and the secret once, in `loadVitrant()` of `server/settings.ts`. Add `sources`, `extension`, and `recordDeadlineMs` to `VitrantServer`. Without a secret, use a random secret that no one knows, so every call gets the one 401. `name` is the name of your frontend in the admin. `my-site` is an example.
+2. Read the sources and the secret once, in `loadVitrant()` of `server/settings.ts`. Add `sources`, `extension`, and `recordDeadlineMs` to `VitrantServer`. Without a secret, never call `extensionHandler()`. Answer 404 with no body and `cache-control: no-store` to every request at `/_vitrant/extension` and below, and write one line to the log, once for the process, that names `VITRANT_EXTENSION_SECRET`. `name` is the name of your frontend in the admin. `my-site` is an example.
 
 ```ts
 import { extensionHandler, extensionSecretOf, recordDeadlineOf, recordSourcesOf } from '@vitrant/vue/server'
@@ -3336,7 +3336,7 @@ No output and exit code 0 mean that the pages pass. Do not list an address that 
 
 Read this when you put the site on a server.
 
-The server needs Node 24.22.1 or later. Besides the installed packages it reads `vitrant.config.ts`, `server/`, `dist/`, and `src/generated/manifest.json`. Copy the project without `.env` and `node_modules`, and install and build on the server or in your image.
+The server needs Node 24.24.0 or later. Besides the installed packages it reads `vitrant.config.ts`, `server/`, `dist/`, and `src/generated/manifest.json`. Copy the project without `.env` and `node_modules`, and install and build on the server or in your image.
 
 1. Set `VITRANT_API_URL`, `VITRANT_SITE_ID`, `VITRANT_MANIFEST_TOKEN`, `VITRANT_ADMIN_ORIGINS`, `VITRANT_WEBHOOK_SECRET`, and, behind a proxy, `VITRANT_TRUST_PROXY=true`.
 2. Run `pnpm install`, `pnpm manifest`, and `pnpm build`.

@@ -79,9 +79,9 @@ Read this when you create the project, or when an install or a build fails with 
 
 | Software | Version |
 | --- | --- |
-| Node.js | 24.22.1 or later. Never use 24.22.0: it has a known vulnerability. |
-| Angular: every `@angular/*` package | 22.2 or later in the 22 line. Pin every `@angular/*` package to the same exact version, for example `22.2.2`, because they peer-depend on each other. |
-| Angular CLI | The same 22.2 line |
+| Node.js | 24.24.0 or later. Older releases have known vulnerabilities. |
+| Angular: every `@angular/*` package | 22.2.1 or later in the 22 line. Pin every `@angular/*` package to the same exact version, for example `22.2.2`, because they peer-depend on each other. |
+| Angular CLI | The same 22.2.1 or later |
 | TypeScript | 6.0 |
 | RxJS | 7.4 or later in the 7 line |
 | Express | 5 (the Angular generator writes it) |
@@ -93,7 +93,7 @@ This guide describes these package versions. Read the versions that you installe
 
 | Package | Version | Add it to `dependencies` when |
 | --- | --- | --- |
-| `@vitrant/angular` | 0.35.0 | `dependencies`, always. `ng add` does it. |
+| `@vitrant/angular` | 0.36.0 | `dependencies`, always. `ng add` does it. |
 | `@vitrant/devkit` | The version of `@vitrant/angular` | `devDependencies`, only for the checks in CI. |
 
 Your code imports no other Vitrant package. The main entry of `@vitrant/angular` also exports every name of `@vitrant/core`, and `@vitrant/angular/server` every name of `@vitrant/core/server`.
@@ -821,7 +821,7 @@ The server reads its variables when it starts. The build reads its variables whe
 | `VITRANT_SYNC_MANIFEST` | No | On only when the API is on this machine | Whether `ng serve` syncs the manifest on save. | `true` |
 | `VITRANT_SCHEMA_LOAD_TIMEOUT_MS` | No | `180000` | Time limit to load the schema files. Build only. | `300000` |
 | `VITRANT_ADMIN_ORIGINS` | In production | The option `adminOrigins`, else local addresses and the origin of the API | Comma list of origins that may frame the edit page. Start. | `https://admin.example.com` |
-| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | None | Secret that the admin shows when you connect the address `<your site>/_vitrant/extension`. Without it the route refuses every call with 401. Start. | |
+| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | None | Secret that the admin shows when you connect the address `<your site>/_vitrant/extension`. Without it the route answers 404 to every call, and the log names the variable once. Start. | |
 | `VITRANT_WEBHOOK_SECRET` | To receive publishes | None | Secret. Checks `POST /_vitrant/revalidate`. Without it the route answers 503. With fewer than 16 characters it works, and the server warns. Start. | |
 | `VITRANT_TRUST_PROXY` | Behind a proxy | `false` | `true` or `1` lets the server read `X-Forwarded-*` headers and the visitor headers. Set it only when your proxy sets and removes them. Start. | `true` |
 | `VITRANT_TABLE_TTL_MS` | No | `30000` | How long the redirect and route tables stay in memory. Start. | `10000` |
@@ -5362,7 +5362,7 @@ const server = sharedVitrantServer(vitrantBuild, process.env, {
 `sharedVitrantServer()` and `createVitrantServer()` take four optional options for extensions: `sources`, `formDestinations`, `extensionName` (default: the `extensionName` option of the builder, else the frontend id), and `recordDeadlineMs` (a whole number from 100 to 30000, default 2000). `createVitrantSites()` takes the same four, and each site gets them.
 
 3. In production, open Settings, under Extensions, and connect the address `<your site>/_vitrant/extension`. Vitrant makes the signing secret and shows it once.
-4. Set that secret as `VITRANT_EXTENSION_SECRET` in the environment of the server, and restart the server. Without the secret, every call to `/_vitrant/extension` is refused. The secret is no option of `angular.json`.
+4. Set that secret as `VITRANT_EXTENSION_SECRET` in the environment of the server, and restart the server. Without the secret, every call to `/_vitrant/extension` answers 404, and the server log has one line that names `VITRANT_EXTENSION_SECRET`. The secret is no option of `angular.json`.
 5. In development, run `ng serve` with the builder `@vitrant/angular:dev-server`, and set `VITRANT_MANIFEST_TOKEN`. The builder connects the sources with no address and no secret when the API is on this machine (else set `VITRANT_SYNC_MANIFEST=true`) and the sources file exists. A save in the folder of the sources file shows in Settings, under Extensions, about one second later.
 6. Add a `record` field to a block schema with `source: 'products'`. `max` makes it a list.
 
@@ -5868,7 +5868,7 @@ To verify the pipeline: `.vitrant/vitrant-manifest.json` lists every block and t
 
 Read this when you put the site into production.
 
-The output of `ng build` is one folder with `browser/` and `server/`. The server needs Node 24.22.1 or later and no `node_modules`: the Angular build bundles the server code. Run `node server/server.mjs`.
+The output of `ng build` is one folder with `browser/` and `server/`. The server needs Node 24.24.0 or later and no `node_modules`: the Angular build bundles the server code. Run `node server/server.mjs`.
 
 ### A container image
 
@@ -5876,7 +5876,7 @@ Save this as `Dockerfile` in the project. The build stage needs the Vitrant API:
 
 ```text
 # syntax=docker/dockerfile:1
-FROM node:24.22.1-bookworm-slim AS build
+FROM node:24.24.0-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -5890,7 +5890,7 @@ RUN --mount=type=secret,id=vitrant_manifest_token \
   VITRANT_MANIFEST_TOKEN="$(cat /run/secrets/vitrant_manifest_token)" \
   npx ng build --output-path /site
 
-FROM node:24.22.1-bookworm-slim AS runtime
+FROM node:24.24.0-bookworm-slim AS runtime
 ENV NODE_ENV=production
 ENV PORT=4000
 RUN groupadd --system site && useradd --system --gid site --home-dir /app --shell /usr/sbin/nologin site \

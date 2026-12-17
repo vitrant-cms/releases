@@ -76,15 +76,15 @@ Read this when you install the tools.
 
 | Item | Version | Note |
 | --- | --- | --- |
-| Node.js | 24.22.1 or later | Never use 24.22.0. It has a security defect |
+| Node.js | 24.24.0 or later | Older releases have security defects |
 | pnpm | 11 or later | `corepack enable` gives it |
 | `nuxt` | 4.7.0 or later, below 5 | Nuxt 4.6.2 to 4.6.4 fail the production build with `EXTERNAL_MODULES_CANNOT_BE_TRANSFORMED_TO_MODULES` for `unctx`, when a Nuxt module comes from `node_modules`. Nuxt fixed it in 4.7.0 |
 | `vue` | 3.5 or later | |
 | `vue-router` | 5 | The version that Nuxt 4.7 uses |
 | `typescript` | `~6.0.3` | The Vue compiler does not work with TypeScript 7 |
-| `@vitrant/vue` | 0.35 | This file describes this version. Blocks import their types and helpers from it |
-| `@vitrant/devkit` | 0.35 | Optional. The command line for lint and push, and checks of served pages for your tests |
-| Vitrant API and admin | 0.35 | The install that this adapter version comes with |
+| `@vitrant/vue` | 0.36 | This file describes this version. Blocks import their types and helpers from it |
+| `@vitrant/devkit` | 0.36 | Optional. The command line for lint and push, and checks of served pages for your tests |
+| Vitrant API and admin | 0.36 | The install that this adapter version comes with |
 
 Take these facts from the Vitrant install and its operator before you start. Do not guess them.
 
@@ -148,7 +148,7 @@ The finished `package.json` looks like this:
   "name": "my-site",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.22.1" },
+  "engines": { "node": ">=24.24.0" },
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
@@ -158,7 +158,7 @@ The finished `package.json` looks like this:
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@vitrant/vue": "^0.35.0",
+    "@vitrant/vue": "^0.36.0",
     "nuxt": "^4.7.0",
     "vue": "^3.5.42",
     "vue-router": "^5.3.0"
@@ -4440,7 +4440,7 @@ export const products = defineSource<{ name: string; price: { amount: number; cu
 `search` returns `{ id, title, subtitle?, image? }` rows for the picker. `get` returns `{ items }`, an object that holds the values of each id it knows. An id it does not know is left out. Add `maxAge` (whole seconds) to the answer of `get` when a page may keep its values only for that time. Add `previews`, a map of id to `{ title, subtitle?, image? }`, so a picked record shows its picture and second line in the admin after a reload. The render of a page ignores `previews`. Import with the file extension (`./products-file.ts`), because Node loads this file in development without the Nuxt build.
 
 2. In production, open Settings, under Extensions, and connect the address `<your site>/_vitrant/extension`. Vitrant makes the signing secret and shows it once.
-3. Set that secret as `VITRANT_EXTENSION_SECRET` in the environment of the frontend server, and restart the server. Without the secret, every call to `/_vitrant/extension` is refused.
+3. Set that secret as `VITRANT_EXTENSION_SECRET` in the environment of the frontend server, and restart the server. Without the secret, every call to `/_vitrant/extension` answers 404, and the server log has one line that names `VITRANT_EXTENSION_SECRET`.
 4. In development, start `nuxt dev` with `VITRANT_MANIFEST_TOKEN` set. The module connects the sources with no address and no secret. A save of the sources file shows in Settings, under Extensions, about one second later.
 5. Add a `record` field to a block schema with `source: 'products'`. The value of the prop is `RecordValue<T> | null`. Show your own text for `null`: a record that is late (more than `recordDeadlineMs`, 2000 by default), fails, or is gone gives `null`.
 6. Format money and dates with the language and the country of the site (`formatTagOf()`), not with a fixed language or currency. The test block reads the currency from the record.
@@ -4831,7 +4831,7 @@ With `NUXT_VITRANT_SOURCE=snapshot` and `NUXT_VITRANT_SNAPSHOT_DIRECTORY`, the s
 File `Dockerfile`. The build reads the languages from the API, so the build machine must reach it. Set `packageManager` in `package.json`, such as `"pnpm@11.24.0"`, so the image uses your version of pnpm.
 
 ```text
-FROM node:24.22.1-bookworm-slim AS build
+FROM node:24.24.0-bookworm-slim AS build
 WORKDIR /app
 RUN corepack enable
 ARG VITRANT_API_URL
@@ -4841,7 +4841,7 @@ COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm build
 
-FROM node:24.22.1-bookworm-slim
+FROM node:24.24.0-bookworm-slim
 WORKDIR /app
 COPY --from=build /app/.output ./.output
 ENV HOST=0.0.0.0 PORT=3000
