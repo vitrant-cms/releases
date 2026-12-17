@@ -18,7 +18,7 @@ Do not open a public issue for a security report.
 
 Fixes go to the current minor version and the previous one. A version that is older than that gets no fixes.
 
-For example, when the current minor version is 0.34, the fixes go to 0.34 and to the minor version before it.
+For example, when the current minor version is 0.35, the fixes go to 0.35 and to the minor version before it.
 
 | Version | Gets fixes |
 | --- | --- |
@@ -33,7 +33,7 @@ Check a release before you deploy it.
 To verify an image, download `cosign.pub` from this repository and run:
 
 ```
-cosign verify --key cosign.pub ghcr.io/vitrant-cms/vitrant:0.34
+cosign verify --key cosign.pub ghcr.io/vitrant-cms/vitrant:0.35
 ```
 
 The same key signs `vitrant-site` and `vitrant-install`.
