@@ -17,6 +17,8 @@ This file tells you how to build a React 19 frontend for Vitrant with Vite, Reac
 - [Languages and countries](#languages-and-countries)
 - [Previews](#previews)
 - [Search, files, redirects, and the head](#search-files-redirects-and-the-head)
+- [Record sources](#record-sources)
+- [Form destinations](#form-destinations)
 - [Delivery modes and caching](#delivery-modes-and-caching)
 - [Rules about the visitor](#rules-about-the-visitor)
 - [Several sites](#several-sites)
@@ -154,7 +156,7 @@ Read this when you set up the machine and Vitrant.
 | React Router | 8, framework mode with `ssr: true` |
 | Vite | 8 |
 | TypeScript | 6.0 |
-| `@vitrant/react` and `@vitrant/devkit` | 0.34.0 |
+| `@vitrant/react` and `@vitrant/devkit` | 0.35.0 |
 
 You need these values from Vitrant.
 
@@ -193,7 +195,7 @@ Create an empty folder. Add these files.
     "check:pages": "node --env-file-if-exists=.env scripts/check-pages.ts"
   },
   "dependencies": {
-    "@vitrant/react": "0.34.0",
+    "@vitrant/react": "0.35.0",
     "@react-router/node": "^8.5.3",
     "@remix-run/node-fetch-server": "^1.1.0",
     "isbot": "^5.2.5",
@@ -203,7 +205,7 @@ Create an empty folder. Add these files.
     "sirv": "^3.0.2"
   },
   "devDependencies": {
-    "@vitrant/devkit": "0.34.0",
+    "@vitrant/devkit": "0.35.0",
     "@react-router/dev": "^8.5.3",
     "@types/node": "^24",
     "@types/react": "^19.2.0",
@@ -365,6 +367,8 @@ Read this when you configure a machine or a deployment.
 | `VITRANT_SITE_URL` | No | **Site address** in the admin | Wins over the admin in canonical links and the sitemap. Leave it out in production. Set it for local development or a staging host. With `https:`, the server treats each request as HTTPS | `https://staging.example.com` | Yes |
 | `VITRANT_MANIFEST_TOKEN` | To push | none | Lets `scripts/vitrant.ts` push the manifest | A long random text | Never |
 | `VITRANT_WEBHOOK_SECRET` | For revalidation | none | Checks the webhook of Vitrant | The secret that the admin shows when you add the webhook | Never |
+| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | none | Checks the calls of Vitrant to `/_vitrant/extension`. Without it every call is refused with 401 | The secret that the admin shows when you connect the address | Never |
+| `VITRANT_DEVELOPMENT_KEY` | For `vitrant-extension dev` | none | The development key, which starts with `vxd_`. Set it in your shell, never in the server | `vxd_...` | Never |
 | `VITRANT_DEPLOYMENT_ID` | No | A hash of the manifest | The id of the build | `build-412` | Yes |
 | `VITRANT_ENVIRONMENT` | No | The default environment of Vitrant | The environment that the push activates | `staging` | No |
 | `VITRANT_COUNTRY` | With a country domain | none | The country that this deployment serves | `at` | Yes |
@@ -396,6 +400,7 @@ Read this when you create the server, or when a route answers wrongly.
 | `GET /_vitrant/leave-preview?to=` | 303, and the cookie is removed | `no-store` | The preview notice |
 | `GET /_vitrant/site-preview/<address>` | The page of a launch, 404, 403, or 410 | `no-store`, `noindex, nofollow`, `frame-ancestors 'none'` | Person who previews a launch |
 | `POST /_vitrant/revalidate` | `{ ok, event, paths }`, or `{ ok: false, reason }` with 400, 401, 413, or 503 | `no-store` | Webhook of Vitrant |
+| `GET /_vitrant/extension`, `POST /_vitrant/extension/record-source/search`, `POST /_vitrant/extension/record-source/get`, `POST /_vitrant/extension/form-destination/submit` | The description of the record sources and form destinations, or their answers. 401 for every refused call. Only with record sources or form destinations | `no-store` | The Vitrant API |
 | `GET /_vitrant/menus?locale=&edit=1&sitePreview=1` | `{ menus }` | `no-store` | Edit page |
 | `GET /_vitrant/settings?locale=&edit=1` | `{ settings }` | `no-store` | Edit page |
 | `GET /_vitrant/search?q=&locale=&limit=` | The search answer | `no-store` | Browser |
@@ -1927,6 +1932,7 @@ A form block needs these things in this frontend, in addition to the sample of [
 - `formSubmitterOf()` takes no menu key. For a form in a menu, call `submitVitrantForm()` of `@vitrant/react` and set `menu`.
 - Set `noValidate` on the `form` element. Then the browser shows no bubbles of its own, and the messages of the issues are the only messages.
 - Show the `message` of the whole form only when the answer has no `issues`. For an issue with a field, show only the message at the field.
+- The result is `{ ok: true, message? }` or `{ ok: false, code, message, issues, refusal? }`. Show `message` in place of your own thank-you text and `refusal` in place of your own failure line, as the sample of [next.md](next.md#forms) does. Draw both as text, never with `dangerouslySetInnerHTML`.
 - `useVitrantFormInput(node, key)` is a plain function, not a React hook. It calls no hook, so a server block can call it, and you can call it inside a condition. It returns the value of the field `key`, or `undefined` when the value is not complete or an earlier field of the form has the same name. Draw nothing for a visitor then.
 - `readFormValues()` skips a radio input that is not selected. A group of radio inputs gives the value of the selected input, and nothing when none is selected.
 
@@ -2432,6 +2438,119 @@ The sitemap is empty until the site has an address: **Site address** in the admi
 
 To verify: open `/sitemap.xml` and `/robots.txt`.
 
+## Record sources
+
+Read this when an editor must pick a record of your own system, for example a product, in a `record` field. The page shows the current values of the record on each request, and no publish is needed when they change. [core/delivery.md](core/delivery.md#record-sources) holds the model. The server is your own, so you wire the parts.
+
+Do the steps in this order.
+
+1. Write the sources file, `server/sources.ts`. Each export is a source, and the export name is its id.
+
+```ts
+import { defineSource } from '@vitrant/react/server'
+
+export const products = defineSource<{ name: string; price: { amount: number; currency: string } }>({
+  label: { one: 'product', other: 'products' },
+  search: (text, context) => findProducts(text, context.limit),
+  get: (ids) => ({ items: loadProducts(ids) }),
+})
+```
+
+`search` returns `{ id, title, subtitle?, image? }` rows for the picker. `get` returns `{ items }`, an object that holds the values of each id it knows. An id it does not know is left out. Add `maxAge` (whole seconds) to the answer of `get` when a page may keep its values only for that time. Add `previews`, a map of id to `{ title, subtitle?, image? }`, so a picked record shows its picture and second line in the admin after a reload. The render of a page ignores `previews`.
+
+2. Read the sources and the settings once, in `server/runtime.server.ts`. Add `extensionSecret` and `recordDeadlineMs` to `ServerSettings`.
+
+```ts
+import { extensionSecretOf, recordDeadlineOf, recordSourcesOf } from '@vitrant/react/server'
+import * as exported from './sources.ts'
+
+export const sources = recordSourcesOf(exported, (line) => console.warn(`[vitrant] ${line}`))
+const extensionSecret = extensionSecretOf(env)
+const recordDeadlineMs = recordDeadlineOf(undefined, 'recordDeadlineMs')
+```
+
+3. Answer the endpoint in `server/handlers.server.ts`. Call `extensionHandler()` for the first segment `extension` before `handlerDecisionOf()`, because the table cannot name an address that also takes a segment below it. Without a secret, use a random secret that no one knows, so every call gets the one 401.
+
+```ts
+import { extensionHandler } from '@vitrant/react/server'
+
+const extension = extensionHandler({ sources, secret: settings.extensionSecret ?? crypto.randomUUID(), name: 'my-site' })
+```
+
+Build the handler once for each server. The route answers `GET /_vitrant/extension` and `POST /_vitrant/extension/record-source/search` and `.../get`. `isPageAddress()` already treats the path as no page.
+
+4. Run the record step in `server/page.server.ts`, after `visitorPage()`, in each read of a page: the published page, the draft, the entry preview, and the site preview.
+
+```ts
+import { cacheControlWithin, snapshotRecordStepOf } from '@vitrant/react/server'
+
+const step = await snapshotRecordStepOf(decided.snapshot, sources, { deadlineMs: settings.recordDeadlineMs })
+```
+
+Use `step.snapshot` in place of `decided.snapshot`. When `step.validForSeconds` is set, pass the `cache-control` of the answer through `cacheControlWithin(control, step.validForSeconds)`. A page with no `record` place passes as it is. A project with no source gets `null` for every record.
+
+5. In production, open Settings, under Extensions, and connect the address `<your site>/_vitrant/extension`. Vitrant makes the signing secret and shows it once. Set it as `VITRANT_EXTENSION_SECRET` in the environment of the server, and restart the server.
+6. In development, make a development key in Settings, under Extensions. Start your server with `VITRANT_EXTENSION_SECRET` set to any text, and run `vitrant-extension dev` from `@vitrant/devkit` with the same variable in its shell. The command signs each call as Vitrant does.
+
+```bash
+export VITRANT_DEVELOPMENT_KEY=vxd_...
+export VITRANT_EXTENSION_SECRET=<any text>
+pnpm exec vitrant-extension dev --api http://localhost:4400 --target http://localhost:5173/_vitrant/extension
+```
+
+The sources show in Settings, under Extensions. A restart of your server is read again within 2 seconds. `vitrant-extension check <address>` tests the endpoint against contract 1.
+7. Add a `record` field to a block schema with `source: 'products'`. The value of the prop is `RecordValue<T> | null`. Show your own text for `null`: a record that is late (more than `recordDeadlineMs`, 2000 by default), fails, or is gone gives `null`.
+8. Format money and dates with the language and the country of the site, not with a fixed language or currency.
+9. In the editor, the prop holds the stored value `{ source, id, label }` until the values arrive, and keeps it when a source fails. Read `values` only when it is there, and show `label` until then.
+
+A page with a record field must render for each request, or follow a cache window. A cache in front of the server keeps the page for its own window, also when a source gives a shorter `maxAge`. A webhook that lists `site.records-changed` drops the cached render of each page that shows a changed record. See [Set up the publish webhook](#set-up-the-publish-webhook).
+
+## Form destinations
+
+Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery.md](core/delivery.md#a-form-destination-of-the-frontend) holds the model.
+
+Do the steps in this order.
+
+1. Export a form destination from the sources file, `server/sources.ts`, beside the sources. The export name is its id. The id uses lowercase letters, digits, `-`, and `.`.
+
+```ts
+import { defineFormDestination } from '@vitrant/react/server'
+
+export const reservation = defineFormDestination({
+  label: 'Reservation',
+  submit: async (values, context) => {
+    if (context.test) {
+      return { message: 'Test received.' }
+    }
+    return saveReservation(values, context)
+  },
+})
+```
+
+2. Read the destinations in `server/runtime.server.ts`, from the same exports as the sources, and pass them to `extensionHandler()` in `server/handlers.server.ts`.
+
+```ts
+import { formDestinationsOf } from '@vitrant/react/server'
+
+export const formDestinations = formDestinationsOf(exported, (line) => console.warn(`[vitrant] ${line}`))
+const extension = extensionHandler({ sources, formDestinations, secret: settings.extensionSecret ?? crypto.randomUUID(), name: 'my-site' })
+```
+
+3. Connect the frontend as for record sources, steps 5 and 6 of [Record sources](#record-sources). The route needs no change, because it passes every path below `/_vitrant/extension/`. `vitrant-extension dev` passes a submission to `POST <target>/form-destination/submit`, and `vitrant-extension check` calls each destination once with `test: true`.
+4. In the admin, open **Settings**, **Forms**, add a destination of the kind **Extension**, and pick the frontend and the form destination. The label of the destination shows in the list. **Send test** calls `submit` with `context.test` set to `true`.
+
+What `submit` does:
+
+- `values` holds what the visitor typed, by field name: a text, or `true` or `false` for a checkbox. `context` is `{ siteId, locale, country?, destination, form: { id, name }, entry, path?, submittedAt, test, fields }`.
+- It returns `{ message }` to show a sentence to the visitor, or nothing. Both count as sent. `message` is plain text of at most 300 characters, in the language of the page. A longer one is cut.
+- It returns `{ refusal }` to refuse, with a sentence that a visitor can act on. The visitor sees it in place of the failure sentence of the form block.
+- Vitrant waits 10 seconds for the answer. After that the visitor sees the failure sentence, and nothing is sent again.
+- A call with `context.test` set to `true` comes from **Send test** or from `vitrant-extension check`. Store nothing, send nothing, and act on nothing for it.
+- Write no value of the visitor in a log, and none in the text of an error.
+- A `submit` that throws gives the visitor the failure sentence, and the text of the error never leaves the process.
+
+A host that serves no server code has no endpoint and no form destination. A site manager then uses a webhook destination or a standalone extension.
+
 ## Delivery modes and caching
 
 Read this when you put a cache in front of the server.
@@ -2460,7 +2579,7 @@ The server follows the delivery settings of the site in the admin.
 
 1. In the admin, open **Webhooks** in the settings of the site and choose **Add webhook**.
 2. Enter `https://<your site>/_vitrant/revalidate`.
-3. Choose the events `entry.published`, `entry.unpublished`, `site.languages-changed`, and `site.redirects-changed`.
+3. Choose the events `entry.published`, `entry.unpublished`, `site.languages-changed`, and `site.redirects-changed`. Add `site.records-changed` when the server serves record sources.
 4. Copy the secret, set it as `VITRANT_WEBHOOK_SECRET`, and restart the server.
 5. Choose **Send test**. The server logs `[vitrant] webhook.test: no page address`.
 
@@ -2962,7 +3081,7 @@ Components and functions.
 | `useVitrantEmbed` | `(address: unknown, options?: VitrantEmbedOptions) => VitrantEmbed` | The state of an embed: `unknown`, `consent`, or `granted` |
 | `embedOf` | `(target, granted, options, grant) => VitrantEmbed` | The same without a hook |
 | `createSessionConsent` | `() => VitrantConsentHook` | Consent that lasts for the session. A `VitrantConsentHook` has `granted(provider)`, `request(provider)`, and `subscribe(listener)` |
-| `formSubmitterOf` | `(context: BlockContext, endpoint?: string) => ({ form, values, startedAt }) => Promise<FormSubmitResult>` | Posts a form. The default endpoint is `FORMS_ENDPOINT`. It never throws |
+| `formSubmitterOf` | `(context: BlockContext, endpoint?: string) => ({ form, values, startedAt }) => Promise<FormSubmitResult>` | Posts a form. The result has `message?` on success and `refusal?` on a failure. The default endpoint is `FORMS_ENDPOINT`. It never throws |
 | `readFormValues` | `(form: { elements }) => Record<string, string \| boolean>` | Reads the values of a form element. A checkbox is a boolean. It skips a radio input that is not selected |
 | `useVitrantFormInput` | `(node: FormTreeNode, key: string) => FormInputValue \| undefined` | Reads the `form-input` field `key` of a node. It is a plain function, not a hook. It is the function `formInputOf` of `@vitrant/core` under another name |
 | `formInputAttributes` | `(input: FormInputValue, id: string, invalid?: boolean) => { id, name, required, type?, autocomplete?, 'aria-invalid'?, 'aria-describedby'? }` | The semantic attributes of one input, without a class or a style. It gives no `type` for `select` and `textarea` |
@@ -3101,6 +3220,12 @@ Requests and answers.
 | `verifyRevalidateCall` | `({ body, timestamp, signature, secret }, now) => RevalidateVerdict` | Checks the webhook |
 | `WEBHOOK_HEADERS` | `{ timestamp, signature, ... }` | The header names |
 | `revalidatedPathsOf`, `revalidatedLocalesOf` | `(site, ...)` | What a publish changed |
+| `defineSource` | `<T>(source: RecordSource<T>) => RecordSource<T>` | Declares a record source. See [Record sources](#record-sources) |
+| `recordSourcesOf` | `(exports, warn) => RecordSources` | The sources of a sources file: each export with `search` and `get` |
+| `extensionHandler` | `({ sources, secret, name, version?, imageBase? }) => (request: Request) => Promise<Response>` | Answers `/_vitrant/extension`. Only in `@vitrant/react/server` |
+| `extensionSecretOf`, `recordDeadlineOf` | `(env) => string \| undefined`, `(value, optionName) => number` | `VITRANT_EXTENSION_SECRET`, and the deadline from 100 to 30000, default 2000 |
+| `snapshotRecordStepOf` | `(snapshot, sources, { deadlineMs }) => Promise<{ snapshot, validForSeconds? }>` | The record step on a snapshot. Only in `@vitrant/react/server` |
+| `cacheControlWithin` | `(control, seconds) => string` | Caps `s-maxage` and `stale-while-revalidate`. 0 gives `no-store` |
 | `previewExchangeOf` | `({ url, forwardedProto?, basePath, safeSitePath }) => PreviewExchange` | Token, address, and cookie life of `/_vitrant/preview` |
 | `leavePreviewOf` | `({ url, basePath, safeSitePath }) => { status: 303, location }` | The way out |
 | `previewTokenOf` | `(cookie, { framed, byEntry, sitePreview }) => string \| undefined` | The token, only where a draft can show |

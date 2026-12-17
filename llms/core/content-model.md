@@ -80,6 +80,7 @@ A snapshot is the rendered form of one entry. Your frontend renders it and needs
 | `renderedAt`, `validUntil` | ISO 8601 string | `validUntil` is set when a date rule or a relative date list changes the page later. |
 | `requestPhase`, `deferred` | optional | Set when the page has rules about the visitor. See [delivery.md](./delivery.md#rules-about-the-visitor). |
 | `designTokens` | optional | Theme values of the theme library. A publish for a custom frontend writes none. |
+| `records` | `{ occurrenceId?, path }[]`, optional | Where the record values of the page sit. Set when the page has a `record` field. See [record](#record). |
 
 `parseSnapshot(input)` and `parseEntrySnapshot(input)` from `@vitrant/core` return a `Result`: `{ ok: true, value }` or `{ ok: false, error }`. `isPastValidity(snapshot, now)` returns true after `validUntil`. The content sources of `@vitrant/core` already parse, so call these only on JSON you read yourself.
 
@@ -282,6 +283,7 @@ Every field value can be missing. `required` stops publish, but a draft and a pr
 | `query` | `ResolvedListing` | missing, or `items: []` | One element for each item. |
 | `repeater` | list of objects | missing or `[]` | One element for each object. |
 | `table` | table value | missing, or no rows | The table helper. |
+| `record` | `RecordValue<T>` or `null`, or a list of them with `max` | `null`, or `[]` | Your own text for `null`, and the values for the rest. See [record](#record). |
 | `form-input` | `FormInputValue` | missing, or a value that fails its check | The form input helper of your adapter. See [Typed form inputs](#typed-form-inputs). |
 
 The helpers are in [delivery.md](./delivery.md#rendering-helpers) and in your stack file.
@@ -389,6 +391,23 @@ See [Collections, listings, and references](#collections-listings-and-references
 
 See [Collections, listings, and references](#collections-listings-and-references).
 
+### record
+
+A `record` field holds a record of a system outside Vitrant, for example a product. An extension offers the records. The extension is a service that an administrator connects, or the sources file of your own frontend. See [delivery.md](delivery.md#record-sources).
+
+| Name | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `source` | registry key, required | - | The id of the record source that the field reads. |
+| `max` | whole number from 2 to 50 | none | Makes the field an ordered list of at most this many records. Without it the field holds one record. |
+
+Vitrant stores `{ source, id, label }` for each record. `label` is the name at the time of picking. Vitrant stores no other value of the record, and a publish does not call the extension.
+
+A published snapshot lists the places of the record values in `records`. Each place has the `path` from the props of a block to the value, and the `occurrenceId` of that block. A value of the template properties has no `occurrenceId`. Read the places and never guess a record from the shape of a value.
+
+Your frontend replaces each stored value before the block renders (the record step). The prop is then `RecordValue<T>`, which is `{ id, label, values }`, or `null`. `T` is the type that the source gives to `defineSource()`. `null` stands for a record that is late, that fails, or that the source does not know. Render your own text for `null`. In edit mode the prop can still hold the stored `{ source, id, label }` until the values arrive, so show `label` then.
+
+Format a price or a date in `values` with the language and the country of the page. Never use a fixed language or currency.
+
 ### repeater
 
 A repeater is a list of small objects inside one block. Use a slot instead when the editor must select, drag, or edit the items on the page.
@@ -473,7 +492,7 @@ The type `site-design` belongs to the theme library. Never declare it: the manif
 
 ### Form fields
 
-`{ type: 'form-destination' }` lets the editor choose where a form sends its data. The site manager defines destinations in **Settings**, under the **Forms** section of the site. The value is the destination name. Never put an address or a secret into a block field.
+`{ type: 'form-destination' }` lets the editor choose where a form sends its data. The site manager defines destinations in **Settings**, under the **Forms** section of the site. A destination can be an extension, and the sources file of your own frontend can export one (see [delivery.md](delivery.md#a-form-destination-of-the-frontend)). The value is the destination name. Never put an address or a secret into a block field.
 
 Vitrant recognizes a form by these block types and keys. Use them exactly, or a submission fails.
 
@@ -1118,7 +1137,7 @@ The manifest is the JSON description of your frontend: blocks, templates, collec
 
 | Key | Content |
 | --- | --- |
-| `manifestVersion` | The manifest format, now `1.6`. |
+| `manifestVersion` | The manifest format, now `1.7`. |
 | `frontendId` | Must equal the **Frontend id** of each site that uses the frontend. |
 | `deploymentId` | The id of this build. |
 | `requires` | `{ fieldTypes, conditionTypes, querySources, embedProviders }`: what Vitrant must provide. |
@@ -1209,6 +1228,7 @@ The module has, for each block, `<Name>Props`, `<Name>Slots`, `<Name>SlotName`, 
 | `link` | `LinkRef`, narrowed by `kinds` |
 | `reference` | `ListingItem \| EntryReference \| null` |
 | `query` | `ResolvedListing` |
+| `record` | `RecordValue<unknown> \| null`, or a list of them with `max` |
 | `richtext` and other types | `unknown` |
 
 A prop is optional unless the field is required. A draft can miss a required value, so keep your guards.

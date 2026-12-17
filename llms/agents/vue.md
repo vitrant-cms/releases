@@ -22,6 +22,8 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Languages, countries: `node_modules/@vitrant/vue/llms/vue.md#languages-and-countries`
 - Previews, View as: `node_modules/@vitrant/vue/llms/vue.md#previews`, `node_modules/@vitrant/vue/llms/core/editing.md#view-as`
 - Search, files, redirects, head, sitemap: `node_modules/@vitrant/vue/llms/vue.md#search-files-redirects-and-the-head`
+- Record sources, form destinations: `node_modules/@vitrant/vue/llms/vue.md#record-sources`, `node_modules/@vitrant/vue/llms/vue.md#form-destinations`
+- Build a standalone extension in any language: `node_modules/@vitrant/vue/llms/core/extensions.md`
 - Delivery modes, cache, webhook: `node_modules/@vitrant/vue/llms/vue.md#delivery-modes-and-caching`
 - Audiences, experiments: `node_modules/@vitrant/vue/llms/vue.md#rules-about-the-visitor`
 - Several sites: `node_modules/@vitrant/vue/llms/vue.md#several-sites`
@@ -36,7 +38,7 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 
 - Always make each visible text, image, and link a field of a block, a template, the settings, or a menu, because an editor cannot change a value in code. Only your own interface words, such as `Leave preview`, stay in your words module.
 - Never write the name, logo, phone, address, email, opening hours, social links, or footer line of the business into code. Read them from the settings or a menu, because the editor changes them there.
-- Never write styles without a design from the user, because the documentation gives no default style. Ask for the colours, fonts, spacing, and look first, and for the facts you do not have. Never copy a name, text, colour, font, width, menu key, cookie name, or address from a sample.
+- Never write styles without a design from the user, because the documentation gives no default style. Ask for the colours, fonts, spacing, and look first, and for the facts you do not have. Never copy a name, text, colour, font, width, menu key, cookie name, or address from a sample or an example extension.
 - Always read the site in the admin before you write the configuration: **Site id**, **Frontend id**, **Site address**, **Path of the not-found page**, **Site search**, **Embeds**, the menus, and the settings. Use those values, and ask when you cannot see them.
 - Never override in code or environment what the admin sets, such as `VITRANT_SITE_URL` or `requires.embedProviders`, unless the owner asks, because the admin setting then stops working.
 - Always write `label`, `description`, `example`, and `default` for this customer's business, because editors read them. Give no `default` to a settings field that holds a fact.

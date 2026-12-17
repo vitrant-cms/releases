@@ -22,14 +22,13 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Languages, countries: `node_modules/@vitrant/angular/llms/angular.md#languages-and-countries`
 - Previews, View as: `node_modules/@vitrant/angular/llms/angular.md#previews`
 - Search, files, redirects, head, sitemap: `node_modules/@vitrant/angular/llms/angular.md#search-files-redirects-and-the-head`
+- Record sources, form destinations: `node_modules/@vitrant/angular/llms/angular.md#record-sources`, `node_modules/@vitrant/angular/llms/angular.md#form-destinations`
 - Delivery modes, cache, webhook, static output: `node_modules/@vitrant/angular/llms/angular.md#delivery-modes-and-caching`
-- Audiences, experiments: `node_modules/@vitrant/angular/llms/angular.md#rules-about-the-visitor`
-- Several sites: `node_modules/@vitrant/angular/llms/angular.md#several-sites`
+- Audiences, experiments, several sites: `node_modules/@vitrant/angular/llms/angular.md#rules-about-the-visitor`, `node_modules/@vitrant/angular/llms/angular.md#several-sites`
 - Build, manifest push, CI: `node_modules/@vitrant/angular/llms/angular.md#build-manifest-and-ci-checks`
 - Change a schema that has content: `node_modules/@vitrant/angular/llms/core/content-model.md#schema-changes`, `node_modules/@vitrant/angular/llms/core/content-model.md#the-promotion-gate`
 - Deploy, upgrade: `node_modules/@vitrant/angular/llms/angular.md#deploy`, `node_modules/@vitrant/angular/llms/angular.md#upgrade-the-packages`
 - Verify, troubleshooting: `node_modules/@vitrant/angular/llms/angular.md#verify-your-frontend`, `node_modules/@vitrant/angular/llms/angular.md#troubleshooting`
-- Look and layout: `node_modules/@vitrant/angular/llms/core/editing.md#look-and-layout`
 - Signature of a name: `node_modules/@vitrant/angular/llms/angular.md#api-reference`
 
 ## Rules
@@ -48,11 +47,9 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Always draw an element for an empty block, field, or slot in edit mode, because the editor needs something to click.
 - Always check each input value of a block, because a draft can be incomplete.
 - Always resolve links and images with the helpers of the adapter, because a link field holds an entry id and an image address holds a signature.
-- Never put the API address, the webhook secret, or the manifest token into browser code.
-- Never put a secret into a settings field, because all settings are public.
+- Never put the API address, a secret, or the manifest token into browser code or a settings field, because all settings are public.
 - Never send `X-Frame-Options`, or a `frame-ancestors` policy without the admin origin, because the admin frames your pages.
-- Never redirect from the edit page or put a login or consent wall on it.
-- Never put a fixed overlay over the edited area, because it takes the editor's clicks.
+- Never redirect from the edit page, put a login or consent wall on it, or put a fixed overlay over the edited area, because the editor loses the page or its clicks.
 - Never edit `src/generated/`, because each build writes it again.
 - Never rename or retype a field that has content, because the old value stays under the old key or Vitrant refuses the manifest.
 - Never hard-code languages, countries, formats, or currencies, because the site settings decide them. Read them from Vitrant. Every language or country in the documentation is an example.
@@ -64,5 +61,5 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 3. Start the built server: `NG_ALLOWED_HOSTS=localhost node dist/<project>/server/server.mjs`. Do not check with `ng serve`.
 4. A published page holds no `data-vitrant-` attribute and no hydration error shows in the console.
 5. Do the checks of `node_modules/@vitrant/angular/llms/angular.md#verify-your-frontend`, with each new block in the editor.
-6. Open the site in each of its languages, and check that a language without words of your own shows those of the default language.
+6. Open the site in each language. A language without words of your own shows those of the default language.
 7. Check every slot from empty to its maximum, every table at 390 px, and the 404 page, as `node_modules/@vitrant/angular/llms/core/editing.md#look-and-layout` says.

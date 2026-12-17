@@ -2,7 +2,7 @@
 
 > How to build a website frontend that Vitrant controls: blocks, templates, delivery, visual editing, and deploy. The files match the installed version of the package that ships them. Package code is minified and is not a source.
 
-These files match the version 0.34.7 of the `@vitrant` packages. A project that has a package installed reads `node_modules/@vitrant/<package>/llms/` instead, because those files match the installed version.
+These files match the version 0.35.0 of the `@vitrant` packages. A project that has a package installed reads `node_modules/@vitrant/<package>/llms/` instead, because those files match the installed version.
 
 The stacks, with their package, the file to read first, and the AGENTS.md template:
 
@@ -23,6 +23,7 @@ Read the overview first. Then read the file of your stack. Read a core file when
 
 - [Content model](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/content-model.md): which fields, slots, templates, collections, menus, settings, header, and footer exist, how the manifest works, and which schema changes are safe.
 - [Delivery](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery.md): where content comes from, addresses, languages, countries, caching, redirects, head, search, forms, visitor rules, several sites, and environment variables.
+- [Extensions](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/extensions.md): how to build a connected extension in any language: the description, the signed calls, record sources, form destinations, events, writes, the development connection, the check command, and marked examples.
 - [Editing](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/editing.md): edit mode, annotations, inline editing, previews, and what the frontend does for every Vitrant control.
 - [Integration](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/integration.md): the routes, pages, cache rules, static output, build, and markup rules that an integration adds.
 

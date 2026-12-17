@@ -111,10 +111,10 @@ File `package.json`:
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@vitrant/core": "^0.34.0"
+    "@vitrant/core": "^0.35.0"
   },
   "devDependencies": {
-    "@vitrant/devkit": "^0.34.0",
+    "@vitrant/devkit": "^0.35.0",
     "@types/node": "^24",
     "happy-dom": "^21.0.4",
     "typescript": "~6.0.3",
@@ -524,7 +524,7 @@ Vitrant gives you plain objects for the values that need rules. Your adapter tur
 | Table | `tablePlanOf(value)` | `{ caption?, header, rows }` | `undefined` |
 | Text | `hasText(value)` | `true` for a string with content | `false` |
 | Embed | `resolveEmbed()` then `embedOf()` | state and frame | state `unknown` |
-| Form | `readFormValues()`, `submitVitrantForm()` | values, result | a result with `ok: false` |
+| Form | `readFormValues()`, `submitVitrantForm()` | values, result with `message?` or `refusal?` | a result with `ok: false` |
 | Field of a form | `formInputOf(node, key)`, `formInputAttributes()` | the value, the attributes | `undefined`. Draw nothing for a visitor. |
 
 #### Rich text
@@ -712,7 +712,9 @@ export function startForms(page: PageFacts): void {
         values: readFormValues(form),
         startedAt,
       })
-      status.textContent = result.ok ? 'Thank you.' : [result.message, ...result.issues.map((issue) => issue.message)].join(' ')
+      status.textContent = result.ok
+        ? (result.message ?? 'Thank you.')
+        : [result.refusal ?? result.message, ...result.issues.map((issue) => issue.message)].join(' ')
       const first = result.ok ? undefined : result.issues[0]
       const field = first === undefined ? null : form.elements.namedItem(first.field)
       if (field instanceof HTMLElement) {
@@ -1964,6 +1966,49 @@ The first command prints `Wrote manifest <deploymentId> of frontend "acme-web" w
 
 The build must declare how the frontend serves delivery modes, languages, and search. Pass these as `frontend` to `buildFrontendManifest()`. See [core/integration.md](core/integration.md#the-build-discover-collect-and-push).
 
+### Record sources
+
+Read this part when your integration lets a project read records of its own system, for example products, into a `record` field. [core/delivery.md](core/delivery.md#record-sources) holds the model: the sources, the record step, the endpoint, the form destinations of the frontend, and the event `site.records-changed`. [core/content-model.md](core/content-model.md#record) holds the field. This part says what your adapter wires.
+
+| Part | What you do |
+| --- | --- |
+| The sources of a project | Read the exports of the project's sources file with `recordSourcesOf(exports, warn)` of `@vitrant/core/server`. The project writes `defineSource()` from the same entry. Find the file with `sourcesFileOf(base, folder, option)` of `@vitrant/devkit`: the first of `sources.ts`, `sources.mts`, `sources.js`, and `sources.mjs` |
+| The record step | After the rules about the visitor, call `snapshotRecordStepOf(snapshot, sources, { deadlineMs })`, or `recordStepOf(response, sources, { deadlineMs })` on the answer of `resolve()`. Run it for each request, also for the draft and the previews. Pass `validForSeconds` to `cacheControlWithin(control, seconds)` for the `Cache-Control` of the answer |
+| The deadline | Read the option with `recordDeadlineOf(value, optionName)`. The default is 2000 milliseconds, and the range is 100 to 30000 |
+| The form destinations of a project | Read the same exports with `formDestinationsOf(exports, warn)` of `@vitrant/core/server`. The project writes `defineFormDestination()` from the same entry. Read them once, as the sources. A framework with no server for the page has none |
+| The endpoint | Mount `/_vitrant/extension` and the paths below it with `extensionHandler({ sources, formDestinations, secret, name })`, a function from a Web `Request` to a `Response`. Read the secret with `extensionSecretOf(env)` at start. A server with no secret needs a random secret that no one knows, so every call gets the one 401 |
+| Several sites | Let the endpoint pass before the step that finds the site. It belongs to the deployment |
+| The webhook | Nothing new. Your revalidate route drops the paths of `site.records-changed` like those of `entry.published` |
+| The development connection | Call `hostSourcesConnection({ config, token })` of `@vitrant/devkit` in your dev server. The runner reads the form destinations from the sources file too, and the connection answers their calls. `config` is `{ apiUrl, frontendId, environment?, name, file, imageBase? }`, and `token` is `VITRANT_MANIFEST_TOKEN`. The host runs the connection in a child process, because Node loads the sources file with no build step. Call `restart()` when `isSourcesFile()` or `isInSourcesFolder()` says a saved path belongs to the sources, and `setImageBase(origin)` when you know the origin of your dev server (`listenOriginOf(address, secure)` gives it). Call `close()` when the dev server ends. The runner is the entry `@vitrant/devkit/connection-runner`, which the host finds by this name. Never import it |
+
+A dev server that is not Node-based, or an extension that is no frontend, uses the command `vitrant-extension` instead. See [The devkit commands](#the-devkit-commands).
+
+#### The conformance cases of the record step and the endpoint
+
+`@vitrant/devkit/conformance` has two sets of frontend cases. Both are data plus a hook, like the checks of the visitor rules. An integration passes when the list of problems is empty. Run both from your tests.
+
+| Check | What the hook does |
+| --- | --- |
+| `recordStepProblems(hook, cases = RECORD_STEP_CASES)` | The hook gets `{ snapshot, sources, deadlineMs }` and answers `{ snapshot, validForSeconds? }`. It runs your own render step on a page with record places. The cases hold the order of ids, a source that never answers (null at the deadline), an unknown id (null, and a list keeps its place), the smallest `maxAge`, a failed source (null and 30 seconds), a page with no records, a record in the properties, and more than 200 ids |
+| `extensionEndpointProblems(hook, tools, cases = EXTENSION_ENDPOINT_CASES)` | The hook gets `{ request: { method, path, headers, body }, sources, formDestinations, secret, name }` and answers `{ status, body }`. Pass `formDestinations` to your endpoint. `tools.sign(timestamp, body, secret)` is `signExtensionCall` of `@vitrant/core/server`. The cases hold the description, a signed `search` and `get`, the form destinations (the description, a delivered submission with and without a message, the flag `test`, a message cut at 300 characters, a refusal with 422, a destination that throws with 500 and no error text, an unknown id with 404, and a body that is no submission with 500), and the one refusal for each wrong call, such as a wrong signature, a stale timestamp, a wrong method or path, and a body over 256 KiB. A server with no secret refuses every call |
+
+The types of the hooks are `RecordStepHook`, `RecordStepInput`, `RecordStepOutcome`, `RecordStepCase`, `ExtensionEndpointHook`, `ExtensionEndpointInput`, `ExtensionEndpointOutcome`, `ExtensionEndpointTools`, and `ExtensionEndpointCase`. Build the sources of the hook through your own wiring, so the test shows that your integration keeps no rule of its own.
+
+#### The devkit commands
+
+The package `@vitrant/devkit` has the command `vitrant-extension`. Both commands need Node 24.22.1 or later.
+
+```bash
+export VITRANT_DEVELOPMENT_KEY=vxd_...
+vitrant-extension dev --api https://vitrant.example.com --target http://localhost:4500
+export VITRANT_EXTENSION_SECRET=<the secret>
+vitrant-extension check https://products.example.com/vitrant
+```
+
+- `dev` holds a development connection and passes each call of Vitrant to your local server. `--api` is required. The key comes from `VITRANT_DEVELOPMENT_KEY` or `--key`, and starts with `vxd_`. `--target` is `http://localhost:4500`. The description is read from `GET <target>`, and `search` and `get` go to `POST <target>/record-source/<operation>`. A form submission goes to `POST <target>/form-destination/submit`. With `VITRANT_EXTENSION_SECRET` or `--secret`, each call is signed as Vitrant signs it. A target that restarts is read again within 2 seconds. Ctrl+C exits 0.
+- `check <url>` tests an address against the contract of extensions and needs no Vitrant. It needs the secret. It prints one line per check, and it exits 0 only when no check failed, 1 when a check failed or the secret is missing, and 2 for wrong arguments.
+- A custom adapter can call the same code: `extensionCommand(argv, env, output, signal?)`, `runExtensionDev(options)`, and `checkExtension({ url, secret, fetch?, now? })`, which returns findings `{ check, status: 'pass' | 'fail' | 'note', message }`.
+
 ### Generated types for your framework
 
 Read this part when block components must have typed props.
@@ -2317,6 +2362,9 @@ Each returns a list of problems. An empty list means a pass.
 | `pageLanguageProblems` | `(html, { locale, canonical, hreflang?, alternates? })` | The `lang` attribute, the canonical link, and the alternate links. |
 | `siteResolutionProblems` | `(resolve, cases = SITE_RESOLUTION_CASES) => Promise<string[]>` | For a deployment of several sites. `resolve` receives `{ entries, overrides?, request }` and returns `{ siteId, country?, prefix, path }` or `undefined`. |
 | `visitorRuleProblems` | `(hook, tools, cases = VISITOR_RULE_CASES) => Promise<string[]>` | For visitor rules. `hook` renders `{ snapshot, request, config }` and returns `{ status, html, payloads, cacheControl, setCookie, varianceKey? }`. `tools.signedAssignmentCookie` signs the cookie. Pass `signedAssignmentCookie` of `@vitrant/core/server`. |
+
+| `recordStepProblems` | `(hook, cases = RECORD_STEP_CASES) => Promise<readonly string[]>` | The record step. See [Record sources](#record-sources) |
+| `extensionEndpointProblems` | `(hook, { sign }, cases = EXTENSION_ENDPOINT_CASES) => Promise<readonly string[]>` | The endpoint `/_vitrant/extension` |
 
 `ADAPTER_CLASS_PREFIX`, `ANNOTATION_ATTRIBUTE_PREFIX`, `SITE_RESOLUTION_CASES`, `VISITOR_RULE_CASES`, `VISITOR_RULE_PAGE`, and the `VISITOR_RULE_*` values are exported for your own checks.
 
@@ -2784,7 +2832,7 @@ Import these from `@vitrant/core`, or from `@vitrant/core/server` on a server. T
 | `formInputAttributes` | `(input, id, invalid?) => { id, name, required, type?, autocomplete?, 'aria-invalid'?, 'aria-describedby'? }` | Semantic attributes, no class, no style. |
 | `formInputProblems` | `(value, field?) => FormInputProblem[]` | A `FormInputProblem` has a `message`, and a `setting` (`FormInputSetting`) when one setting caused it. |
 | `formDefinitionOf` | `(node) => FormDefinition \| undefined` | The fields of a published `form` node in the order of the page. |
-| `submitVitrantForm` | `(endpoint, payload, fetch?) => Promise<{ ok: true } \| { ok: false, code, message, issues }>` | `code` is `network` or `http-<status>` when the server gives none. |
+| `submitVitrantForm` | `(endpoint, payload, fetch?) => Promise<{ ok: true, message? } \| { ok: false, code, message, issues, refusal? }>` | `code` is `network` or `http-<status>` when the server gives none. `message` of a success and `refusal` of a failure are the sentence of a form destination that an extension runs, see the rule in [core/delivery.md](core/delivery.md#send-it). |
 | `formRelayOf` | `({ raw, siteId, declaredLength? }) => { ok, body } \| { ok: false, status, error }` | For your server route. `FORM_SUBMIT_PATH`, `FORM_BODY_LIMIT_BYTES` 64 KB. |
 | `EDIT_ROUTE` | `'/_vitrant/edit'` | |
 | `editLocaleOf`, `editPathOf` | `(site, query) => string` | Read the language and path of the edit page address. |
@@ -2847,6 +2895,12 @@ export const relay = formRelayOf({ raw: '{"form":"o1","values":{}}', siteId: 'de
 | `generateManifestTypes`, `generateBlockTypes` | `(manifest or schema, { contentModelImport?, customFieldTypes? }) => string` | |
 | `tsTypeFor`, `identifierFor`, `constantFor` | helpers of the type generator | |
 | `discoverExampleFiles`, `exampleFileStem`, `DEFAULT_EXAMPLES_BASE`, `EXAMPLE_EXTENSIONS` | example images | |
+| `hostSourcesConnection` | `({ config, token, spawn?, runner? }) => SourcesConnectionHost` | Holds the development connection of a dev server in a child process. `SourcesConnectionHost` has `restart()`, `setImageBase(origin)`, and `close()`. `SourcesConnectionConfig` is `{ apiUrl, frontendId, environment?, name, file, imageBase? }`. `RunnerSpawner` and `RunnerHandle` are for tests. |
+| `sourcesFileOf`, `isSourcesFile`, `isInSourcesFolder` | `(base, folder, option?) => string \| undefined`, `(path, base, folder, option?)`, `(path, base, sourcesFile)` | The sources file, and whether a saved path is that file or is in its folder |
+| `listenOriginOf` | `(address, secure) => string \| undefined` | The origin of a dev server, as a runner on the same machine reaches it |
+| `extensionCommand` | `(argv, env, { out, err }, signal?, send?) => Promise<number>` | The command `vitrant-extension`. `ExtensionCommandOutput` is `{ out, err }` |
+| `runExtensionDev` | `(options: ExtensionDevOptions) => Promise<ExtensionDevelopment>` | `dev`. `ExtensionDevOptions`: `api`, `target`, `key`, `secret?`, `fetch?`, `pollMs?`, `now?`, `log`. `ExtensionDevelopment` has `stopped` and `close()` |
+| `checkExtension` | `(options: ExtensionCheckOptions) => Promise<readonly ExtensionCheckFinding[]>` | `check`. `ExtensionCheckOptions`: `url`, `secret`, `fetch?`, `now?` |
 | `projectPageFiles`, `isProjectPageFile` | `(srcDir, vitrantDir, names)`, `(path, vitrantDir, names)` | The page components a project writes itself. `names` is a `ProjectPageNames`. |
 
 Types: `DiscoveredFrontend` and `BlockModuleEntry` of discovery, `CollectIssue`, `LintReport`, `DevSyncLogger`, `DevSyncOutcome`, and `ManifestStartPush`.
@@ -2859,4 +2913,4 @@ Types: `DiscoveredFrontend` and `BlockModuleEntry` of discovery, `CollectIssue`,
 | `collect` | `<directory>... --out <file> --frontend-id <id> [--deployment-id <id>] [--component-suffix <suffix>]... [--delivery-support <modes>]` | 1 for a problem. |
 | `push` | `<manifest.json> --api <url> --frontend-id <id> [--environment <name>] [--activate]` | 0 only when stored, and activated when asked. |
 
-A wrong command line exits with 2. `push` reads `VITRANT_MANIFEST_TOKEN` and follows no redirect.
+The command `vitrant-extension` has its own table in [The devkit commands](#the-devkit-commands). A wrong command line exits with 2. `push` reads `VITRANT_MANIFEST_TOKEN` and follows no redirect.

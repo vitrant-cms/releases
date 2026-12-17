@@ -19,6 +19,8 @@ The previous manifest stays active.
 - [Languages and countries](#languages-and-countries)
 - [Previews](#previews)
 - [Search, files, redirects, and the head](#search-files-redirects-and-the-head)
+- [Record sources](#record-sources)
+- [Form destinations](#form-destinations)
 - [Delivery modes and caching](#delivery-modes-and-caching)
 - [Rules about the visitor](#rules-about-the-visitor)
 - [Several sites](#several-sites)
@@ -80,9 +82,9 @@ Read this when you install the tools.
 | `vue` | 3.5 or later | |
 | `vue-router` | 5 | The version that Nuxt 4.7 uses |
 | `typescript` | `~6.0.3` | The Vue compiler does not work with TypeScript 7 |
-| `@vitrant/vue` | 0.34 | This file describes this version. Blocks import their types and helpers from it |
-| `@vitrant/devkit` | 0.34 | Optional. The command line for lint and push, and checks of served pages for your tests |
-| Vitrant API and admin | 0.34 | The install that this adapter version comes with |
+| `@vitrant/vue` | 0.35 | This file describes this version. Blocks import their types and helpers from it |
+| `@vitrant/devkit` | 0.35 | Optional. The command line for lint and push, and checks of served pages for your tests |
+| Vitrant API and admin | 0.35 | The install that this adapter version comes with |
 
 Take these facts from the Vitrant install and its operator before you start. Do not guess them.
 
@@ -156,7 +158,7 @@ The finished `package.json` looks like this:
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@vitrant/vue": "^0.34.0",
+    "@vitrant/vue": "^0.35.0",
     "nuxt": "^4.7.0",
     "vue": "^3.5.42",
     "vue-router": "^5.3.0"
@@ -266,6 +268,10 @@ Delivery, search, and proxy:
 | --- | --- | --- | --- |
 | `delivery` | object | `{ defaultMode: 'prerendered', routes: [], revalidateSeconds: 60 }` | See [Delivery modes and caching](#delivery-modes-and-caching). Set `defaultMode` for a server build |
 | `search` | `{ mode: 'off' \| 'published' \| 'server', resultsPath?: string }` | `{ mode: 'off' }` | See [Site search](#site-search) |
+| `sources` | `string` | `<srcDir>/<vitrantDir>/sources.ts` when it exists | The file that exports the record sources. See [Record sources](#record-sources) |
+| `recordDeadlineMs` | `number` | `2000` | The time a page waits for all record sources, from 100 to 30000 |
+| `extensionName` | `string` | the frontend id | The name in the description of the extensions endpoint |
+| `extensionSecret` | `string` | none | Not supported: a value stops the build. Set `VITRANT_EXTENSION_SECRET` at server start |
 | `webhookSecret` | `string` | none | Not supported: a value stops the build, because the output would hold the secret. Set `VITRANT_WEBHOOK_SECRET` at server start |
 | `trustProxy` | `boolean` | `false`, or `VITRANT_TRUST_PROXY` | Trusts `X-Forwarded-Host` and `X-Forwarded-Proto`, and passes the visitor address to the forms |
 
@@ -435,6 +441,7 @@ A build-time value is part of the build. A start value is read when the server s
 | `VITRANT_ASSET_BASE_URL` | When the browser cannot reach the API | `<API>/assets` | Public. Build. `NUXT_PUBLIC_VITRANT_ASSET_BASE_URL` names it at start | `https://media.example.com/assets` |
 | `VITRANT_DEPLOYMENT_ID` | No | `local-<time>` | Public. Build | a commit id |
 | `VITRANT_SITE_URL` | No | the **Site address** | Public. Build. `NUXT_PUBLIC_VITRANT_SITE_URL` at start | `https://staging.example.com` |
+| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | none | Secret. Start only: the build does not keep it. `NUXT_VITRANT_EXTENSION_SECRET` wins | a long random text |
 | `VITRANT_WEBHOOK_SECRET` | For cached delivery | none | Secret. Start only: the build does not keep it. `NUXT_VITRANT_WEBHOOK_SECRET` wins | the secret of the webhook |
 | `NUXT_APP_BASE_URL` | For a site below a path | `app.baseURL` | Public. Build and start. Equal to **Path after the domain**, see [A site below a path](#a-site-below-a-path) | `/shop/` |
 | `VITRANT_SNAPSHOT_DIR` | No | `<project>/data/snapshots` | Build. `NUXT_VITRANT_SNAPSHOT_DIRECTORY` at start | `/srv/vitrant/snapshots` |
@@ -458,7 +465,7 @@ A build-time value is part of the build. A start value is read when the server s
 
 Variables such as `VITRANT_PUSH_MANIFEST` work only when your `nuxt.config.ts` reads them, as the sample above does. The module does not read them itself.
 
-The start file holds only `VITRANT_API_URL`, `VITRANT_SITE_ID`, `VITRANT_WEBHOOK_SECRET`, `VITRANT_ADMIN_ORIGINS`, and `VITRANT_MANIFEST_TOKEN`. A real variable wins over the file. Lines that start with `#` are comments. The server waits 120 seconds for the file.
+The start file holds only `VITRANT_API_URL`, `VITRANT_SITE_ID`, `VITRANT_WEBHOOK_SECRET`, `VITRANT_EXTENSION_SECRET`, `VITRANT_ADMIN_ORIGINS`, and `VITRANT_MANIFEST_TOKEN`. A real variable wins over the file. Lines that start with `#` are comments. The server waits 120 seconds for the file.
 
 The app reads the public values with `useRuntimeConfig().public['vitrant'] as VitrantPublicConfig`.
 
@@ -2160,6 +2167,7 @@ const schema: BlockSchema = {
       max: 300,
       default: 'Thank you. Your message was sent.',
       label: 'Message after sending',
+      description: 'A form destination of an extension can answer with its own sentence, which shows in place of this one.',
     },
   },
   slots: {
@@ -2203,7 +2211,7 @@ File `app/blocks/FormBlock.vue`:
       class="form__sent"
       role="status"
       v-bind="annotate('successMessage')"
-    >{{ textOf('successMessage') }}</p>
+    >{{ sentMessage ?? textOf('successMessage') }}</p>
     <form
       v-if="state !== 'sent'"
       ref="form"
@@ -2258,6 +2266,7 @@ const submitter = useVitrantFormSubmit()
 const form = useTemplateRef<HTMLFormElement>('form')
 const state = ref<'idle' | 'sending' | 'sent'>('idle')
 const failure = ref<string | undefined>(undefined)
+const sentMessage = ref<string | undefined>(undefined)
 const issues = ref<readonly SubmissionIssue[]>([])
 const startedAt = ref(0)
 const editing = computed(() => isEditMode(props.context))
@@ -2277,6 +2286,7 @@ async function send(): Promise<void> {
   }
   state.value = 'sending'
   failure.value = undefined
+  sentMessage.value = undefined
   issues.value = []
   const result = await submitter.submit({
     locale: props.context.locale,
@@ -2286,12 +2296,13 @@ async function send(): Promise<void> {
     startedAt: startedAt.value,
   })
   if (result.ok) {
+    sentMessage.value = result.message
     state.value = 'sent'
     return
   }
   state.value = 'idle'
   issues.value = result.issues
-  failure.value = result.issues.length > 0 ? undefined : words.value.formFailed
+  failure.value = result.issues.length > 0 ? undefined : (result.refusal ?? words.value.formFailed)
   const first = result.issues[0]
   if (first !== undefined) {
     await nextTick()
@@ -2475,7 +2486,7 @@ The contract of a form:
 - Show the line of the whole form (`failure`) only when the refusal has no `issues`, as the sample does. For an issue with a field, show only the message at the field.
 - `readFormValues(form)` reads the values by input `name`. A checkbox becomes a boolean. A radio input that is not selected gives no value, so a radio group gives the value of the selected input, and nothing when none is selected. It adds the hidden trap field `HONEYPOT_FIELD`.
 - `useVitrantFormSubmit().submit()` takes `{ locale, path, form, values, startedAt, menu? }`. `form` is `node.occurrenceId`. `startedAt` is the time the form showed, in milliseconds. Set `menu` to the menu key when the form is inside a menu.
-- The result is `{ ok: true }` or `{ ok: false, code, message, issues }`. Each issue has `field`, `code` (`required`, `too-long`, `invalid-email`, `invalid-phone`, `invalid-option`), `message`, and `max` for `too-long`. The `message` of an issue exists in English and German only, and the `message` of the whole form in English only. Show your own words per `code`, and use `message` only for a code that your words do not have.
+- The result is `{ ok: true, message? }` or `{ ok: false, code, message, issues, refusal? }`. A destination of the kind Extension can send a `message` with a sent form and a `refusal` for a submission it refuses. Show `message` in place of your own success text, and `refusal` in place of your own failure line, as the sample does. Both are plain text: write them with `{{ }}` and never with `v-html`. Without them, show your own sentence. Each issue has `field`, `code` (`required`, `too-long`, `invalid-email`, `invalid-phone`, `invalid-option`), `message`, and `max` for `too-long`. The `message` of an issue exists in English and German only, and the `message` of the whole form in English only. Show your own words per `code`, and use `message` only for a code that your words do not have.
 - A form sent too fast answers the code `too-fast`.
 - The input `name` of each field must equal the value of its name field, so an issue finds its input.
 - A field without a name draws nothing for a visitor, and a notice in edit mode, because the API drops its answer. Never use the node id as a name. Write the notice of the sample in the words of your project.
@@ -4396,6 +4407,7 @@ Verify: `curl http://127.0.0.1:3000/sitemap.xml` lists every published page with
 | `GET /_vitrant/search?q=&locale=&limit=` | `SiteSearchAnswer` | `no-store` | `useVitrantSearch()` |
 | `POST /_vitrant/forms` | The answer of Vitrant, JSON up to 64 KB | `no-store` | `useVitrantFormSubmit()` |
 | `POST /_vitrant/revalidate` | `{ ok, event, paths, locales, purged, purgedByLanguage }` | `no-store` | The publish webhook |
+| `GET /_vitrant/extension`, `POST /_vitrant/extension/record-source/search`, `POST /_vitrant/extension/record-source/get`, `POST /_vitrant/extension/form-destination/submit` | The description of the record sources and form destinations, or their answers. 401 for every refused call | `no-store` | The Vitrant API |
 | `GET /_vitrant/assets/<asset>/file` | The original file | from the API | File redirects |
 | `GET /_vitrant/preview?token=&to=` | 303 with the preview cookie | `no-store` | Preview links |
 | `GET /_vitrant/leave-preview?to=` | 303, cookie removed | `no-store` | Your notice |
@@ -4406,6 +4418,74 @@ Verify: `curl http://127.0.0.1:3000/sitemap.xml` lists every published page with
 | `GET /_vitrant/harness` | The block harness, when enabled | `no-store` | You |
 
 See [core/integration.md](core/integration.md#the-routes-of-an-integration).
+
+## Record sources
+
+Read this when an editor must pick a record of your own system, for example a product, in a `record` field. The page shows the current values of the record on each request, and no publish is needed when they change. 
+
+Do the steps in this order.
+
+1. Write the sources file, `app/vitrant/sources.ts`. Each export is a source, and the export name is its id.
+
+```ts
+import { defineSource } from '@vitrant/vue/server'
+
+export const products = defineSource<{ name: string; price: { amount: number; currency: string } }>({
+  label: { one: 'product', other: 'products' },
+  search: (text, context) => findProducts(text, context.limit),
+  get: (ids) => ({ items: loadProducts(ids) }),
+})
+```
+
+`search` returns `{ id, title, subtitle?, image? }` rows for the picker. `get` returns `{ items }`, an object that holds the values of each id it knows. An id it does not know is left out. Add `maxAge` (whole seconds) to the answer of `get` when a page may keep its values only for that time. Add `previews`, a map of id to `{ title, subtitle?, image? }`, so a picked record shows its picture and second line in the admin after a reload. The render of a page ignores `previews`. Import with the file extension (`./products-file.ts`), because Node loads this file in development without the Nuxt build.
+
+2. In production, open Settings, under Extensions, and connect the address `<your site>/_vitrant/extension`. Vitrant makes the signing secret and shows it once.
+3. Set that secret as `VITRANT_EXTENSION_SECRET` in the environment of the frontend server, and restart the server. Without the secret, every call to `/_vitrant/extension` is refused.
+4. In development, start `nuxt dev` with `VITRANT_MANIFEST_TOKEN` set. The module connects the sources with no address and no secret. A save of the sources file shows in Settings, under Extensions, about one second later.
+5. Add a `record` field to a block schema with `source: 'products'`. The value of the prop is `RecordValue<T> | null`. Show your own text for `null`: a record that is late (more than `recordDeadlineMs`, 2000 by default), fails, or is gone gives `null`.
+6. Format money and dates with the language and the country of the site (`formatTagOf()`), not with a fixed language or currency. The test block reads the currency from the record.
+7. In the editor, the prop holds the stored value `{ source, id, label }` until the values arrive, and keeps it when a source fails. Read `values` only when it is there, and show `label` until then.
+
+The module reads the sources file through the alias `#vitrant/sources`. The dev connection runs in a child process of `nuxt dev`, because Node loads the sources file without the Nuxt build. The child restarts on each save below the folder of the sources file. The shared parts are in `@vitrant/core/server` and `@vitrant/devkit`. [core/delivery.md](core/delivery.md#record-sources) holds the model.
+
+A page with a record field must render on request or follow a cache window. A prerendered page keeps the values of the build time. A route cache (`swr`) keeps the render for its window, even when a source has a shorter `maxAge`.
+
+## Form destinations
+
+Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery.md](core/delivery.md#a-form-destination-of-the-frontend) holds the model.
+
+Do the steps in this order.
+
+1. Export a form destination from the sources file, `app/vitrant/sources.ts`, beside the sources. The export name is its id. The id uses lowercase letters, digits, `-`, and `.`.
+
+```ts
+import { defineFormDestination } from '@vitrant/vue/server'
+
+export const reservation = defineFormDestination({
+  label: 'Reservation',
+  submit: async (values, context) => {
+    if (context.test) {
+      return { message: 'Test received.' }
+    }
+    return saveReservation(values, context)
+  },
+})
+```
+
+2. Connect the frontend as for record sources, steps 2 to 4 of [Record sources](#record-sources). The module reads the exports of the sources file through `#vitrant/sources`, so the endpoint, the description, and the development connection list the form destination with no new wiring. A save of the sources file shows it in Settings, under Extensions, about one second later.
+3. In the admin, open **Settings**, **Forms**, add a destination of the kind **Extension**, and pick the frontend and the form destination. The label of the destination shows in the list. **Send test** calls `submit` with `context.test` set to `true`.
+
+What `submit` does:
+
+- `values` holds what the visitor typed, by field name: a text, or `true` or `false` for a checkbox. `context` is `{ siteId, locale, country?, destination, form: { id, name }, entry, path?, submittedAt, test, fields }`.
+- It returns `{ message }` to show a sentence to the visitor, or nothing. Both count as sent. `message` is plain text of at most 300 characters, in the language of the page. A longer one is cut.
+- It returns `{ refusal }` to refuse, with a sentence that a visitor can act on. The visitor sees it in place of the failure sentence of the form block.
+- Vitrant waits 10 seconds for the answer. After that the visitor sees the failure sentence, and nothing is sent again.
+- A call with `context.test` set to `true` comes from **Send test** or from `vitrant-extension check`. Store nothing, send nothing, and act on nothing for it.
+- Write no value of the visitor in a log, and none in the text of an error.
+- A `submit` that throws gives the visitor the failure sentence, and the text of the error never leaves the process.
+
+A static site from `nuxt generate` has no server, so it has no endpoint and no form destination. A site manager then uses a webhook destination or a standalone extension.
 
 ## Delivery modes and caching
 
@@ -4446,7 +4526,7 @@ For `server-rendered` and `on-demand`, connect the webhook so a publish shows at
 
 1. In the admin, open **Sites**, the site, then **Webhooks**.
 2. Add a webhook with the address `https://<your-site>/_vitrant/revalidate`. For a site below a path, the address holds the path, such as `https://<your-site>/shop/_vitrant/revalidate`.
-3. Subscribe to `entry.published`, `entry.unpublished`, `site.languages-changed`, and `site.redirects-changed`.
+3. Subscribe to `entry.published`, `entry.unpublished`, `site.languages-changed`, and `site.redirects-changed`. Add `site.records-changed` when the frontend serves record sources.
 4. Copy the secret that the admin shows. The admin makes it and shows it once.
 5. Set it as `VITRANT_WEBHOOK_SECRET` in the environment of the frontend server, and restart the server. The build does not keep it, and a build with the variable set warns.
 
@@ -4579,6 +4659,7 @@ Or build with `VITRANT_SITES=by-address`. Then:
 - All sites share the blocks and the manifest. The webhook names its site in the signed body.
 - The server reads one `VITRANT_WEBHOOK_SECRET`, and the admin makes a different secret for each webhook. So today only the calls of one webhook pass, and the calls of the others answer 401. This is a limit of the product. See [core/delivery.md](core/delivery.md#one-webhook-secret-for-several-sites).
 - A site at an IP address or `localhost` gets `noindex`.
+- `/_vitrant/extension` and the paths below it belong to no site. They answer at any host, before the step that finds the site. See [Record sources](#record-sources).
 - In a server route read the site from `useRuntimeConfig(event).vitrant.siteId`, never from the host.
 
 Verify: open each site address and check its content, menus, and canonical links.

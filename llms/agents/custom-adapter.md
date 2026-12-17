@@ -24,6 +24,8 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Visitor rules, several sites: `node_modules/@vitrant/devkit/llms/core/delivery.md#rules-about-the-visitor`, `node_modules/@vitrant/devkit/llms/core/integration.md#several-sites-in-one-deployment`
 - Build and manifest push: `node_modules/@vitrant/devkit/llms/core/integration.md#the-build-discover-collect-and-push`, `node_modules/@vitrant/devkit/llms/core/content-model.md#the-manifest`
 - Environment variables, production: `node_modules/@vitrant/devkit/llms/core/delivery.md#environment-variables-and-runtime-options`, `node_modules/@vitrant/devkit/llms/core/delivery.md#running-in-production`
+- Record sources, form destinations, `vitrant-extension dev` and `check`: `node_modules/@vitrant/devkit/llms/custom-adapter.md#record-sources`, `node_modules/@vitrant/devkit/llms/custom-adapter.md#the-devkit-commands`
+- Build a standalone extension in any language: `node_modules/@vitrant/devkit/llms/core/extensions.md`
 - Harness, types, budgets, release: `node_modules/@vitrant/devkit/llms/custom-adapter.md#the-block-harness`, `node_modules/@vitrant/devkit/llms/custom-adapter.md#generated-types-for-your-framework`, `node_modules/@vitrant/devkit/llms/custom-adapter.md#ship-your-adapter`
 - Verify, troubleshooting: `node_modules/@vitrant/devkit/llms/custom-adapter.md#the-conformance-suite`, `node_modules/@vitrant/devkit/llms/custom-adapter.md#troubleshooting`
 - Look and layout: `node_modules/@vitrant/devkit/llms/core/editing.md#look-and-layout`
@@ -31,7 +33,7 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 
 ## Rules
 
-- Never write styles without a design from the user, because the documentation gives no default style. Ask for the colours, fonts, spacing, and look first, and for the facts you do not have. Never copy a name, text, colour, font, width, menu key, cookie name, or address from a sample.
+- Never write styles without a design from the user, because the documentation gives no default style. Ask for the colours, fonts, spacing, and look first, and for the facts you do not have. Never copy a name, text, colour, font, width, menu key, cookie name, or address from a sample or an example extension.
 - Never add an element, a class, or a style of your own to a production page, because the project owns the look.
 - Never write a `data-vitrant-*` attribute outside edit mode, because visitors must get clean markup.
 - Never filter the node tree yourself. Ask `nodeListDecisionOf()`, because it knows hidden, unknown, and imported nodes.

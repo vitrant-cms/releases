@@ -17,6 +17,7 @@ This file tells you how a frontend reads published content and serves it: conten
 - [The sitemap](#the-sitemap)
 - [The head of a page](#the-head-of-a-page)
 - [Rendering helpers](#rendering-helpers)
+- [Record sources](#record-sources)
 - [Site search](#site-search)
 - [Forms](#forms)
 - [Rules about the visitor](#rules-about-the-visitor)
@@ -663,7 +664,7 @@ A publish sends a signed webhook to the frontend. The route of an integration is
 
 1. In the admin, open **Webhooks** in the settings of the site and choose **Add webhook**.
 2. Enter the URL `https://www.example.com/_vitrant/revalidate`.
-3. Choose the events `entry.published`, `entry.unpublished`, `site.languages-changed`, and `site.redirects-changed`.
+3. Choose the events `entry.published`, `entry.unpublished`, `site.languages-changed`, and `site.redirects-changed`. Add `site.records-changed` when the frontend serves record sources.
 4. Copy the secret. The admin shows it once. It is long and random.
 5. Set the secret as `VITRANT_WEBHOOK_SECRET` for the frontend server and restart it.
 6. Choose **Send test**. The delivery shows as delivered.
@@ -695,12 +696,26 @@ The request is a `POST` with a JSON body and these headers:
 | `x-vitrant-timestamp` | The time of sending |
 | `x-vitrant-signature` | `sha256=` and the hex HMAC-SHA256 of the timestamp, a dot, and the raw body, with the secret of the webhook |
 
-Every body has `event`, `deliveryId`, `siteId`, and `occurredAt`. A publish adds `paths`, a list of `{ path, locale? }`. When a publish would name more than 200 pages, `paths` is empty and `locales` names the languages.
+Every body has `event`, `deliveryId`, `siteId`, and `occurredAt`. A body has `correlationId` when the request that started the change had an id. A publish adds `paths`, a list of `{ path, locale? }`. When a publish would name more than 200 pages, `paths` is empty and `locales` names the languages.
+
+`entry.published` and `entry.unpublished` also name the page and who changed it.
+
+| Key | `entry.published` | `entry.unpublished` | What it holds |
+| --- | --- | --- | --- |
+| `entryId` | Always | Always | The id of the page. A publish of several pages sends one event for each page. |
+| `version` | Always | Never | The version of the page that is live after the publish, a text such as `1.2`. |
+| `locale` | Always, except from a launch | Always, except from a launch | The language of the page. |
+| `jobId` | Always | Only from a launch | The id of the job that sent the event. |
+| `requestedBy` | Left out when nobody asked for the publish: a republish after a new version of a file, or after a change of countries or rules | Always | The id of the person who asked. A scheduled change has the value `scheduler`. |
+| `launchId` | Only from a launch | Only from a launch | The id of the launch. |
+
+Ignore each key that you do not know. To drop a cache, use `paths` and `locales`.
 
 | Event | `paths` | `locales` | What to drop |
 | --- | --- | --- | --- |
 | `entry.published`, `entry.unpublished` | Every page that changed: the page, the old address of a move, listings, pages that link it, and other language versions when an address is new or gone | Languages, in place of paths, for more than 200 pages | The cached renders of the paths, or of the languages. Also the menus, redirects, and file table of those languages. |
 | `site.redirects-changed` | Each changed redirect address per language | Languages, in place of paths, for more than 200 | The redirect table and the cached render of each address |
+| `site.records-changed` | Each live page that shows a changed record | Languages, in place of paths, for more than 200 pages | The cached render of each path. See [Record sources](#record-sources) |
 | `site.languages-changed` | Empty | The languages whose pages are wrong now. `tags` holds their language tags and `changed` the changed settings. | Every cached render of those languages. Prerendered files need a new build. |
 | `webhook.test` | None | None | Nothing |
 
@@ -1351,6 +1366,89 @@ Use `headings` for a table of contents, and set `id` on each heading to its anch
 
 A custom node renderer must follow this table. See [editing.md](./editing.md#annotations).
 
+## Record sources
+
+Read this when a block shows records of a system outside Vitrant, for example products with a price. The content stores only `{ source, id, label }` for each record. The page reads the values when it renders, so a change of a price shows with no publish. [content-model.md](content-model.md#record) describes the field. A service in any language can offer the records too. See [extensions.md](extensions.md).
+
+### Sources
+
+A record source has a `label` (`{ one, other }`), a `search(text, context)` function for the picker, and a `get(ids, context)` function for the render. `defineSource<T>()` returns its input and types `T`, the values of a record. `get` returns an object that maps each id it knows to its values, or `{ items, maxAge? }`. An id it does not know is left out. `maxAge` is a whole number of seconds that a page may keep the values. `context` is `{ siteId, locale, country?, limit? }`.
+
+A project keeps its sources in one file. Each export is a source, and the export name is the source id. The id uses lowercase letters, digits, `-`, and `.`. `recordSourcesOf(exports, warn)` reads the exports and leaves out an export that is no source.
+
+A source is also an extension when an administrator connects its address, or when a development connection announces it. In both cases Vitrant calls it over HTTP. Your frontend calls its own sources in the same process, with no HTTP call.
+
+To show the records of a standalone extension, export `httpSource({ url, secret, source })` of `@vitrant/core/server` from the sources file. It has the shape of `defineSource()` and calls that extension over HTTP, signed as Vitrant signs a call. See [The values on a page](extensions.md#the-values-on-a-page).
+
+### The record step
+
+The record step runs on each request, after the rules about the visitor chose the blocks. It reads the `records` places of the snapshot and replaces each stored value with `RecordValue<T>`, or with `null`.
+
+| Name | Does |
+| --- | --- |
+| `snapshotRecordStepOf(snapshot, sources, { deadlineMs })` | Runs the step on a snapshot. Returns `{ snapshot, validForSeconds? }` |
+| `recordStepOf(response, sources, { deadlineMs })` | The same on the answer of `resolve()`. Returns `{ response, validForSeconds? }` |
+| `resolveRecords(snapshot, sources, { deadlineMs })` | The lower function. It also sets `validUntil` on the snapshot |
+| `cacheControlWithin(control, seconds)` | Caps `s-maxage` and `stale-while-revalidate` at `seconds`. At 0 or less it gives `no-store` |
+| `recordDeadlineOf(value, optionName)` | Reads the option `recordDeadlineMs`: a whole number from 100 to 30000, default `DEFAULT_RECORD_DEADLINE_MS` (2000) |
+
+- A snapshot with no `records` places passes as it is. A project with no source gets `null` for every record.
+- The step asks each source once, in parts of at most 200 ids, and all sources at the same time.
+- The ids of one source are in the order of the page. A list field keeps its order.
+- A source that throws, answers after the deadline, or does not know an id gives `null` for that record. The page still renders.
+- `validForSeconds` is the smallest `maxAge` of the sources. A failed or late source caps it at 30 seconds (`FAILED_RECORDS_MAX_AGE_SECONDS`). Pass it to `cacheControlWithin()` for the `Cache-Control` of the answer. A page with no `maxAge` and no failure keeps its own validity.
+- A prerendered page keeps the values of the build. Give a path with live values a delivery mode that renders on request.
+
+### The endpoint
+
+An adapter that serves sources mounts `/_vitrant/extension` (`EXTENSION_ENDPOINT`). `extensionHandler({ sources, formDestinations?, secret, name, version?, imageBase? })` is a function from a Web `Request` to a `Response`.
+
+- `GET /_vitrant/extension` answers the description of the sources and of the form destinations, signed by Vitrant.
+- `POST /_vitrant/extension/record-source/search` and `/record-source/get` answer the calls of the API. The body names `source`.
+- `POST /_vitrant/extension/form-destination/submit` answers a form submission. The body names `destination`. See [A form destination of the frontend](#a-form-destination-of-the-frontend).
+- The secret is `VITRANT_EXTENSION_SECRET`, read at start. The administrator gets it once, when they connect the address under **Settings**, **Extensions**. `extensionSecretOf(env)` reads it.
+- Every refusal has one answer: the status 401 and the same body. This holds for a wrong signature, a stale timestamp, a missing header, a wrong method, a wrong path, and a body over 256 KiB. A server with no secret refuses every call the same way.
+- Never cache the answer. The route belongs to no site: in the mode for several sites it skips the step that finds the site.
+
+### A form destination of the frontend
+
+Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. The frontend then needs no second service. It is an extension already, because it serves record sources. It serves form destinations from the same sources file, at the same endpoint, with the same secret.
+
+Do the steps in this order.
+
+1. Export a form destination from the sources file. The export name is the id of the destination. The id uses lowercase letters, digits, `-`, and `.`.
+2. Connect the frontend as for record sources: in production the address `/_vitrant/extension` and its secret, in development the development connection.
+3. An administrator opens **Settings**, **Forms**, adds a destination of the kind **Extension**, and picks the extension and the destination.
+
+```ts
+export const reservation = defineFormDestination({
+  label: 'Reservation',
+  submit: async (values, context) => {
+    ...
+  },
+})
+```
+
+- `label` is a text that the administrator sees. `defineFormDestination()` returns its input and types it. `formDestinationsOf(exports, warn)` reads the exports of the sources file and leaves out an export that is no destination.
+- `values` holds what the visitor typed, by field name: a text, or `true` or `false` for a checkbox. `context` is `{ siteId, locale, country?, destination, form: { id, name }, entry, path?, submittedAt, test, fields }`.
+- `submit` returns `{ message }` to show a sentence of up to 300 characters to the visitor, or nothing. Both count as sent. It returns `{ refusal }` to refuse with a sentence that a visitor can act on. A longer sentence is cut at 300 characters.
+- Vitrant waits 10 seconds for the answer. After that the visitor sees the failure sentence of the form, and nothing is sent again.
+- A call with `context.test` set to `true` comes from **Send test**. Store nothing, send nothing, and act on nothing for it. Answer as you would for a valid submission, or with a `refusal` that says what a real one needs. When a test fails with a status such as 500 and a sentence of yours, the admin shows `<name> answered with status <n>. <name> wrote: <sentence>`. For a real submission, Vitrant keeps your sentence from the visitor, from the list of failed calls, and from the log. It keeps only `<name> answered with status <n>.`
+- A submission can arrive twice, so a destination that must not store it twice compares `form.id`, `entry`, `submittedAt`, and `values` with what it stored.
+- Write no value of the visitor in a log. Write no value of the visitor in the text of an error.
+- The host answers 200 for a message or nothing, and 422 with the sentence for a refusal. A `submit` that throws, and a refusal with no sentence, give 500, because the fault is in your code and not in the connection. The host never answers 502, 503, or 504 for its own code, because Vitrant reads those statuses as a lost connection. The text of the error never leaves the process. A call for an id that does not exist gives 404, and a body that is no valid submission gives 500. A fault of the call never uses 400, 409, or 422, because Vitrant shows the sentence of those statuses to the visitor.
+- A frontend with no server has no endpoint, so it has no form destination. This holds for a static export. An administrator then uses a webhook destination or a standalone extension.
+
+### When records change
+
+An extension that learns of a change calls `POST /api/v1/intake/sites/:site/records-changed` with its token `vxt_...` and the body `{ source, ids }`. The API answers `{ pages }`, the number of live pages that show one of the records. It then sends the event `site.records-changed` to each webhook subscription of the site that lists it. The body has `paths`, a list of `{ path, locale }` for the live pages that show the records, and also `source` and `ids`. More than 200 pages give an empty `paths` and the languages in `locales`.
+
+A frontend needs no new handler. Its revalidate route drops the cached render of each path in `paths`, as it does for `entry.published`. The subscription must list `site.records-changed`, because no existing subscription gets it by itself.
+
+### The development connection
+
+A dev server with the manifest token can announce its sources to the API with no public address and no secret. The API shows them under **Settings**, **Extensions** as a development connection. A save of the sources file announces them again. `openDevelopmentConnection()` of `@vitrant/core/server` opens the connection. An adapter normally uses `hostSourcesConnection()` of `@vitrant/devkit`, which runs it in a child process. The API fails a call at once when no process held the connection in the last 35 seconds.
+
 ## Site search
 
 Read this when visitors search the site.
@@ -1482,7 +1580,7 @@ export async function send(appBase: string, form: HTMLFormElement, formId: strin
 
 Use the relay URL below your app base. Never post from the browser to the Vitrant API.
 
-`submitVitrantForm(endpoint, payload, fetch?)` returns `{ ok: true }` or `{ ok: false, code, message, issues }`. `issues` is `{ field, code, message, max? }[]` with the codes `required`, `too-long`, `invalid-email`, `invalid-phone`, and `invalid-option`. Show each issue at its field, move focus to the first one, and show one sentence for the whole form. The theme library uses a linked error summary instead. The summary lists every issue, and each issue links to its field. The issue also shows at its field.
+`submitVitrantForm(endpoint, payload, fetch?)` returns `{ ok: true, message? }` or `{ ok: false, code, message, issues, refusal? }`. `issues` is `{ field, code, message, max? }[]` with the codes `required`, `too-long`, `invalid-email`, `invalid-phone`, and `invalid-option`. Show each issue at its field, move focus to the first one, and show one sentence for the whole form. The theme library uses a linked error summary instead. The summary lists every issue, and each issue links to its field. The issue also shows at its field.
 
 Vitrant writes the `message` of an issue in English and German only. A page in another language gets the English text. The `message` of the whole form is always English. `SUBMISSION_MESSAGE_LANGUAGES` of `@vitrant/core` lists the languages of the issue messages. So show your own words for each `code`, in every language of the site, and use `message` only for a code that your words do not have:
 
@@ -1519,11 +1617,19 @@ export const ENGLISH_ISSUES: IssueWords = {
 | `site-archived` | 410 | `Site "x" is archived and takes no form submissions.` | The site is archived. |
 | `too-large` | 413 | `The submission is too large.` | More than 64 KiB. |
 | `invalid-values` | 422 | `Some fields need attention.` | Read `issues`. |
+| `destination-refused` | 422 | The sentence of the extension | An extension that runs the form destination refused the submission. `refusal` of the result holds the sentence. It is plain text for the visitor. |
 | `rate-limited` | 429 | `Too many submissions. Wait a minute and send it again.` | More than 5 per minute and address by default. |
-| `delivery-failed` | 502 | `The message could not be sent. Try again in a moment.` | The email or webhook failed. |
+| `delivery-failed` | 502 | `The message could not be sent. Try again in a moment.` | The email, the webhook, or the extension failed. |
 | `destination-missing` | 503 | `This form has no destination yet, so it cannot be sent.` | An administrator adds the destination. |
 
 A filled honeypot answers success and sends nothing.
+
+A form destination that an extension runs can add a sentence for the visitor. A sent form then has `message`, up to 300 characters of plain text, in the language of the page. A refused form has `code` `destination-refused` and the same kind of sentence as `refusal`, with no `issues`. Follow these rules:
+
+- Show `message` in place of your own thank-you sentence when it is set, and `refusal` in place of your own failure sentence when it is set.
+- Draw both as plain text. Never insert them as HTML.
+- Keep your own sentence for a result without them. A destination of the kind email or webhook sends neither, and an older API sends no `message`.
+- Do not show `message` of any other failure. It is Vitrant's sentence in English.
 
 ### The relay
 
@@ -1531,7 +1637,7 @@ An integration serves `POST /_vitrant/forms`. It forces the site of the frontend
 
 ### Destinations
 
-An administrator adds destinations under **Forms** of the site settings with **Add destination**: an email (recipients and subject) or a webhook (URL and secret). **Spam limits** hold **Minimum fill time** and **Submissions per minute**. Email needs `VITRANT_SMTP_URL` on Vitrant. Vitrant stores no submission.
+An administrator adds destinations under **Forms** of the site settings with **Add destination**: an email (recipients and subject), a webhook (URL and secret), or an extension, which can be your own frontend (see [A form destination of the frontend](#a-form-destination-of-the-frontend)) or a service in any language (see [extensions.md](extensions.md#form-destination)). **Spam limits** hold **Minimum fill time** and **Submissions per minute**. Email needs `VITRANT_SMTP_URL` on Vitrant. Without it, the admin shows a notice about the missing mail relay, only for a destination of the kind Email. Vitrant stores no submission.
 
 ### The message of a destination
 
@@ -1938,6 +2044,7 @@ Each integration reads these names, but not every integration reads every one, a
 | `VITRANT_PUSH_MANIFEST` | No | off | `true` pushes the manifest after a production build. Some integrations need you to connect it to their option. | `true` |
 | `VITRANT_DEPLOYMENT_ID` | No | `local-<time>` | The id on the manifest. Use the build id. | `build-412` |
 | `VITRANT_ADMIN_ORIGINS` | In production | Local admin ports and the API origin | The origins that may frame the edit page, with commas. An entry that is no origin stops the build or the start. | `https://vitrant.example.com` |
+| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | none | Signs the calls of the API to `/_vitrant/extension`. Without it the route refuses every call. Never in the browser. | The secret that the admin shows when you connect the address |
 | `VITRANT_WEBHOOK_SECRET` | For revalidation | none | Checks the webhook. Without it the route answers 503. Never in the browser. | The secret that the admin shows when you add the webhook |
 | `VITRANT_TRUST_PROXY` | Behind your own proxy | `false` | Reads forwarded host, protocol, and visitor address. In most integrations it also trusts the two headers below. | `true` |
 | `VITRANT_COUNTRY` | For a country deployment | none | The country whose domain this deployment serves. | `at` |

@@ -271,6 +271,9 @@ Read this when you set environment variables.
 | --- | --- | --- | --- |
 | Manifest token | Set `VITRANT_MANIFEST_TOKEN` on the container and the frontend. See the Docker setup in the core overview. | `VITRANT_MANIFEST_TOKEN` of your build and your development server | Never |
 | Webhook secret | The admin creates it, long and random. Open **Settings**, your site, **Webhooks**, and add a webhook. The admin shows the secret one time. | `VITRANT_WEBHOOK_SECRET` of your frontend server | Never |
+| Extension secret | The admin creates it when you connect the address of a frontend that serves record sources or form destinations, or the address of a standalone extension. Open **Settings**, **Extensions**. The admin shows the secret one time. See [extensions.md](./extensions.md). | `VITRANT_EXTENSION_SECRET` of your frontend server. A standalone extension keeps it in its own environment, and `vitrant-extension dev` and `vitrant-extension check` read it from the same variable | Never |
+| Extension token | An administrator makes it for an extension that changes content. Open **Settings**, **Extensions**, and choose **Make a token**. The admin shows the token one time, with the prefix `vxt_`. See [Writes](./extensions.md#writes). | The environment of the extension. No program of Vitrant reads a variable for it, so the author of the extension names the variable | Never |
+| Development key | The admin creates it, with the prefix `vxd_`. A service that you develop on your machine uses it for `vitrant-extension dev`. See [extensions.md](./extensions.md#develop-and-check). | `VITRANT_DEVELOPMENT_KEY` of your shell | Never |
 | Assignment secret | You create it, 16 characters or more. You need it only for experiments and audience rules. | `VITRANT_ASSIGNMENT_SECRET` of your frontend server | Never |
 | Preview token | Vitrant signs one for each preview and preview link. | In the preview address, then in a cookie of your frontend | Yes. It opens only drafts of its scope, and it expires. |
 | Preview secret | The install creates it. | `VITRANT_PREVIEW_SECRET` of the API only | Never. Do not set it on a frontend. |
@@ -284,7 +287,7 @@ Generate the token once. Run the frontend in the same shell.
 
 ```sh
 export VITRANT_MANIFEST_TOKEN="$(openssl rand -hex 32)"
-docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.34
+docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.35
 docker logs vitrant-dev
 export VITRANT_API_URL=http://localhost:4400
 export VITRANT_ADMIN_ORIGINS=http://localhost:4400
@@ -315,7 +318,7 @@ The Vitrant install and the packages have their own version numbers. Compatibili
 
 | Format | The packages | The install |
 | --- | --- | --- |
-| Manifest format | `MANIFEST_FORMAT_VERSION` of `@vitrant/core`, now `1.6` | **Settings**, **Installation**, **Manifest format** |
+| Manifest format | `MANIFEST_FORMAT_VERSION` of `@vitrant/core`, now `1.7` | **Settings**, **Installation**, **Manifest format** |
 | Editing protocol | `PROTOCOL_VERSION` of `@vitrant/core`, now `2` | **Settings**, **Installation**, **Editing protocol** |
 
 | Rule | Reason |

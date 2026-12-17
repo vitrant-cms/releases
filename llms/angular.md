@@ -19,6 +19,8 @@ The previous manifest stays active.
 - [Languages and countries](#languages-and-countries)
 - [Previews](#previews)
 - [Search, files, redirects, and the head](#search-files-redirects-and-the-head)
+- [Record sources](#record-sources)
+- [Form destinations](#form-destinations)
 - [Delivery modes and caching](#delivery-modes-and-caching)
 - [Rules about the visitor](#rules-about-the-visitor)
 - [Several sites](#several-sites)
@@ -91,7 +93,7 @@ This guide describes these package versions. Read the versions that you installe
 
 | Package | Version | Add it to `dependencies` when |
 | --- | --- | --- |
-| `@vitrant/angular` | 0.34.0 | `dependencies`, always. `ng add` does it. |
+| `@vitrant/angular` | 0.35.0 | `dependencies`, always. `ng add` does it. |
 | `@vitrant/devkit` | The version of `@vitrant/angular` | `devDependencies`, only for the checks in CI. |
 
 Your code imports no other Vitrant package. The main entry of `@vitrant/angular` also exports every name of `@vitrant/core`, and `@vitrant/angular/server` every name of `@vitrant/core/server`.
@@ -365,6 +367,7 @@ import {
   webRequestOf,
 } from '@vitrant/angular/server'
 import express from 'express'
+import { projectFormDestinations, projectSources } from './app/vitrant/project-sources.ts'
 import { visitorOptions } from './app/vitrant/visitor-options.ts'
 import { baseHrefOf } from './base-href.ts'
 import { vitrantBuild } from './generated/vitrant-build.ts'
@@ -385,12 +388,24 @@ function readIndex(): string {
 
 const app = express()
 const angularApp = new AngularNodeAppEngine()
-const server = sharedVitrantServer(vitrantBuild, process.env, { exitCodeOnError: true, visitors: visitorOptions })
+const server = sharedVitrantServer(vitrantBuild, process.env, {
+  exitCodeOnError: true,
+  visitors: visitorOptions,
+  sources: projectSources,
+  formDestinations: projectFormDestinations,
+})
 
 /**
  * The mode "by-address" (the build was made with VITRANT_SITES=by-address): one process answers every site of the install. It is off for a build without the mode.
  */
-const sites = server.settings.sites === undefined ? undefined : createVitrantSites(vitrantBuild, process.env, { visitors: visitorOptions })
+const sites =
+  server.settings.sites === undefined
+    ? undefined
+    : createVitrantSites(vitrantBuild, process.env, {
+        visitors: visitorOptions,
+        sources: projectSources,
+        formDestinations: projectFormDestinations,
+      })
 const siteHandler = createVitrantSiteHandler({ render: (request, context) => angularApp.handle(request, context) })
 const siteOf = (response: express.Response): VitrantSite | undefined => response.locals['vitrantSite'] as VitrantSite | undefined
 const siteRequestOf = (response: express.Response): Request | undefined => response.locals['vitrantSiteRequest'] as Request | undefined
@@ -578,9 +593,14 @@ import { sharedVitrantServer } from '@vitrant/angular/server'
 import { vitrantBuild } from '../generated/vitrant-build.ts'
 import { appConfig } from './app.config.ts'
 import { serverRoutes } from './app.routes.server.ts'
+import { projectFormDestinations, projectSources } from './vitrant/project-sources.ts'
 import { visitorOptions } from './vitrant/visitor-options.ts'
 
-const server = sharedVitrantServer(vitrantBuild, process.env, { visitors: visitorOptions })
+const server = sharedVitrantServer(vitrantBuild, process.env, {
+  visitors: visitorOptions,
+  sources: projectSources,
+  formDestinations: projectFormDestinations,
+})
 
 /**
  * A build for one site binds the render to the server of the process. A build for the mode "by-address" takes the server of the site in the request context of each render.
@@ -744,6 +764,8 @@ The options sit in `angular.json` under `projects.<name>.architect.build.options
 | `basePath` | string | The `baseHref` of the build, else empty | The path below which the site is served. It must equal the Vitrant field **Path after the domain**, see [A site below a path](#a-site-below-a-path) | None |
 | `collections` | list of `{ key, label, templates, defaultSort?, columns? }` | None | Collections that editors browse | None |
 | `requires` | `{ fieldTypes?, conditionTypes?, querySources?, embedProviders? }` | None | Registry keys that the manifest pins. `requires.embedProviders` is a hard need: a site that does not allow one of these providers refuses your manifest. Leave it out. | None |
+| `sources` | file | first of `sources.ts`, `sources.mts`, `sources.js`, `sources.mjs` in `src/app/vitrant` | The file that exports the record sources, see [Record sources](#record-sources) | None |
+| `extensionName` | string | the `frontendId` | The name of the extension for `ng serve` and for `/_vitrant/extension` | None |
 | `sectionStyles` | list | None | Section styles of your frontend, see [Layouts and section styles](./core/content-model.md#layouts-and-section-styles) | None |
 | `design` | object | None | **Site Design** of the theme library. Never set it: `ng build` stops | None |
 | `sites` | `by-address` | None | One deployment serves every site, see [Several sites](#several-sites) | `VITRANT_SITES` |
@@ -799,6 +821,7 @@ The server reads its variables when it starts. The build reads its variables whe
 | `VITRANT_SYNC_MANIFEST` | No | On only when the API is on this machine | Whether `ng serve` syncs the manifest on save. | `true` |
 | `VITRANT_SCHEMA_LOAD_TIMEOUT_MS` | No | `180000` | Time limit to load the schema files. Build only. | `300000` |
 | `VITRANT_ADMIN_ORIGINS` | In production | The option `adminOrigins`, else local addresses and the origin of the API | Comma list of origins that may frame the edit page. Start. | `https://admin.example.com` |
+| `VITRANT_EXTENSION_SECRET` | For record sources or form destinations | None | Secret that the admin shows when you connect the address `<your site>/_vitrant/extension`. Without it the route refuses every call with 401. Start. | |
 | `VITRANT_WEBHOOK_SECRET` | To receive publishes | None | Secret. Checks `POST /_vitrant/revalidate`. Without it the route answers 503. With fewer than 16 characters it works, and the server warns. Start. | |
 | `VITRANT_TRUST_PROXY` | Behind a proxy | `false` | `true` or `1` lets the server read `X-Forwarded-*` headers and the visitor headers. Set it only when your proxy sets and removes them. Start. | `true` |
 | `VITRANT_TABLE_TTL_MS` | No | `30000` | How long the redirect and route tables stay in memory. Start. | `10000` |
@@ -3244,7 +3267,7 @@ The result of the helper:
 | --- | --- | --- |
 | `submit(input)` | `(input) => Promise<FormSubmitResult>` | `input`: `{ form, values, startedAt?, site?, locale?, path? }`. `values` is a form element or a record. Leave out `startedAt`: the helper sends the time at which your component called `injectVitrantFormSubmit()`. Leave out `path`, see below. |
 | `pending` | `Signal<boolean>` | A request is open. A second `submit` returns the same promise. |
-| `result` | `Signal<FormSubmitResult \| undefined>` | `{ ok: true }` or `{ ok: false, code, message, issues }` |
+| `result` | `Signal<FormSubmitResult \| undefined>` | `{ ok: true, message? }` or `{ ok: false, code, message, issues, refusal? }` |
 | `done` | `Signal<boolean>` | A request finished |
 | `issues` | `Signal<Record<string, string[]>>` | Messages by field name |
 
@@ -3301,7 +3324,8 @@ const schema: BlockSchema = {
     successMessage: {
       type: 'text',
       label: 'Thank-you text',
-      description: 'Shown after the message is sent. Without it a standard sentence shows.',
+      description:
+        'Shown after the message is sent. Without it a standard sentence shows. A form destination of an extension can answer with its own sentence, which shows in place of this one.',
       example: 'Thank you. We write back within two days.',
       max: 200,
     },
@@ -3361,6 +3385,7 @@ import {
 } from '@vitrant/angular'
 import { AppSlot } from './lib/app-slot.ts'
 import { blockCopy } from './lib/copy.ts'
+import { formFailureText, formSentText } from './lib/form-issues.ts'
 import { FormIssuesState } from './lib/form-issues-state.ts'
 import { issueTextsOf } from './lib/issue-texts.ts'
 import { isEditing, textProp } from './lib/props.ts'
@@ -3420,12 +3445,14 @@ export class FormBlock implements BlockInputs {
     () => textProp(this.node(), 'submitLabel') || (this.editing() ? '' : this.copy().send),
   )
   protected readonly successText: Signal<string> = computed(
-    () => textProp(this.node(), 'successMessage') || (this.editing() ? '' : this.copy().sent),
+    () => formSentText(this.form.result()) ?? (textProp(this.node(), 'successMessage') || (this.editing() ? '' : this.copy().sent)),
   )
   protected readonly sent: Signal<boolean> = computed(() => this.form.result()?.ok === true)
   protected readonly failure: Signal<string | undefined> = computed(() => {
     const result = this.form.result()
-    return result !== undefined && !result.ok && result.issues.length === 0 ? this.copy().formFailed : undefined
+    return result !== undefined && !result.ok && result.issues.length === 0
+      ? (formFailureText(result) ?? this.copy().formFailed)
+      : undefined
   })
 
   constructor() {
@@ -3489,11 +3516,18 @@ export function fieldIssueText(issues: Readonly<Record<string, readonly string[]
 }
 
 /**
- * Returns the message for the whole form: the sentence of a refusal that names no field. A refusal with issues is shown at the
- * fields, and a sent form has no message.
+ * Returns the message for the whole form: the sentence of an extension's refusal, or else the sentence of a failure that
+ * names no field. A failure with issues is shown at the fields, and a sent form has no message.
  */
 export function formFailureText(result: FormSubmitResult | undefined): string | undefined {
-  return result === undefined || result.ok || result.issues.length > 0 ? undefined : result.message
+  return result === undefined || result.ok || result.issues.length > 0 ? undefined : (result.refusal ?? result.message)
+}
+
+/**
+ * Returns the sentence an extension sent with a sent form, or nothing when the form is not sent or the extension said nothing.
+ */
+export function formSentText(result: FormSubmitResult | undefined): string | undefined {
+  return result?.ok === true ? result.message : undefined
 }
 
 /**
@@ -3522,7 +3556,7 @@ export function issueTextsOf(result: FormSubmitResult | undefined, words: IssueW
 }
 ```
 
-`formFailureText()` of `form-issues.ts` is not in use in this form.
+`formSentText()` and `formFailureText()` of `form-issues.ts` read the sentence of an extension: `message` of a sent form and `refusal` of a failure. The block shows that sentence in place of its own, and shows its own when the extension sent none. Both are plain text: bind them with `{{ }}` and never with `[innerHTML]`.
 
 The old field block `form-field` draws one control per kind. Use it only to keep a form that exists. A new form uses the field blocks above:
 
@@ -3884,7 +3918,21 @@ A page template:
     }
   ],
   "root": {
-    "allow": ["hero", "table-of-contents", "heading", "text", "table", "article-list", "promo-tile", "form", "embed", "quarantine", "boom"],
+    "allow": [
+      "hero",
+      "table-of-contents",
+      "heading",
+      "text",
+      "table",
+      "article-list",
+      "product",
+      "product-row",
+      "promo-tile",
+      "form",
+      "embed",
+      "quarantine",
+      "boom"
+    ],
     "require": [
       {
         "type": "hero",
@@ -5262,6 +5310,145 @@ Alternate language links and `x-default` come from the versions of the page. The
 
 To verify: view the source of a published page. You find the title, the description, the canonical link, and one alternate link per language.
 
+## Record sources
+
+Read this when an editor must pick a record of your own system, for example a product, in a `record` field. The page shows the current values of the record on each request, and no publish is needed when they change. The example project has a worked example. [core/delivery.md](core/delivery.md#record-sources) holds the model.
+
+Do the steps in this order.
+
+1. Write the sources file, `src/app/vitrant/sources.ts`. Each export is a source, and the export name is its id. The option `sources` of the builder names another file.
+
+```ts file=src/app/vitrant/sources.ts
+export const products = defineSource<ProductValues>({
+  label: { one: 'product', other: 'products' },
+  search: (text, context) => {
+    const needle = text.trim().toLowerCase()
+    return readProducts(productsFileOf(process.env, process.cwd()))
+      .filter((product) => product.name.toLowerCase().includes(needle))
+      .slice(0, context.limit ?? DEFAULT_SEARCH_LIMIT)
+      .map((product) => ({ id: product.id, title: product.name, subtitle: product.line, image: { url: product.image, alt: product.name } }))
+  },
+```
+
+`search` returns `{ id, title, subtitle?, image? }` rows for the picker. `get` returns `{ items }`, an object that holds the values of each id it knows. An id it does not know is left out. Add `maxAge` (whole seconds) to the answer of `get` when a page may keep its values only for that time. Add `previews`, a map of id to `{ title, subtitle?, image? }`, so a picked record shows its picture and second line in the admin after a reload. The render of a page ignores `previews`. Import `defineSource` from `@vitrant/angular/server`. The development connection loads this file with plain Node, so import with the file extension (`./products-file.ts`) and use no alias of Angular or of the bundler.
+
+2. Read the sources once and pass them to the server. `server.ts` and `app.config.server.ts` both call `sharedVitrantServer()`, and the first call wins. Pass the same `sources` in both, from one module.
+
+```ts file=src/app/vitrant/project-sources.ts
+import { type FormDestinations, formDestinationsOf, type RecordSources, recordSourcesOf } from '@vitrant/angular/server'
+import * as exported from './sources.ts'
+
+/**
+ * The record sources of the project, read once from the exports of its sources file. `src/server.ts` and `src/app/app.config.server.ts`
+ * both pass them to `sharedVitrantServer()`, so the endpoint and the render of the pages read the same sources.
+ */
+export const projectSources: RecordSources = recordSourcesOf(exported, (line) => console.warn(`[vitrant] ${line}`))
+
+/**
+ * The form destinations of the project, read once from the same exports. The same two files pass them with the sources.
+ */
+export const projectFormDestinations: FormDestinations = formDestinationsOf(exported, (line) => console.warn(`[vitrant] ${line}`))
+```
+
+```ts file=src/server.ts
+const server = sharedVitrantServer(vitrantBuild, process.env, {
+  exitCodeOnError: true,
+  visitors: visitorOptions,
+  sources: projectSources,
+  formDestinations: projectFormDestinations,
+})
+```
+
+`sharedVitrantServer()` and `createVitrantServer()` take four optional options for extensions: `sources`, `formDestinations`, `extensionName` (default: the `extensionName` option of the builder, else the frontend id), and `recordDeadlineMs` (a whole number from 100 to 30000, default 2000). `createVitrantSites()` takes the same four, and each site gets them.
+
+3. In production, open Settings, under Extensions, and connect the address `<your site>/_vitrant/extension`. Vitrant makes the signing secret and shows it once.
+4. Set that secret as `VITRANT_EXTENSION_SECRET` in the environment of the server, and restart the server. Without the secret, every call to `/_vitrant/extension` is refused. The secret is no option of `angular.json`.
+5. In development, run `ng serve` with the builder `@vitrant/angular:dev-server`, and set `VITRANT_MANIFEST_TOKEN`. The builder connects the sources with no address and no secret when the API is on this machine (else set `VITRANT_SYNC_MANIFEST=true`) and the sources file exists. A save in the folder of the sources file shows in Settings, under Extensions, about one second later.
+6. Add a `record` field to a block schema with `source: 'products'`. `max` makes it a list.
+
+```ts file=src/app/blocks/product-row.schema.ts
+  fields: {
+    products: {
+      type: 'record',
+      source: 'products',
+      max: 4,
+      required: true,
+      label: 'Products',
+      description:
+        'The products to show, in the order of the list. The page reads their names, prices, and pictures from the catalogue when it renders.',
+    },
+  },
+```
+
+On the page, each record is `{ id, label, values }`, or `null`. A record that is late (more than `recordDeadlineMs`), fails, or is gone gives `null`, and a `null` in a list keeps its place. Show your own text for `null`. The type of `values` is the type you gave `defineSource()`.
+
+```ts file=src/app/blocks/product-row.ts
+export class ProductRow implements BlockInputs {
+  readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
+  readonly context: InputSignal<BlockContext> = input.required<BlockContext>()
+
+  private readonly country = injectSiteCountry()
+  protected readonly copy = computed(() => blockCopy(this.context().locale))
+  protected readonly cards: Signal<readonly ProductCard[]> = computed(() =>
+    productCardsOf(this.node().props['products'], formatTagOf({ country: this.country }, this.context().locale)),
+  )
+}
+```
+
+7. Format money and dates with the language and the country of the site (`formatTagOf()`), not with a fixed language or currency. In the editor, the prop holds the stored value `{ source, id, label }` until the values arrive, and keeps it when a source fails. Read `values` only when it is there, and show `label` until then.
+
+How it works:
+
+- The handler answers `GET /_vitrant/extension` and `POST /_vitrant/extension/record-source/search` and `.../get` with `extensionHandler()`. It checks the first segment `extension` before the route table. Any refused call gets the same 401.
+- `VitrantServerContext.records?(snapshot, request)` runs the record step. A server with no `sources` gives `null` for every record. The router calls it in the page resolver, for the render on the server and for the entry and site previews, and in the data answer for the router in the browser. The router imports no Node code.
+- A late or failed source caps the cache at 30 seconds. The smallest `maxAge` of the sources caps it too. `s-maxage` and `stale-while-revalidate` of the answer shrink to that time, and zero gives `no-store`.
+- A prerendered page keeps the values of the build. Give a path with live values a mode that renders on request. See [Delivery modes and caching](#delivery-modes-and-caching).
+- With the mode `by-address`, the endpoint belongs to the deployment. `step()` lets it through before the site lookup, and it answers at any host.
+- The webhook of a site that lists `site.records-changed` drops the cached render of each page that shows a changed record. The revalidate handler needs no change.
+- The dev server hosts the connection in a child process of `hostSourcesConnection()` of `@vitrant/devkit`. The child restarts on each save below the folder of the sources file and closes with the builder.
+
+| Option of the builder | Default | Effect |
+| --- | --- | --- |
+| `vitrant.sources` | first of `sources.ts`, `sources.mts`, `sources.js`, `sources.mjs` in `src/app/vitrant` | The file that exports the record sources. A name of a missing file stops the builder |
+
+## Form destinations
+
+Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery.md](core/delivery.md#a-form-destination-of-the-frontend) holds the model. The example project also has a destination `testbench` and a page `/test-bench`, which testers use. It is a test bench, so do not copy it as a pattern.
+
+Do the steps in this order.
+
+1. Export a form destination from the sources file, `src/app/vitrant/sources.ts`, beside the sources. The export name is its id. The id uses lowercase letters, digits, `-`, and `.`.
+
+```ts
+import { defineFormDestination } from '@vitrant/angular/server'
+
+export const reservation = defineFormDestination({
+  label: 'Reservation',
+  submit: async (values, context) => {
+    if (context.test) {
+      return { message: 'Test received.' }
+    }
+    return saveReservation(values, context)
+  },
+})
+```
+
+2. Pass the destinations to the server with the sources. `projectFormDestinations` in `src/app/vitrant/project-sources.ts` reads them with `formDestinationsOf()`, as step 2 of [Record sources](#record-sources) shows. `src/server.ts` and `src/app/app.config.server.ts` both pass them as the option `formDestinations` of `sharedVitrantServer()`, and `createVitrantSites()` takes the same option. The first call of `sharedVitrantServer()` wins, so pass the same `formDestinations` in both.
+3. Connect the frontend as for record sources, steps 3 to 5 of [Record sources](#record-sources). The endpoint, the secret, and the development connection of the builder `@vitrant/angular:dev-server` are the same, and the connection lists the form destination too.
+4. In the admin, open **Settings**, **Forms**, add a destination of the kind **Extension**, and pick the frontend and the form destination. The label of the destination shows in the list. **Send test** calls `submit` with `context.test` set to `true`.
+
+What `submit` does:
+
+- `values` holds what the visitor typed, by field name: a text, or `true` or `false` for a checkbox. `context` is `{ siteId, locale, country?, destination, form: { id, name }, entry, path?, submittedAt, test, fields }`.
+- It returns `{ message }` to show a sentence to the visitor, or nothing. Both count as sent. `message` is plain text of at most 300 characters, in the language of the page. A longer one is cut.
+- It returns `{ refusal }` to refuse, with a sentence that a visitor can act on. The visitor sees it in place of the failure sentence of the form block.
+- Vitrant waits 10 seconds for the answer. After that the visitor sees the failure sentence, and nothing is sent again.
+- A call with `context.test` set to `true` comes from **Send test** or from `vitrant-extension check`. Store nothing, send nothing, and act on nothing for it.
+- Write no value of the visitor in a log, and none in the text of an error.
+- A `submit` that throws gives the visitor the failure sentence, and the text of the error never leaves the process.
+
+An Angular build with no server has no endpoint and no form destination. A site manager then uses a webhook destination or a standalone extension.
+
 ## Delivery modes and caching
 
 Read this when you choose how pages are rendered and cached.
@@ -5318,7 +5505,7 @@ With `defaultMode: "prerendered"`, a change in Vitrant shows only after a new bu
 
 ### The publish webhook and your cache
 
-In the admin, under **Settings, Webhooks**, add a webhook to `https://<your site>/_vitrant/revalidate` with the events `entry.published`, `entry.unpublished`, and `site.redirects-changed`. The admin makes the secret and shows it once. Set it as `VITRANT_WEBHOOK_SECRET` of your server and restart it. A secret with fewer than 16 characters works, and the server warns at start. The server checks the signature and the time, then drops its redirect and route tables for the languages of the call.
+In the admin, under **Settings, Webhooks**, add a webhook to `https://<your site>/_vitrant/revalidate` with the events `entry.published`, `entry.unpublished`, and `site.redirects-changed`. Add `site.records-changed` when the frontend serves record sources. The admin makes the secret and shows it once. Set it as `VITRANT_WEBHOOK_SECRET` of your server and restart it. A secret with fewer than 16 characters works, and the server warns at start. The server checks the signature and the time, then drops its redirect and route tables for the languages of the call.
 
 For a cache in front, give the handler a `purge` hook. The hook receives the URL paths that changed, with the base path. Never add the base path in the hook.
 
@@ -6215,8 +6402,8 @@ NO_SITE_MESSAGE = 'No site answers at this address.'
 
 | Export | Meaning |
 | --- | --- |
-| `sharedVitrantServer()` | One server per deployment id in a process. Use it in `server.ts` and in the server configuration. `SharedServerOptions`: `exitCodeOnError` (default `false`: it throws), `visitors`. |
-| `createVitrantServer()` | A new server each call. `VitrantServerDependencies`: `source`, `send` (fetch), `now`, `visitors`, `randomBytes`, `revalidated(event)`. For tests and special servers. |
+| `sharedVitrantServer()` | One server per deployment id in a process. Use it in `server.ts` and in the server configuration. `SharedServerOptions`: `exitCodeOnError` (default `false`: it throws), `visitors`, `sources`, `extensionName`, `recordDeadlineMs`. |
+| `createVitrantServer()` | A new server each call. `VitrantServerDependencies`: `source`, `send` (fetch), `now`, `visitors`, `randomBytes`, `revalidated(event)`, `sources`, `extensionName`, `recordDeadlineMs`. For tests and special servers. |
 | `createVitrantRequestHandler()` | `VitrantRequestHandlerOptions`: `server`, `render(request)`, `purge?`. The result is `(request, reach?) => Promise<Response \| null>`. `reach` is the servers of the other addresses of a site. |
 | `createVitrantSites()` | `VitrantSites`: `settings`, `resolve(request)`, `step(request)`, `clear()`. `VitrantSitesDependencies`: `addresses`, `descriptions`, `send`, `now`, `visitors`, `sourceOf`, `warn`. |
 | `createVitrantSiteHandler()` | `VitrantSiteHandlerOptions`: `render(request, context)`, `purge?`. The result is `(request, site) => Promise<Response \| null>`. |
@@ -6228,7 +6415,7 @@ NO_SITE_MESSAGE = 'No site answers at this address.'
 | --- | --- |
 | `VitrantServer` | `settings`, `source` (the content source), `site`, `lookups`, `tables`, `files`, `publicConfig`, `send`, `now`, `revalidated?` |
 | `VitrantBuildConfig` | The generated `vitrantBuild` |
-| `VitrantServerSettings` | `VitrantBuildConfig` with the variables applied: also `webhookSecret`, `trustProxy`, `tableTtlMs`, `assignmentSecrets`, `countryHeader`, `segmentsHeader`, `fileBaseUrl`, `siteKey` |
+| `VitrantServerSettings` | `VitrantBuildConfig` with the variables applied: also `webhookSecret`, `extensionSecret`, `trustProxy`, `tableTtlMs`, `assignmentSecrets`, `countryHeader`, `segmentsHeader`, `fileBaseUrl`, `siteKey` |
 | `VitrantSite` | `{ key, resolution, server, reach? }` |
 | `VitrantSiteStep` | `{ kind: 'answer', response }`, `{ kind: 'site', site, address, request? }`, or `{ kind: 'free' }` |
 | `VitrantRequestContext` | The context that `angularApp.handle()` gets for a site |
@@ -6244,6 +6431,7 @@ Routes that the handler answers:
 | `GET /_vitrant/preview?token=&to=` | Sets the preview cookie, redirects with 303 | `no-store` | Admin, shared links |
 | `GET /_vitrant/leave-preview?to=` | Removes the cookie, redirects | `no-store` | Preview notice |
 | `POST /_vitrant/revalidate` | `{ ok, event, paths, locales }` | `no-store` | Vitrant webhook |
+| `GET /_vitrant/extension`, `POST /_vitrant/extension/record-source/search`, `POST /_vitrant/extension/record-source/get`, `POST /_vitrant/extension/form-destination/submit` | The description of the record sources and form destinations, or their answers. 401 for every refused call | `no-store` | The Vitrant API |
 | `GET /_vitrant/menus?locale=` | The menus | `no-store`, or the visitor headers | Browser |
 | `GET /_vitrant/settings?locale=` | `{ settings }` | `no-store` | Browser |
 | `GET /_vitrant/files` | The file table | `no-store` | Adapter |

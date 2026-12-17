@@ -392,6 +392,7 @@ Read this when you set up the router, a proxy, or a firewall.
 | `GET /_vitrant/leave-preview?to=` | 303, and the cookie is removed | `no-store` | Link of your preview notice |
 | `GET /_vitrant/site-preview/<address>` | The page of a launch, 404, 403, 410, or a redirect | `no-store`, `noindex, nofollow`, `frame-ancestors 'none'` | Person who previews a launch |
 | `POST /_vitrant/revalidate` | `{ ok, event, paths, locales }`, 400, 401, 413, or 503 | `no-store` | Webhook of Vitrant |
+| `GET /_vitrant/extension`, `POST /_vitrant/extension/record-source/search`, `POST /_vitrant/extension/record-source/get`, `POST /_vitrant/extension/form-destination/submit` | The description of the record sources and form destinations, or their answers. 401 for every refused call. Only for a frontend that serves record sources or form destinations. See [Record sources](delivery.md#record-sources) and [A form destination of the frontend](delivery.md#a-form-destination-of-the-frontend) | `no-store` | The Vitrant API |
 | `GET /_vitrant/menus?locale=&edit=1&sitePreview=1` | `{ menus }` | `no-store`, or `private` with rules | Browser |
 | `GET /_vitrant/settings?locale=&edit=1` | `{ settings }` | `no-store` | Browser |
 | `GET /_vitrant/files?locale=` | The file route table of a language | `no-store` | Browser or your own code |
@@ -403,6 +404,8 @@ Read this when you set up the router, a proxy, or a firewall.
 | `GET /sitemap.xml`, `/robots.txt` | Yours | Revalidate | Search engine |
 
 The paths below `/_vitrant/` are fixed. The admin, the webhook, and the browser helpers of the adapter packages use them. Do not rename them.
+
+`/_vitrant/extension` and the paths below it are called by the server of Vitrant, signed with `VITRANT_EXTENSION_SECRET`. They belong to no site. In the mode for several sites, let them pass before the step that finds the site, as `/_vitrant/revalidate` does. A proxy or firewall must let the Vitrant API reach them.
 
 The paths `/_vitrant/board` and `/_vitrant/samples/` belong to the theme library. A frontend of your own does not serve them.
 
@@ -1277,7 +1280,7 @@ Read this when you write the routes for menus, settings, files, forms, assets, a
 
 A missing `locale` means the default language. A language that the deployment does not serve answers 404 with `The locale "<language>" is not served.`
 
-The forms relay replaces the site of the body with your site. It forwards `x-forwarded-for` only when you trust your proxy, because Vitrant limits submissions by address. See [delivery.md](./delivery.md#forms).
+The forms relay replaces the site of the body with your site. It forwards `x-forwarded-for` only when you trust your proxy, because Vitrant limits submissions by address. See [delivery.md](./delivery.md#forms). The relay passes the answer and its status on as they are, so `message` of a success and the refusal `destination-refused` reach the browser.
 
 - Always give the browser these routes. Never let the browser call Vitrant for content, because the Vitrant address can be private.
 

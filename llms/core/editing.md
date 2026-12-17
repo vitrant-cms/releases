@@ -778,7 +778,7 @@ The rules read the content and the declarations of your manifest. They do not re
 | `section-style-under-count`, `section-style-over-count`, `section-style-tiles-same-weight` | The items do not fit the section style | Declare correct counts for each style |
 | `page-content-missing`, `document-accessibility-unknown` | A page without its main content, or a document without a statement | The editor adds it |
 
-The render of a draft also reports problems. Examples are `unknown-block-type`, `unresolved-reference`, `asset-missing`, `link-target-missing`, `link-target-unpublished`, `form-destination-missing`, `input-outside-form`, `nested-form`, `quarantine-block`, and `migration-failed`. Each message names the cause. `heading-anchor-unpinned` is a warning that tells the editor which anchor address a heading gets.
+The render of a draft also reports problems. Examples are `unknown-block-type`, `unresolved-reference`, `asset-missing`, `link-target-missing`, `link-target-unpublished`, `form-destination-missing`, `input-outside-form`, `nested-form`, `quarantine-block`, and `migration-failed`. Each message names the cause. `heading-anchor-unpinned` is a warning that tells the editor which anchor address a heading gets. `record-missing` is a warning when the source of a record no longer has it, and `record-source-unanswered` is a warning when the source does not answer in time or no extension offers it. Neither one stops a publish.
 
 Block budgets are limits that you declare in the schema with `budget` and `justification`. The admin does not show them. See [content-model.md](content-model.md#lint-budgets-and-ci-checks).
 
