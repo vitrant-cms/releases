@@ -26,7 +26,7 @@ Content is published as snapshots. A snapshot is plain JSON with everything one 
 
 Your work has this order:
 
-1. Connect an adapter package to your project. The stack file shows how.
+1. Connect an adapter package to your project. The files of your stack show how.
 2. Declare blocks and templates. See [content-model.md](./content-model.md).
 3. Write one component for each block, and the page, menu, and not-found views.
 4. Create a site in the admin, then push the manifest from your build.
@@ -65,7 +65,7 @@ Read this when you set up the dependencies of the project.
 
 | Package | Add it when | Purpose |
 | --- | --- | --- |
-| The package of your framework | Vitrant has one for your framework. The stack file names it. | The connection to Vitrant. |
+| The package of your framework | Vitrant has one for your framework. The files of your stack name it. | The connection to Vitrant. |
 | `@vitrant/core` | your code imports from it, or you write your own adapter | The code that every frontend runs: schema types, content sources, rendering rules, the edit protocol, and the edit mode runtime. |
 | `@vitrant/devkit` | your own scripts build, check, or push a manifest, or you write your own adapter | Manifest build, lint, release check, push, types, and the conformance suite. It has `custom-adapter.md`. |
 
@@ -162,7 +162,7 @@ Read this when a word in any file is not clear. A word in bold is the label that
 | promotion gate | The check that activates a manifest only when stored content still passes. The admin says **Promotion gate**. |
 | adapter | The published package that connects a framework to Vitrant. |
 | integration | The part of an adapter that plugs into the build and server of a meta framework or a router. Some stacks use the adapter without one. |
-| stack file | The instruction file for your framework, in the folder above this one. |
+| stack | The instruction files for your framework: a folder of topic files, or one file. The file `llms.txt` in the folder above this one lists them. |
 
 ### Choices of the editor
 
@@ -269,10 +269,11 @@ Read this when you set environment variables.
 
 | Secret | Who creates it, and where you get it | Where it lives | May reach the browser |
 | --- | --- | --- | --- |
-| Manifest token | Set `VITRANT_MANIFEST_TOKEN` on the container and the frontend. See the Docker setup in the core overview. | `VITRANT_MANIFEST_TOKEN` of your build and your development server | Never |
+| Manifest token | Set `VITRANT_MANIFEST_TOKEN` on the container and the frontend. Start the container as in [Start Vitrant with Docker](#start-vitrant-with-docker). | `VITRANT_MANIFEST_TOKEN` of your build and your development server | Never |
 | Webhook secret | The admin creates it, long and random. Open **Settings**, your site, **Webhooks**, and add a webhook. The admin shows the secret one time. | `VITRANT_WEBHOOK_SECRET` of your frontend server | Never |
 | Extension secret | The admin creates it when you connect the address of a frontend that serves record sources or form destinations, or the address of a standalone extension. Open **Settings**, **Extensions**. The admin shows the secret one time. See [extensions.md](./extensions.md). | `VITRANT_EXTENSION_SECRET` of your frontend server. A standalone extension keeps it in its own environment, and `vitrant-extension dev` and `vitrant-extension check` read it from the same variable | Never |
 | Extension token | An administrator makes it for an extension that changes content. Open **Settings**, **Extensions**, and choose **Make a token**. The admin shows the token one time, with the prefix `vxt_`. See [Writes](./extensions.md#writes). | The environment of the extension. No program of Vitrant reads a variable for it, so the author of the extension names the variable | Never |
+| API key | An administrator makes it for a script that writes content, such as an import. Open **Settings**, **API keys**, and choose **Make an API key**. The admin shows the key one time, with the prefix `vak_`. See [import.md](./import.md#the-api-key). | The environment of the script, such as `VITRANT_API_KEY`. No program of Vitrant reads a variable for it | Never |
 | Development key | The admin creates it, with the prefix `vxd_`. A service that you develop on your machine uses it for `vitrant-extension dev`. See [extensions.md](./extensions.md#develop-and-check). | `VITRANT_DEVELOPMENT_KEY` of your shell | Never |
 | Assignment secret | You create it, 16 characters or more. You need it only for experiments and audience rules. | `VITRANT_ASSIGNMENT_SECRET` of your frontend server | Never |
 | Preview token | Vitrant signs one for each preview and preview link. | In the preview address, then in a cookie of your frontend | Yes. It opens only drafts of its scope, and it expires. |
@@ -282,12 +283,14 @@ Read this when you set environment variables.
 
 Published content needs no token. Anyone who can reach the read routes of the API can read published pages.
 
-Start Vitrant with Docker. Use the image tag that matches the major and minor version of your packages.
+### Start Vitrant with Docker
+
+Use the image tag that matches the major and minor version of your packages.
 Generate the token once. Run the frontend in the same shell.
 
 ```sh
 export VITRANT_MANIFEST_TOKEN="$(openssl rand -hex 32)"
-docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.36
+docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.37
 docker logs vitrant-dev
 export VITRANT_API_URL=http://localhost:4400
 export VITRANT_ADMIN_ORIGINS=http://localhost:4400
@@ -318,7 +321,7 @@ The Vitrant install and the packages have their own version numbers. Compatibili
 
 | Format | The packages | The install |
 | --- | --- | --- |
-| Manifest format | `MANIFEST_FORMAT_VERSION` of `@vitrant/core`, now `1.7` | **Settings**, **Installation**, **Manifest format** |
+| Manifest format | `MANIFEST_FORMAT_VERSION` of `@vitrant/core`, now `1.8`, the newest format an install reads. A frontend emits `1.7`, or `1.8` when a field declares `formerName` | **Settings**, **Installation**, **Manifest format** |
 | Editing protocol | `PROTOCOL_VERSION` of `@vitrant/core`, now `2` | **Settings**, **Installation**, **Editing protocol** |
 
 | Rule | Reason |
@@ -344,14 +347,15 @@ Read this when you know your task.
 
 | Your task | Read |
 | --- | --- |
-| Set up the project of your framework | The stack file, in the folder above this one |
+| Set up the project of your framework | The files of your stack, which `llms.txt` in the folder above this one lists. Start with the first one |
 | Declare blocks, fields, slots, templates, menus, and settings | [content-model.md](./content-model.md) |
 | Change a schema of a site with content | [content-model.md](./content-model.md#schema-changes) |
 | Routes, languages, countries, caching, sitemap, search, forms, redirects, head, images | [delivery.md](./delivery.md) |
 | Edit mode, inline editing, drag and drop, previews | [editing.md](./editing.md) |
 | Write or understand an integration for a router or meta framework | [integration.md](./integration.md) |
+| Import content from another system with a script | [import.md](./import.md) |
 | Support a framework without an adapter | The `custom-adapter.md` file of `@vitrant/devkit` |
 
 The file `llms.txt` in the folder above lists every file that your package ships.
 
-Read order for a new site: this file, the stack file, [content-model.md](./content-model.md), [delivery.md](./delivery.md), then [editing.md](./editing.md).
+Read order for a new site: this file, the files of your stack in the order of `llms.txt`, [content-model.md](./content-model.md), [delivery.md](./delivery.md), then [editing.md](./editing.md).

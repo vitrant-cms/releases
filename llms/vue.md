@@ -1,6 +1,6 @@
 # Vitrant frontend with Vue and Vite
 
-Use this file to build a Vitrant frontend with Vue 3, Vite, and vue-router, without Nuxt, on the package `@vitrant/vue`. The result is a server-rendered site with the visual editor, previews, search, forms, and the publish webhook. Read [core/overview.md](core/overview.md) first. If your project uses Nuxt, stop here and read [nuxt.md](nuxt.md).
+Use this file to build a Vitrant frontend with Vue 3, Vite, and vue-router, without Nuxt, on the package `@vitrant/vue`. The result is a server-rendered site with the visual editor, previews, search, forms, and the publish webhook. Read [core/overview.md](core/overview.md) first. If your project uses Nuxt, stop here and read [nuxt/setup.md](nuxt/setup.md).
 
 ## Contents
 
@@ -40,7 +40,7 @@ You build four things.
 
 The data object is the **boot data** (`Boot`). The server builds it, renders the app from it, and writes it into the document. The browser reads it and takes over the same page. The browser never reads content from the Vitrant API.
 
-vue-router only selects the view: the edit view for `/_vitrant/edit`, the page view for all other addresses. Content links are plain `<a>` elements, so each navigation loads a new document. Never use `<RouterLink>` for a content link: the server decides the status, the redirects, the files, the cache headers, and the preview cookie of each address.
+vue-router only selects the view: the edit view for `/_vitrant/edit`, the page view for all other addresses. Content links are plain `<a>` elements, so each navigation loads a new document. Never use `<RouterLink>` for a content link: the server decides the status, the redirects, the files, the cache headers, and the preview cookie of each address. Add no catch-all route of your own to the router, and no route with one parameter such as `/:slug`: the page view answers every address, and a second route that matches every address, or every address with one part, takes the page away. A route under a fixed prefix, such as `/blog/:slug`, takes only the addresses under that prefix from the page view. Use a prefix that the CMS has no pages under.
 
 ### Pick the setup
 
@@ -132,12 +132,12 @@ Read this when you install the tools.
 | `vue` | 3.5 | |
 | `vue-router` | 5 | |
 | `vite` | 8 | With `@vitejs/plugin-vue` 6 |
-| `@unhead/vue` | 2 | The head of the page |
+| `@unhead/vue` | 3 | The head of the page |
 | `sirv` | 3 | Serves the built client files |
 | `typescript` | `~6.0.3` | With `vue-tsc` 3 |
-| `@vitrant/vue` | 0.36 | This file describes this version |
-| `@vitrant/devkit` | 0.36 | The manifest script, and checks of served pages |
-| Vitrant API and admin | 0.36 | The install that these packages come with |
+| `@vitrant/vue` | 0.37 | This file describes this version |
+| `@vitrant/devkit` | 0.37 | The manifest script, and checks of served pages |
+| Vitrant API and admin | 0.37 | The install that these packages come with |
 
 Get these facts from the operator of Vitrant before you start. Do not guess them.
 
@@ -159,7 +159,7 @@ Read this when you create the project.
 1. Create an empty folder and go into it.
 2. Write `pnpm-workspace.yaml`. `@vitrant/vue` names `nuxt` as a peer dependency. The first two keys stop pnpm from installing Nuxt. The `allowBuilds` key answers pnpm about each dependency with a build script: without it, a clean install stops with `ERR_PNPM_IGNORED_BUILDS`.
 
-```text file=pnpm-workspace.yaml
+```text
 autoInstallPeers: false
 peerDependencyRules:
   ignoreMissing:
@@ -170,11 +170,11 @@ allowBuilds:
   vue-demi: false
 ```
 
-3. Write `package.json`. The `...` line stands for the `dependencies` and `devDependencies` that step 4 adds.
+3. Write `package.json`. A line with only `...` stands for lines that you do not copy from this guide. The first one stands for the `name` of your project. The second one stands for the `dependencies` and `devDependencies` that step 4 adds.
 
 ```json file=package.json
 {
-  "name": "my-site",
+...
   "private": true,
   "type": "module",
   "scripts": {
@@ -196,7 +196,7 @@ allowBuilds:
 
 ```bash
 pnpm add @vitrant/vue @vitrant/devkit
-pnpm add vue@^3.5 vue-router@^5 @unhead/vue@^2 sirv@^3
+pnpm add vue@^3.5 vue-router@^5 @unhead/vue@^3 sirv@^3
 pnpm add -D vite@^8 @vitejs/plugin-vue@^6 typescript@~6.0.3 vue-tsc@^3 @types/node@^24
 ```
 
@@ -216,6 +216,7 @@ const config: FrontendOptions = {
   siteId,
   frontendId: 'web',
   source: 'api',
+...
   notFoundPath: '/404',
   delivery: { defaultMode: 'server-rendered', revalidateSeconds: 60 },
   search: { mode: 'published', resultsPath: '/search' },
@@ -224,7 +225,7 @@ const config: FrontendOptions = {
 export default config
 ```
 
-Add `search` only for a site with search. `mode` and `resultsPath` must equal **Mode** and **Results path** under **Site search** in the site settings, so read them there first. `/search` is an example.
+The `...` line stands for the language options of your project. Do not copy it. Add `search` only for a site with search. `mode` and `resultsPath` must equal **Mode** and **Results path** under **Site search** in the site settings, so read them there first. `/search` is an example.
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
@@ -427,9 +428,9 @@ The paths below `/_vitrant/` are fixed. Do not rename them. This server needs no
 import { createApp, createSSRApp } from 'vue'
 import type { RouterHistory } from 'vue-router'
 import App from './App.vue'
+import { createVitrantRouter } from './router.ts'
 import { BOOT_KEY } from './vitrant/composables.ts'
 import type { Boot } from './vitrant/types.ts'
-import { createVitrantRouter } from './router.ts'
 
 export function createVitrantApp(boot: Boot, history: RouterHistory) {
   const app = boot.view === 'edit' ? createApp(App) : createSSRApp(App)
@@ -504,10 +505,10 @@ import {
   provideVitrantConsent,
 } from '@vitrant/vue'
 import { RouterView } from 'vue-router'
-import { createLinkedConsent } from './vitrant/consent.ts'
-import CookieBanner from './vitrant/CookieBanner.vue'
-import { registry } from './vitrant/registry.ts'
 import manifest from './generated/manifest.json'
+import CookieBanner from './vitrant/CookieBanner.vue'
+import { createLinkedConsent } from './vitrant/consent.ts'
+import { registry } from './vitrant/registry.ts'
 
 provideBlockRegistry(registry)
 provideImageWidths(createImageWidthPolicy(imageWidthTable(manifest as unknown as Manifest)))
@@ -516,7 +517,11 @@ provideVitrantConsent(createLinkedConsent())
 
 <template>
   <RouterView />
-  <CookieBanner question="May we set cookies for videos, maps, and page tests?" yes="Yes" no="No" />
+  <CookieBanner
+    question="May we set cookies for videos, maps, and page tests?"
+    yes="Yes"
+    no="No"
+  />
 </template>
 ```
 
@@ -570,7 +575,7 @@ import {
   type VitrantPreviewState,
   type VitrantPublicConfig,
 } from '@vitrant/vue'
-import { computed, type ComputedRef, type InjectionKey, inject, type Ref } from 'vue'
+import { type ComputedRef, computed, type InjectionKey, inject, type Ref } from 'vue'
 import type { Boot } from './types.ts'
 
 export const BOOT_KEY: InjectionKey<Boot> = Symbol('boot')
@@ -629,8 +634,8 @@ export function useFormSubmit(form: () => string) {
 
 ```vue file=src/views/PageView.vue
 <script setup lang="ts">
-import { sitePathUrl, VitrantPageHost } from '@vitrant/vue'
 import { useHead } from '@unhead/vue'
+import { sitePathUrl, VitrantPageHost } from '@vitrant/vue'
 import SiteShell from '../components/SiteShell.vue'
 import { useBoot } from '../vitrant/composables.ts'
 import EntryPage from './EntryPage.vue'
@@ -647,12 +652,21 @@ if (boot.view === 'error') {
 
 <template>
   <SearchPage v-if="boot.view === 'search'" />
-  <VitrantPageHost v-else-if="boot.view === 'page' && boot.page" :state="boot.page" :page="EntryPage" :experiments="boot.experiments" />
+  <VitrantPageHost
+    v-else-if="boot.view === 'page' && boot.page"
+    :state="boot.page"
+    :page="EntryPage"
+    :experiments="boot.experiments"
+  />
   <SiteShell v-else>
     <main>
       <h1>{{ boot.message }}</h1>
-      <p><a :href="home">Go to the start page</a></p>
-      <p v-if="search"><a :href="search">Search the site</a></p>
+      <p>
+        <a :href="home">Go to the start page</a>
+      </p>
+      <p v-if="search">
+        <a :href="search">Search the site</a>
+      </p>
     </main>
   </SiteShell>
 </template>
@@ -662,8 +676,8 @@ if (boot.view === 'error') {
 
 ```vue file=src/views/EntryPage.vue
 <script setup lang="ts">
-import { useVitrantPage, VitrantSnapshotView } from '@vitrant/vue'
 import { useHead } from '@unhead/vue'
+import { useVitrantPage, VitrantSnapshotView } from '@vitrant/vue'
 import PreviewNotice from '../components/PreviewNotice.vue'
 import SiteShell from '../components/SiteShell.vue'
 
@@ -675,7 +689,9 @@ useHead(page.head)
   <PreviewNotice />
   <SiteShell :versions="page.languageVersions">
     <main>
-      <h1 v-if="page.snapshot.template === 'article'">{{ page.snapshot.properties['title'] }}</h1>
+      <h1 v-if="page.snapshot.template === 'article'">
+        {{ page.snapshot.properties['title'] }}
+      </h1>
       <VitrantSnapshotView :snapshot="page.snapshot" :render-mode="page.renderMode" :asset-base-url="page.assetBaseUrl" />
     </main>
   </SiteShell>
@@ -716,7 +732,10 @@ const home = sitePathUrl(boot.site, boot.locale, '/')
     <LanguageSwitch v-if="versions" :versions="versions" />
   </header>
   <slot />
-  <footer v-if="footerMenu || settings['footerNote']" class="site-footer">
+  <footer
+    v-if="footerMenu || settings['footerNote']"
+    class="site-footer"
+  >
     <nav v-if="footerMenu" aria-label="Footer">
       <ul>
         <VitrantSnapshotView :snapshot="footerMenu" :route="boot.url" :asset-base-url="boot.site.assetBaseUrl" />
@@ -733,15 +752,16 @@ The admin loads `/_vitrant/edit` in a frame and sends the draft over messages. `
 
 ```vue file=src/views/EditView.vue
 <script setup lang="ts">
+import { useHead } from '@unhead/vue'
 import {
   asSiteId,
   createEditSession,
   createWindowTransport,
   describeSessionState,
   EDIT_PAGE_STYLES,
+  type EditSession,
   editLocaleOf,
   editPathOf,
-  type EditSession,
   type Manifest,
   parentOriginHint,
   resolveSettings,
@@ -749,18 +769,15 @@ import {
   type SiteSettings,
   VitrantEditView,
 } from '@vitrant/vue'
-import { useHead } from '@unhead/vue'
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import SiteShell from '../components/SiteShell.vue'
-import { DRAFT_SETTINGS_KEY, useVitrantSite } from '../vitrant/composables.ts'
 import manifest from '../generated/manifest.json'
+import { DRAFT_SETTINGS_KEY, useVitrantSite } from '../vitrant/composables.ts'
 
 const config = useVitrantSite()
 const route = useRoute()
-const query = Object.fromEntries(
-  Object.entries(route.query).flatMap(([name, value]) => (typeof value === 'string' ? [[name, value]] : [])),
-)
+const query = Object.fromEntries(Object.entries(route.query).flatMap(([name, value]) => (typeof value === 'string' ? [[name, value]] : [])))
 const locale = editLocaleOf(config, query)
 const path = editPathOf(config, query)
 const kind = query['kind']
@@ -859,25 +876,58 @@ Selection, inline typing, **Add** in a slot, drag and drop, and the context menu
 Your styles are yours. `entry-client.ts` imports `src/styles.css`, so Vite writes it into the head of the production build. In development the styles load with the script. This sheet ships no look. It holds what a function needs, and each `--your-` name stands for a value of your design. When the user gave no design, ask the user before you write styles, see [core/editing.md](core/editing.md#who-decides-the-look). Make the preview notice stand out from the page.
 
 ```text file=src/styles.css
-body { /* your styles here */ }
-main, .site-header, .site-footer { max-width: var(--your-page-width); margin-inline: auto; padding-inline: var(--your-page-padding); }
-img { max-width: 100%; height: auto; }
-.columns-items { display: grid; gap: var(--your-gap); }
-@media (min-width: 48rem) {
-  .columns-items { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-  .columns-items:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body {
+  /* your styles here */
 }
-.preview-notice { max-width: var(--your-page-width); margin-inline: auto; padding-inline: var(--your-page-padding); }
-.table-scroll { overflow-x: auto; }
-.honeypot { position: absolute; left: -10000px; }
-iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; }
+main,
+.site-header,
+.site-footer {
+  max-width: var(--your-page-width);
+  margin-inline: auto;
+  padding-inline: var(--your-page-padding);
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+.columns-items {
+  display: grid;
+  gap: var(--your-gap);
+}
+@media (min-width: 48rem) {
+  .columns-items {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .columns-items:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.preview-notice {
+  max-width: var(--your-page-width);
+  margin-inline: auto;
+  padding-inline: var(--your-page-padding);
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.honeypot {
+  position: absolute;
+  left: -10000px;
+}
+iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
 ```
 
 ### The server
 
 `server/settings.ts` reads the options once at start. It reads the languages from the site, and the manifest from `src/generated/manifest.json`.
 
-```ts file=server/settings.ts
+```ts file=server/settings.ts step
 import { readFile } from 'node:fs/promises'
 import { adminOriginsOf, type Manifest, type VitrantPublicConfig } from '@vitrant/vue'
 import {
@@ -893,8 +943,8 @@ import {
   nonEmpty,
   parseDeliveryConfig,
   type RequestSite,
-  searchSettingsOf,
   type SignalMapping,
+  searchSettingsOf,
   signalMappingOf,
   siteUrlOf,
   variableSourceOf,
@@ -1099,14 +1149,14 @@ export async function proxyFile(
 
 `server/content.ts` turns an address into page content. It decides between the published page and the draft, applies the rules about the visitor, and builds the page state.
 
-```ts file=server/content.ts
+```ts file=server/content.ts step
 import { randomBytes } from 'node:crypto'
 import {
   alternateLinksOf,
   countryVersionsOf,
+  type DraftLookup,
   deliveryModeOfSnapshot,
   deploymentOriginOf,
-  type DraftLookup,
   draftResolutionOf,
   fetchDraft,
   fetchPreviewViewAs,
@@ -1115,19 +1165,19 @@ import {
   pageStateOf,
   pageUrlOf,
   previewTokenOf,
-  requestPageStateOf,
   type ResolveResponse,
+  requestPageStateOf,
   resolveServed,
   routeSplitOf,
   servedElsewhereOf,
   servesLocale,
   sitePreviewAnswerOf,
   sitePreviewMenusOf,
+  type VitrantPageState,
   viewAsPreviewOf,
   visitorPageOf,
   visitorPreviewOf,
   visitorSeedFromBytes,
-  type VitrantPageState,
 } from '@vitrant/vue/server'
 import type { VitrantServer } from './settings.ts'
 
@@ -1272,7 +1322,10 @@ function decide(vitrant: VitrantServer, visit: Visit, resolution: ResolveRespons
 
 export async function pageContent(vitrant: VitrantServer, visit: Visit, sitePreview = false): Promise<PageContent> {
   const { dropPreview, ...resolved } = await resolveAddress(vitrant, visit, sitePreview)
-  const content = { ...decide(vitrant, visit, resolved), ...(dropPreview === undefined ? {} : { dropPreview }) }
+  const content = {
+    ...decide(vitrant, visit, resolved),
+    ...(dropPreview === undefined ? {} : { dropPreview }),
+  }
   const { resolution } = content
   const snapshot = resolution.snapshot
   if (snapshot === undefined) {
@@ -1307,11 +1360,16 @@ export async function entryContent(vitrant: VitrantServer, visit: Visit, entryId
   if (snapshot === undefined) {
     return content
   }
-  const state = requestPageStateOf(content.resolution, snapshot, { ...vitrant.site, basePath: '' }, {
-    origin: visit.origin,
-    hosted: true,
-    pageUrl: `${visit.origin}${visit.pathname}`,
-  })
+  const state = requestPageStateOf(
+    content.resolution,
+    snapshot,
+    { ...vitrant.site, basePath: '' },
+    {
+      origin: visit.origin,
+      hosted: true,
+      pageUrl: `${visit.origin}${visit.pathname}`,
+    },
+  )
   return { ...content, state }
 }
 
@@ -1373,16 +1431,16 @@ import {
   frameAncestorsPolicy,
   PREVIEW_COOKIE,
   previewTokenOf,
+  type RequestAnswer,
+  type RequestLookups,
   readRouteTables,
   readSiteSettings,
   redirectTargetOf,
-  type RequestAnswer,
   requestDecisionOf,
-  type RequestLookups,
   requestOriginOf,
   resolveServed,
-  sitePreviewAnswerOf,
   SOURCE_UNAVAILABLE,
+  sitePreviewAnswerOf,
 } from '@vitrant/vue'
 import sirv from 'sirv'
 import type { ViteDevServer } from 'vite'
@@ -1390,7 +1448,7 @@ import type { Boot } from '../src/vitrant/types.ts'
 import { entryContent, menusFor, type PageContent, pageContent, SiteUnavailableError, splitOf, type Visit } from './content.ts'
 import { cookie, header, isFramed, isSecure, previewCookie, proxyFile, requestHeaders, send, sendText } from './http.ts'
 import { answerRoute, type Caches } from './routes.ts'
-import { type VitrantServer, loadVitrant } from './settings.ts'
+import { loadVitrant, type VitrantServer } from './settings.ts'
 
 const dev = process.argv.includes('--dev')
 const port = Number(process.env['PORT'] ?? 3000)
@@ -1419,7 +1477,15 @@ const lookups: RequestLookups = {
   fileRoute: (locale, path, fresh) => caches.files.route(locale, path, { fresh }).catch(() => undefined),
   sitePreview: ({ path, locale, token }) =>
     sitePreviewAnswerOf(
-      { apiUrl: vitrant.apiUrl, siteId: vitrant.site.siteId, notFoundPath: vitrant.requestSite.notFoundPath, path, locale, token, now: Date.now() },
+      {
+        apiUrl: vitrant.apiUrl,
+        siteId: vitrant.site.siteId,
+        notFoundPath: vitrant.requestSite.notFoundPath,
+        path,
+        locale,
+        token,
+        now: Date.now(),
+      },
       { send: fetch, live: (at, language) => resolveServed(vitrant.source, vitrant.requestSite, at, language).then(liveOnly) },
     ).catch(() => undefined),
   entryPreview: ({ entryId, token }) => fetchDraft(vitrant.apiUrl, { entryId, token }).catch(() => undefined),
@@ -1543,7 +1609,10 @@ async function page(request: IncomingMessage, response: ServerResponse, url: URL
     return
   }
   if (decided.kind === 'redirect') {
-    send(response, decided.status, { ...(headersOf(decided, undefined, visit.secure) as Record<string, string>), location: decided.location })
+    send(response, decided.status, {
+      ...(headersOf(decided, undefined, visit.secure) as Record<string, string>),
+      location: decided.location,
+    })
     return
   }
   if (decided.kind === 'file') {
@@ -1696,7 +1765,15 @@ const schema: BlockSchema = {
   category: 'Content',
   breakpoints: [480, 1024, 1536],
   fields: {
-    title: { type: 'text', label: 'Headline', required: true, inline: true, max: 80, semantics: { role: 'heading', level: 1 }, example: 'Bread from our own oven' },
+    title: {
+      type: 'text',
+      label: 'Headline',
+      required: true,
+      inline: true,
+      max: 80,
+      semantics: { role: 'heading', level: 1 },
+      example: 'Bread from our own oven',
+    },
     intro: { type: 'text', label: 'Introduction', inline: true, multiline: true, max: 240, example: 'We bake every morning from four.' },
     image: { type: 'asset', label: 'Image', accept: ['image'] },
     link: { type: 'link', label: 'Link', kinds: ['internal', 'external'] },
@@ -1729,7 +1806,10 @@ const link = computed(() => {
     <p v-if="link">
       <a :href="link.href" :rel="link.rel?.join(' ')">{{ node.props['linkLabel'] || link.href }}</a>
     </p>
-    <img v-if="image" v-bind="{ ...image.attributes, ...annotate('image') }">
+    <img
+      v-if="image"
+      v-bind="{ ...image.attributes, ...annotate('image') }"
+    >
   </section>
 </template>
 ```
@@ -1853,7 +1933,15 @@ const schema: BlockSchema = {
   schemaVersion: 1,
   category: 'Content',
   fields: {
-    title: { type: 'text', label: 'Title', required: true, inline: true, max: 60, semantics: { role: 'heading', level: 3 }, example: 'Sourdough' },
+    title: {
+      type: 'text',
+      label: 'Title',
+      required: true,
+      inline: true,
+      max: 60,
+      semantics: { role: 'heading', level: 3 },
+      example: 'Sourdough',
+    },
     text: { type: 'text', label: 'Card text', inline: true, multiline: true, max: 160, example: 'Two days of slow rising.' },
     link: { type: 'link', label: 'Link', kinds: ['internal', 'external'] },
   },
@@ -1913,7 +2001,7 @@ Verify:
 
 Read this when a block shows rich text, an image, a link, a table, an embed, or a form.
 
-The props of a published node hold resolved values: image data, listing items, and link references. Read them through the helpers below. For their rules, read [core/delivery.md](core/delivery.md#rendering-helpers). For the signatures, see [nuxt.md](nuxt.md#api-reference), which lists the same package.
+The props of a published node hold resolved values: image data, listing items, and link references. Read them through the helpers below. For their rules, read [core/delivery.md](core/delivery.md#rendering-helpers). For the signatures, see [nuxt/api-reference.md](nuxt/api-reference.md#api-reference), which lists the same package.
 
 | Value | Use | Never |
 | --- | --- | --- |
@@ -1988,7 +2076,14 @@ const schema: BlockSchema = {
   schemaVersion: 1,
   category: 'Media',
   fields: {
-    url: { type: 'text', label: 'Address', validators: ['embed-url'], required: true, max: 500, example: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' },
+    url: {
+      type: 'text',
+      label: 'Address',
+      validators: ['embed-url'],
+      required: true,
+      max: 500,
+      example: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    },
     title: { type: 'text', label: 'Title', required: true, max: 120, semantics: { role: 'none' }, example: 'How we shape a loaf' },
   },
 }
@@ -2010,7 +2105,10 @@ const embed = useVitrantEmbed(
 
 <template>
   <section class="embed" v-bind="annotate()">
-    <iframe v-if="embed.state === 'granted' && embed.frame" v-bind="embed.frame" />
+    <iframe
+      v-if="embed.state === 'granted' && embed.frame"
+      v-bind="embed.frame"
+    />
     <p v-else-if="embed.state === 'consent'">
       {{ embed.label }} is loaded from its service only after you agree.
       <button type="button" @click="embed.grant()">Load it</button>
@@ -2039,13 +2137,33 @@ const schema: BlockSchema = {
   category: 'Forms',
   fields: {
     heading: { type: 'text', label: 'Heading', inline: true, max: 120, semantics: { role: 'heading', level: 2 }, example: 'Write to us' },
-    name: { type: 'text', label: 'Form name', searchable: false, required: true, max: 64, pattern: FORM_NAME_PATTERN.source, patternMessage: 'Use small letters, numbers, and hyphens.', example: 'contact' },
+    name: {
+      type: 'text',
+      label: 'Form name',
+      searchable: false,
+      required: true,
+      max: 64,
+      pattern: FORM_NAME_PATTERN.source,
+      patternMessage: 'Use small letters, numbers, and hyphens.',
+      example: 'contact',
+    },
     destination: { type: 'form-destination', label: 'Send to', required: true },
   },
   slots: {
     fields: {
       label: 'Fields',
-      allow: ['form-text', 'form-email', 'form-tel', 'form-textarea', 'form-select', 'form-checkbox', 'form-radio', 'form-field', 'text', 'form-row'],
+      allow: [
+        'form-text',
+        'form-email',
+        'form-tel',
+        'form-textarea',
+        'form-select',
+        'form-checkbox',
+        'form-radio',
+        'form-field',
+        'text',
+        'form-row',
+      ],
       defaultItem: { type: 'form-text', props: { answer: { label: 'Your name', name: 'name', input: 'text', required: true } } },
       addLabel: 'Add field',
       min: 1,
@@ -2093,9 +2211,16 @@ async function send(event: Event): Promise<void> {
 <template>
   <section class="form" v-bind="annotate()">
     <h2 v-bind="annotate('heading')">{{ node.props['heading'] }}</h2>
-    <form v-if="!sent" method="post" novalidate @submit.prevent="send">
+    <form
+      v-if="!sent"
+      method="post"
+      novalidate
+      @submit.prevent="send"
+    >
       <VitrantSlot name="fields" />
-      <label class="honeypot" aria-hidden="true">Leave this empty <input :name="HONEYPOT_FIELD" tabindex="-1" autocomplete="off"></label>
+      <label class="honeypot" aria-hidden="true">Leave this empty
+        <input :name="HONEYPOT_FIELD" tabindex="-1" autocomplete="off">
+      </label>
       <button type="submit">Send</button>
     </form>
     <p role="status">{{ status }}</p>
@@ -2103,19 +2228,32 @@ async function send(event: Event): Promise<void> {
 </template>
 ```
 
-Each field block has the same shape. Only `type`, `label`, and `input` change. These are the field blocks of a form. Declare one block type for each input type.
+Each field block has the same shape. Only `type`, `label`, `description`, and `input` change. Declare one block type for each input type. The block type names are examples. Vitrant reads the field type `form-input`, not the name of the block.
 
-| Block type | `input` |
-| --- | --- |
-| `form-text` | `text` |
-| `form-email` | `email` |
-| `form-tel` | `tel` |
-| `form-textarea` | `textarea` |
-| `form-select` | `select` |
-| `form-checkbox` | `checkbox` |
-| `form-radio` | `radio` |
+| Block type | Files | `input` |
+| --- | --- | --- |
+| `form-text` | `FormText.schema.ts`, `FormText.vue` | `text` |
+| `form-email` | `FormEmail.schema.ts`, `FormEmail.vue` | `email` |
+| `form-tel` | `FormTel.schema.ts`, `FormTel.vue` | `tel` |
+| `form-textarea` | `FormTextarea.schema.ts`, `FormTextarea.vue` | `textarea` |
+| `form-select` | `FormSelect.schema.ts`, `FormSelect.vue` | `select` |
+| `form-checkbox` | `FormCheckbox.schema.ts`, `FormCheckbox.vue` | `checkbox` |
+| `form-radio` | `FormRadio.schema.ts`, `FormRadio.vue` | `radio` |
 
-The block type names are examples. Vitrant reads the field type `form-input`, not the name of the block.
+```ts file=src/blocks/FormText.schema.ts
+import type { BlockSchema } from '@vitrant/vue'
+
+const schema: BlockSchema = {
+  type: 'form-text',
+  label: 'Short text',
+  description: 'A short text field for a form.',
+  schemaVersion: 1,
+  internal: true,
+  category: 'interaction',
+  fields: { answer: { type: 'form-input', input: 'text', label: 'Form input', required: true } },
+}
+export default schema
+```
 
 ```ts file=src/blocks/FormEmail.schema.ts
 import type { BlockSchema } from '@vitrant/vue'
@@ -2132,29 +2270,198 @@ const schema: BlockSchema = {
 export default schema
 ```
 
-```vue
+```ts file=src/blocks/FormTel.schema.ts
+import type { BlockSchema } from '@vitrant/vue'
+
+const schema: BlockSchema = {
+  type: 'form-tel',
+  label: 'Phone number',
+  description: 'A phone number field for a form.',
+  schemaVersion: 1,
+  internal: true,
+  category: 'interaction',
+  fields: { answer: { type: 'form-input', input: 'tel', label: 'Form input', required: true } },
+}
+export default schema
+```
+
+```ts file=src/blocks/FormTextarea.schema.ts
+import type { BlockSchema } from '@vitrant/vue'
+
+const schema: BlockSchema = {
+  type: 'form-textarea',
+  label: 'Long text',
+  description: 'A long text field for a form.',
+  schemaVersion: 1,
+  internal: true,
+  category: 'interaction',
+  fields: { answer: { type: 'form-input', input: 'textarea', label: 'Form input', required: true } },
+}
+export default schema
+```
+
+```ts file=src/blocks/FormSelect.schema.ts
+import type { BlockSchema } from '@vitrant/vue'
+
+const schema: BlockSchema = {
+  type: 'form-select',
+  label: 'Choice',
+  description: 'A choice field for a form.',
+  schemaVersion: 1,
+  internal: true,
+  category: 'interaction',
+  fields: { answer: { type: 'form-input', input: 'select', label: 'Form input', required: true } },
+}
+export default schema
+```
+
+```ts file=src/blocks/FormCheckbox.schema.ts
+import type { BlockSchema } from '@vitrant/vue'
+
+const schema: BlockSchema = {
+  type: 'form-checkbox',
+  label: 'Checkbox',
+  description: 'A checkbox field for a form.',
+  schemaVersion: 1,
+  internal: true,
+  category: 'interaction',
+  fields: { answer: { type: 'form-input', input: 'checkbox', label: 'Form input', required: true } },
+}
+export default schema
+```
+
+```ts file=src/blocks/FormRadio.schema.ts
+import type { BlockSchema } from '@vitrant/vue'
+
+const schema: BlockSchema = {
+  type: 'form-radio',
+  label: 'Radio group',
+  description: 'A radio group field for a form.',
+  schemaVersion: 1,
+  internal: true,
+  category: 'interaction',
+  fields: { answer: { type: 'form-input', input: 'radio', label: 'Form input', required: true } },
+}
+export default schema
+```
+
+The seven components are the same. Each one draws the shared component `VisitorInput.vue`:
+
+```vue file=src/blocks/FormText.vue
+<template>
+  <VisitorInput :node="node" :context="context" />
+</template>
 <script setup lang="ts">
-import { type BlockProps, formInputAttributes, isEditMode, useAnnotate, useVitrantFormInput } from '@vitrant/vue'
+import type { BlockProps } from '@vitrant/vue'
+import VisitorInput from '../components/VisitorInput.vue'
+
+defineProps<BlockProps>()
+</script>
+```
+
+Write `FormEmail.vue`, `FormTel.vue`, `FormTextarea.vue`, `FormSelect.vue`, `FormCheckbox.vue`, and `FormRadio.vue` with the same content.
+
+`src/components/VisitorInput.vue` draws each input type, the help, the issue, and the notice of edit mode:
+
+```vue file=src/components/VisitorInput.vue
+<template>
+  <div
+    v-if="answer"
+    class="form-field"
+    :class="`form-field--${answer.input}`"
+    v-bind="annotate()"
+  >
+    <fieldset
+      v-if="answer.input === 'radio'"
+      class="form-field__group"
+      :aria-describedby="attributes?.['aria-describedby']"
+    >
+      <legend class="form-field__label">
+        {{ answer.label }}<span v-if="answer.required" aria-hidden="true"> *</span>
+      </legend>
+      <label v-for="choice in answer.choices" :key="choice.value" class="form-field__check">
+        <input
+          type="radio"
+          :name="answer.name"
+          :value="choice.value"
+          :required="answer.required"
+        >
+        <span>{{ choice.label }}</span>
+      </label>
+    </fieldset>
+    <label v-else-if="answer.input === 'checkbox'" class="form-field__check" :for="id">
+      <input v-bind="attributes">
+      <span>
+        <VitrantRichText :value="answer.label" :components="labelComponents" />
+        <span v-if="answer.required" aria-hidden="true">&nbsp;*</span>
+      </span>
+    </label>
+    <template v-else>
+      <label :for="id" class="form-field__label">
+        {{ answer.label }}<span v-if="answer.required" aria-hidden="true"> *</span>
+      </label>
+      <textarea
+        v-if="answer.input === 'textarea'"
+        rows="5"
+        v-bind="attributes"
+        :placeholder="answer.placeholder"
+      />
+      <select v-else-if="answer.input === 'select'" v-bind="attributes">
+        <option value="">{{ answer.placeholder ?? 'Choose' }}</option>
+        <option v-for="choice in answer.choices" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
+      </select>
+      <input v-else v-bind="attributes" :placeholder="answer.placeholder">
+    </template>
+    <p v-if="answer.help" :id="`${id}-help`" class="form-field__note">{{ answer.help }}</p>
+    <p
+      v-if="issue"
+      :id="`${id}-error`"
+      class="form-field__error"
+      role="alert"
+    >
+      {{ issue.message }}
+    </p>
+  </div>
+  <div v-else-if="isEditMode(context)" class="form-field" v-bind="annotate()">
+    <p class="form-field__incomplete">
+      <template v-if="repeated">Another field of this form has this name, so visitors do not see this field.</template>
+      <template v-else-if="gap">Visitors do not see this field. Its
+        <strong>{{ gap }}</strong>
+        setting is not complete.</template>
+      <template v-else>Visitors do not see this field. Its settings are not complete.</template>
+    </p>
+  </div>
+</template>
+
+<script setup lang="ts">
+import {
+  type BlockProps,
+  formInputAttributes,
+  formInputProblems,
+  isEditMode,
+  type RichTextComponents,
+  useAnnotate,
+  useVitrantFormInput,
+  VitrantRichText,
+} from '@vitrant/vue'
 import { computed, inject } from 'vue'
 import { FORM_ISSUES_KEY } from '../vitrant/composables.ts'
 
 const props = defineProps<BlockProps>()
 const annotate = useAnnotate()
 const answer = useVitrantFormInput('answer')
+const repeated = computed(() => {
+  const repeats = props.node.props['_formRepeated']
+  return Array.isArray(repeats) && repeats.includes('answer')
+})
 const issues = inject(FORM_ISSUES_KEY, undefined)
-const id = computed(() => `field-${props.context.occurrenceId}`)
 const issue = computed(() => issues?.value.find((item) => item.field === answer.value?.name))
-const attributes = computed(() => answer.value && formInputAttributes(answer.value, id.value, issue.value !== undefined))
+const id = computed(() => `field-${props.node.occurrenceId}-answer`)
+const attributes = computed(() => answer.value && formInputAttributes(answer.value, id.value, Boolean(issue.value)))
+const labelComponents: RichTextComponents = { nodes: {}, marks: { bold: 'strong', italic: 'em', link: 'a' } }
+const SETTING_LABELS: Readonly<Record<string, string>> = { name: 'Field name', label: 'Label', choices: 'Choices' }
+const gap = computed(() => SETTING_LABELS[formInputProblems(props.node.props['answer'])[0]?.setting ?? ''])
 </script>
-
-<template>
-  <p v-if="answer" v-bind="annotate()">
-    <label :for="id">{{ answer.label }}</label>
-    <input v-bind="attributes" :placeholder="answer.placeholder">
-    <span v-if="issue" :id="`${id}-error`">{{ issue.message }}</span>
-  </p>
-  <p v-else-if="isEditMode(context)" v-bind="annotate()">Visitors do not see this field. Its settings are not complete.</p>
-</template>
 ```
 
 `useVitrantFormInput(key)` takes the key of the field and returns a computed value. The value is `undefined` when the stored value is not complete, or when an earlier field of the form has the same name. Draw nothing for a visitor then, and a notice in edit mode. Otherwise it holds `input`, `name`, `label`, `required`, and, when set, `help`, `placeholder`, `autocomplete`, and `choices`. `formInputAttributes(answer, id, invalid)` gives `id`, `name`, `required`, `type`, `autocomplete`, `aria-invalid`, and `aria-describedby` for an `input`. It adds no class and no style. `formInputProblems(value)` lists what is wrong with a stored value. Each problem has a `message`, and a `setting` when one setting caused it. Use it to name the setting in the notice of edit mode.
@@ -2173,6 +2480,44 @@ Show `answer.help` under the input in an element with the id `<id>-help`, and th
 
 A form can hold a row block that has slots of its own, and each slot holds field blocks. Draw the slots with `VitrantSlot`. Vitrant reads the fields of a form in the order of the page, also inside rows.
 
+```ts file=src/blocks/FormRow.schema.ts
+import type { BlockSchema } from '@vitrant/vue'
+
+const fields = {
+  allow: ['form-text', 'form-email', 'form-tel', 'form-textarea', 'form-select', 'form-checkbox', 'form-radio', 'form-field', 'text'],
+  max: 1,
+}
+const schema: BlockSchema = {
+  type: 'form-row',
+  label: 'Row of fields',
+  description: 'Two cells for questions in the same form.',
+  schemaVersion: 1,
+  internal: true,
+  fields: {},
+  slots: { first: { label: 'First cell', ...fields }, second: { label: 'Second cell', ...fields } },
+}
+export default schema
+```
+
+```vue file=src/blocks/FormRow.vue
+<template>
+  <div class="form-row" v-bind="annotate()">
+    <div>
+      <VitrantSlot name="first" />
+    </div>
+    <div>
+      <VitrantSlot name="second" />
+    </div>
+  </div>
+</template>
+<script setup lang="ts">
+import { type BlockProps, useAnnotate, VitrantSlot } from '@vitrant/vue'
+
+defineProps<BlockProps>()
+const annotate = useAnnotate()
+</script>
+```
+
 The old block `form-field` stays for forms that exist. Do not use it for a new form.
 
 ```ts file=src/blocks/FormField.schema.ts
@@ -2188,10 +2533,26 @@ const schema: BlockSchema = {
   category: 'Forms',
   fields: {
     label: { type: 'text', label: 'Label', required: true, inline: true, max: 80, example: 'Your email' },
-    name: { type: 'text', label: 'Field name', searchable: false, required: true, max: 64, pattern: FORM_FIELD_NAME_SCHEMA_PATTERN, patternMessage: 'Start with a letter. Use letters, numbers, - and _.', example: 'email' },
+    name: {
+      type: 'text',
+      label: 'Field name',
+      searchable: false,
+      required: true,
+      max: 64,
+      pattern: FORM_FIELD_NAME_SCHEMA_PATTERN,
+      patternMessage: 'Start with a letter. Use letters, numbers, - and _.',
+      example: 'email',
+    },
     kind: { type: 'enum', label: 'Kind', required: true, options: ['text', 'email', 'tel', 'textarea', 'select', 'checkbox'] },
     required: { type: 'boolean', label: 'Required' },
-    options: { type: 'text', label: 'Choices', searchable: false, description: 'One choice on each line, for a select.', multiline: true, max: 600 },
+    options: {
+      type: 'text',
+      label: 'Choices',
+      searchable: false,
+      description: 'One choice on each line, for a select.',
+      multiline: true,
+      max: 600,
+    },
   },
 }
 
@@ -2216,13 +2577,39 @@ const issue = computed(() => issues?.value.find((item) => item.field === name.va
 
 <template>
   <p v-if="name" v-bind="annotate()">
-    <label :for="id"><span v-bind="annotate('label')">{{ node.props['label'] }}</span></label>
-    <textarea v-if="kind === 'textarea'" :id="id" :name="name" :required="required" :aria-invalid="issue !== undefined" />
-    <select v-else-if="kind === 'select'" :id="id" :name="name" :required="required" :aria-invalid="issue !== undefined">
+    <label :for="id">
+      <span v-bind="annotate('label')">{{ node.props['label'] }}</span>
+    </label>
+    <textarea
+      v-if="kind === 'textarea'"
+      :id="id"
+      :name="name"
+      :required="required"
+      :aria-invalid="issue !== undefined"
+    />
+    <select
+      v-else-if="kind === 'select'"
+      :id="id"
+      :name="name"
+      :required="required"
+      :aria-invalid="issue !== undefined"
+    >
       <option value="" />
-      <option v-for="option in optionsOf(node.props['options'])" :key="option">{{ option }}</option>
+      <option
+        v-for="option in optionsOf(node.props['options'])"
+        :key="option"
+      >
+        {{ option }}
+      </option>
     </select>
-    <input v-else :id="id" :name="name" :type="kind" :required="required" :aria-invalid="issue !== undefined">
+    <input
+      v-else
+      :id="id"
+      :name="name"
+      :type="kind"
+      :required="required"
+      :aria-invalid="issue !== undefined"
+    >
     <span v-if="issue">{{ issue.message }}</span>
   </p>
   <p v-else-if="isEditMode(context)" v-bind="annotate()">Give this field a name.</p>
@@ -2258,6 +2645,8 @@ Verify:
 ## Templates, menus, settings, and collections
 
 Read this when you add a kind of entry, a menu, site settings, or a list of entries.
+
+To fill a template with content of another system, a script uses the import calls of [core/import.md](core/import.md).
 
 A template is a schema in `src/templates/`. For the format, read [core/content-model.md](core/content-model.md#templates).
 
@@ -2308,7 +2697,13 @@ const schema: TemplateSchema = {
   kind: 'menu',
   fields: {
     title: { type: 'text', label: 'Name', required: true, max: 60 },
-    key: { type: 'text', label: 'Key', description: 'The header shows the menu with the key primary, the footer the menu with the key footer.', required: true, max: 40 },
+    key: {
+      type: 'text',
+      label: 'Key',
+      description: 'The header shows the menu with the key primary, the footer the menu with the key footer.',
+      required: true,
+      max: 40,
+    },
   },
   titleField: 'title',
   root: { allow: ['menu-item'], itemType: 'menu-item', addLabel: 'Add menu item' },
@@ -2353,7 +2748,11 @@ const link = computed(() => {
 
 <template>
   <li v-bind="annotate()">
-    <a :href="link?.href" :rel="link?.rel?.join(' ')" :aria-current="link?.href === context.route ? 'page' : undefined">
+    <a
+      :href="link?.href"
+      :rel="link?.rel?.join(' ')"
+      :aria-current="link?.href === context.route ? 'page' : undefined"
+    >
       <span v-bind="annotate('label')">{{ node.props['label'] }}</span>
     </a>
   </li>
@@ -2578,7 +2977,11 @@ const names = new Intl.DisplayNames([boot.locale], { type: 'language' })
   <nav v-if="versions.length > 1" aria-label="Language" class="languages">
     <ul>
       <li v-for="version in versions" :key="version.locale">
-        <a :href="version.href" :hreflang="version.locale" :aria-current="version.locale === boot.locale ? 'true' : undefined">
+        <a
+          :href="version.href"
+          :hreflang="version.locale"
+          :aria-current="version.locale === boot.locale ? 'true' : undefined"
+        >
           {{ names.of(version.locale) }}
         </a>
       </li>
@@ -2665,8 +3068,9 @@ Read this when you write the other routes, the search page, or the head.
 
 ### The routes file
 
-```ts file=server/routes.ts
+```ts file=server/routes.ts step
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { safeSitePath } from '@vitrant/vue'
 import {
   ASSET_FILES_ROUTE,
   assetFileUpstreamOf,
@@ -2678,17 +3082,16 @@ import {
   formRelayOf,
   leavePreviewOf,
   previewExchangeOf,
-  requestOriginOf,
   REVALIDATE_ROUTE,
+  requestOriginOf,
   revalidatedLocalesOf,
   revalidatedPathsOf,
+  SOURCE_UNAVAILABLE,
   searchRequestOf,
   sitemapOf,
-  SOURCE_UNAVAILABLE,
   verifyRevalidateCall,
   WEBHOOK_HEADERS,
 } from '@vitrant/vue/server'
-import { safeSitePath } from '@vitrant/vue'
 import { header, previewCookie, proxyFile, readBody, requestHeaders, send, sendJson, sendText } from './http.ts'
 import type { VitrantServer } from './settings.ts'
 
@@ -2903,8 +3306,8 @@ The results page is yours. The server renders it when the address is `search.res
 
 ```vue file=src/views/SearchPage.vue
 <script setup lang="ts">
-import { sitePathUrl, type SiteSearchAnswer } from '@vitrant/vue'
 import { useHead } from '@unhead/vue'
+import { type SiteSearchAnswer, sitePathUrl } from '@vitrant/vue'
 import { onMounted, ref } from 'vue'
 import SiteShell from '../components/SiteShell.vue'
 import { useBoot } from '../vitrant/composables.ts'
@@ -2940,13 +3343,17 @@ onMounted(run)
     <main>
       <h1>Search</h1>
       <form role="search" method="get" @submit.prevent="run">
-        <label>Search the site <input v-model="text" type="search" name="q"></label>
+        <label>Search the site
+          <input v-model="text" type="search" name="q">
+        </label>
         <button type="submit">Search</button>
       </form>
       <p v-if="failed" role="alert">Search is not available now.</p>
       <ul v-else-if="answer">
         <li v-for="hit in answer.hits" :key="hit.path">
-          <a :href="sitePathUrl(boot.site, boot.locale, hit.path)">{{ hit.title }}</a>
+          <a :href="sitePathUrl(boot.site, boot.locale, hit.path)">
+            {{ hit.title }}
+          </a>
         </li>
         <li v-if="answer.hits.length === 0">Nothing found.</li>
       </ul>
@@ -2999,9 +3406,9 @@ Do the steps in this order.
 
 1. Write the sources file, `server/sources.ts`. Each export is a source, and the export name is its id.
 
-```ts file=server/sources.ts
+```ts file=server/sources.ts step
 import { defineSource } from '@vitrant/vue/server'
-
+...
 export const products = defineSource<{ name: string; price: { amount: number; currency: string } }>({
   label: { one: 'product', other: 'products' },
   search: (text, context) => findProducts(text, context.limit),
@@ -3009,11 +3416,13 @@ export const products = defineSource<{ name: string; price: { amount: number; cu
 })
 ```
 
+The `...` line stands for your own product store. `findProducts` and `loadProducts` read it. Do not copy it.
+
 `search` returns `{ id, title, subtitle?, image? }` rows for the picker. `get` returns `{ items }`, an object that holds the values of each id it knows. An id it does not know is left out. Add `maxAge` (whole seconds) to the answer of `get` when a page may keep its values only for that time. Add `previews`, a map of id to `{ title, subtitle?, image? }`, so a picked record shows its picture and second line in the admin after a reload. The render of a page ignores `previews`.
 
 2. Read the sources and the secret once, in `loadVitrant()` of `server/settings.ts`. Add `sources`, `extension`, and `recordDeadlineMs` to `VitrantServer`. Without a secret, never call `extensionHandler()`. Answer 404 with no body and `cache-control: no-store` to every request at `/_vitrant/extension` and below, and write one line to the log, once for the process, that names `VITRANT_EXTENSION_SECRET`. `name` is the name of your frontend in the admin. `my-site` is an example.
 
-```ts
+```ts file=server/settings.ts step
 import { extensionHandler, extensionSecretOf, recordDeadlineOf, recordSourcesOf } from '@vitrant/vue/server'
 import * as exported from './sources.ts'
 
@@ -3024,7 +3433,7 @@ const recordDeadlineMs = recordDeadlineOf(undefined, 'recordDeadlineMs')
 
 3. Answer the endpoint in `server/routes.ts`. In `answerRoute()`, test `path === '/_vitrant/extension'` and `path.startsWith('/_vitrant/extension/')` before the other routes. Turn the Node request into a Web `Request`, call `vitrant.extension`, and send its answer as it is.
 
-```ts
+```ts file=server/routes.ts step
 async function extension(vitrant: VitrantServer, url: URL, request: IncomingMessage, response: ServerResponse): Promise<void> {
   const body = request.method === 'POST' ? await readBody(request, 262_144) : undefined
   if (request.method === 'POST' && body === undefined) {
@@ -3032,9 +3441,13 @@ async function extension(vitrant: VitrantServer, url: URL, request: IncomingMess
     return
   }
   const headers = new Headers(
-    Object.entries(request.headers).flatMap(([name, value]) => (value === undefined ? [] : [[name, [value].flat().join(', ')] as [string, string]])),
+    Object.entries(request.headers).flatMap(([name, value]) =>
+      value === undefined ? [] : [[name, [value].flat().join(', ')] as [string, string]],
+    ),
   )
-  const answer = await vitrant.extension(new Request(url, { method: request.method ?? 'GET', headers, ...(body === undefined ? {} : { body }) }))
+  const answer = await vitrant.extension(
+    new Request(url, { method: request.method ?? 'GET', headers, ...(body === undefined ? {} : { body }) }),
+  )
   send(response, answer.status, Object.fromEntries(answer.headers), await answer.text())
 }
 ```
@@ -3043,7 +3456,7 @@ The route answers `GET /_vitrant/extension` and `POST /_vitrant/extension/record
 
 4. Run the record step in `server/content.ts`, after `decide()`, in `pageContent()` and in `entryContent()`. Together they read the published page, the draft, the site preview, and the entry preview.
 
-```ts
+```ts file=server/content.ts step
 import { cacheControlWithin, snapshotRecordStepOf } from '@vitrant/vue/server'
 
 async function withRecords(vitrant: VitrantServer, content: PageContent): Promise<PageContent> {
@@ -3090,7 +3503,7 @@ Do the steps in this order.
 
 1. Export a form destination from the sources file, `server/sources.ts`, beside the sources. The export name is its id. The id uses lowercase letters, digits, `-`, and `.`.
 
-```ts
+```ts file=server/sources.ts step
 import { defineFormDestination } from '@vitrant/vue/server'
 
 export const reservation = defineFormDestination({
@@ -3104,9 +3517,11 @@ export const reservation = defineFormDestination({
 })
 ```
 
+`saveReservation` stands for your own storage. Do not copy it.
+
 2. Read the destinations in `loadVitrant()` of `server/settings.ts`, from the same exports as the sources, and pass them to `extensionHandler()`. Add nothing to `server/routes.ts`, because the route already passes every path below `/_vitrant/extension/`.
 
-```ts
+```ts file=server/settings.ts step
 import { extensionHandler, formDestinationsOf } from '@vitrant/vue/server'
 
 const formDestinations = formDestinationsOf(exported, (line) => console.warn(`[vitrant] ${line}`))
@@ -3189,7 +3604,7 @@ A visitor goes into a part only with consent, and the default is no. Build all f
 1. The store. Save the module of [core/delivery.md](core/delivery.md#consent) as `src/vitrant/consent.ts`. Import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/vue` in it.
 2. The banner. It has no look of its own. `App.vue` draws it. Give it words in the language of the page. Save as `src/vitrant/CookieBanner.vue`:
 
-```vue
+```vue file=src/vitrant/CookieBanner.vue
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { asksForConsent, storeConsent } from './consent.ts'
@@ -3242,7 +3657,6 @@ The manifest describes your blocks, templates, and delivery support to Vitrant. 
 ```ts file=scripts/manifest.ts
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { frontendDeclarationOf, withRequestRules, withSiteLanguages } from '@vitrant/vue'
 import {
   buildFrontendManifest,
   discoverFrontend,
@@ -3252,6 +3666,7 @@ import {
   manifestContentHash,
   pushManifest,
 } from '@vitrant/devkit'
+import { frontendDeclarationOf, withRequestRules, withSiteLanguages } from '@vitrant/vue'
 import config from '../vitrant.config.ts'
 
 const root = new URL('..', import.meta.url)
@@ -3475,11 +3890,11 @@ Read this when you need a signature or the meaning of a name that the samples im
 
 ### Package names and where they are described
 
-Import the Vue names from `@vitrant/vue`. Never import from `@vitrant/vue/nuxt` in this setup. [nuxt.md](nuxt.md#api-reference) gives the signature of each component, composable, and type of the package. Its notes about auto-imports and `useVitrantSearch` apply to Nuxt only.
+Import the Vue names from `@vitrant/vue`. Never import from `@vitrant/vue/nuxt` in this setup. [nuxt/api-reference.md](nuxt/api-reference.md#api-reference) gives the signature of each component, composable, and type of the package. Its notes about auto-imports and `useVitrantSearch` apply to Nuxt only.
 
 | Import path | Names in the samples | Described in |
 | --- | --- | --- |
-| `@vitrant/vue` | `VitrantSnapshotView`, `VitrantPageHost`, `VitrantEditView`, `VitrantSlot`, `VitrantRichText`, `VitrantTable`, `useVitrantPage`, `useAnnotate`, `useAnnotateSlot`, `useVitrantImage`, `useVitrantEmbed`, `createBlockRegistry`, `provideBlockRegistry`, `provideImageWidths`, `createImageWidthPolicy`, `describeDraftIssues`, `readFormValues`, `submitVitrantForm`, `useVitrantFormInput`, and types | [nuxt.md](nuxt.md#api-reference) |
+| `@vitrant/vue` | `VitrantSnapshotView`, `VitrantPageHost`, `VitrantEditView`, `VitrantSlot`, `VitrantRichText`, `VitrantTable`, `useVitrantPage`, `useAnnotate`, `useAnnotateSlot`, `useVitrantImage`, `useVitrantEmbed`, `createBlockRegistry`, `provideBlockRegistry`, `provideImageWidths`, `createImageWidthPolicy`, `describeDraftIssues`, `readFormValues`, `submitVitrantForm`, `useVitrantFormInput`, and types | [nuxt/api-reference.md](nuxt/api-reference.md#api-reference) |
 | `@vitrant/vue` | Schema types, `isLinkRef`, `isResolvedListing`, `isEditMode`, `sitePathUrl`, `optionsOf`, `imageWidthTable`, `asSiteId`, `HONEYPOT_FIELD`, `FILE_KIND`, `FILE_TEMPLATE_FIELDS`, `FORM_INPUTS`, `formInputAttributes`, `formInputProblems`, `formDefinitionOf`, `FormInputValue`, `FormInputProblem`, `FormInputSetting` | [core/content-model.md](core/content-model.md) |
 | `@vitrant/vue`, `@vitrant/vue/server` | The request, content, preview, search, form, file, and visitor helpers | [core/integration.md](core/integration.md), [core/delivery.md](core/delivery.md) |
 | `@vitrant/vue/server` | `defineSource`, `recordSourcesOf`, `extensionHandler`, `extensionSecretOf`, `recordDeadlineOf`, `snapshotRecordStepOf`, `cacheControlWithin` | [Record sources](#record-sources), [core/delivery.md](core/delivery.md#record-sources) |

@@ -150,7 +150,7 @@ The adapter makes these decisions. Never write your own filter over `root` or `s
 
 Read this when you add or change a block.
 
-A block is one schema file and one component file with the same base name, such as `Hero.schema.ts` and `Hero` plus the component suffix of your stack. The stack file gives the folder. The build stops when a schema has no component.
+A block is one schema file and one component file with the same base name, such as `Hero.schema.ts` and `Hero` plus the component suffix of your stack. The files of your stack give the folder. The build stops when a schema has no component.
 
 ### Schema files
 
@@ -266,6 +266,7 @@ Every field value can be missing. `required` stops publish, but a draft and a pr
 | `searchable` | boolean or `{ weight }` from 0.1 to 10 | `text` and `richtext` are indexed with weight 1 | Controls site search. Set `false` on a text that is no content: a hint, a button text, a text for no result, a thank-you text, and a form name. Else the search page is a hit for the words of its own hint. A change applies at the next publish in each language, see [delivery.md](delivery.md#site-search). |
 | `design` | boolean | `false` | Marks a field that changes only the look. The admin treats it as a design setting of the block. |
 | `presentation` | see [Presentations](#presentations) | plain control | A richer control. |
+| `formerName` | a field key | none | The key this field had in the previous schema version. Raise `schemaVersion` with it, and Vitrant moves each stored value from that key to this field. See [Rename a field](#rename-a-field). |
 
 ### The field types
 
@@ -286,7 +287,7 @@ Every field value can be missing. `required` stops publish, but a draft and a pr
 | `record` | `RecordValue<T>` or `null`, or a list of them with `max` | `null`, or `[]` | Your own text for `null`, and the values for the rest. See [record](#record). |
 | `form-input` | `FormInputValue` | missing, or a value that fails its check | The form input helper of your adapter. See [Typed form inputs](#typed-form-inputs). |
 
-The helpers are in [delivery.md](./delivery.md#rendering-helpers) and in your stack file.
+The helpers are in [delivery.md](./delivery.md#rendering-helpers) and in the files of your stack.
 
 ### text
 
@@ -574,7 +575,7 @@ Read this when a block or a template holds other blocks.
 | `itemType` | block type | none | Makes a repeatable list: add, remove, and reorder in the form. |
 | `min`, `max` | number | none | The child count. |
 | `require` | `{ type, min, max? }[]` | none | A count for one type. |
-| `addLabel` | string | a default | The add button of a repeatable list. |
+| `addLabel` | string | `Add to <label>`; without a `label`, `Add <block>` when one block type fits, else `Add block` | The add button of a repeatable list. |
 | `defaultItem` | `{ type, props? }` | `itemType` | The block that the add button creates. |
 
 A slot needs `allow` or `itemType`. Types in `require` and `defaultItem` must be allowed. The sum of the required minimums must fit `max`. A placed variant counts as an allowed block when its block is allowed.
@@ -1137,7 +1138,7 @@ The manifest is the JSON description of your frontend: blocks, templates, collec
 
 | Key | Content |
 | --- | --- |
-| `manifestVersion` | The manifest format, now `1.7`. |
+| `manifestVersion` | The manifest format: `1.7`, or `1.8` when a field declares `formerName`. |
 | `frontendId` | Must equal the **Frontend id** of each site that uses the frontend. |
 | `deploymentId` | The id of this build. |
 | `requires` | `{ fieldTypes, conditionTypes, querySources, embedProviders }`: what Vitrant must provide. |
@@ -1152,7 +1153,7 @@ The stock image provides the field types `table`, `repeater`, `form-input`, `for
 
 ### Build and push
 
-The build of your integration does these steps. The stack file gives the commands and options.
+The build of your integration does these steps. The files of your stack give the commands and options.
 
 1. It finds the schema files and the components.
 2. It builds the manifest and stops with `The manifest is not valid:` and each problem.
@@ -1176,6 +1177,7 @@ A development server of an integration pushes the manifest again after each sche
 | `The Vitrant API at <url> did not answer, so the manifest was not synced: ...` | The API is down or the address is wrong. | Start the API, then save a schema again. |
 | `... does not accept the manifest token ...` | A wrong token. | Copy the token again. |
 | `The Vitrant API refused manifest <id>. The previous manifest stays active and the admin keeps using it.` | The promotion gate. | Read the report and fix the schema. |
+| `Vitrant warning: Block "<label>" (<type>) no longer declares the field "<key>". N entries hold a value in this field. ...` | A removed or renamed field that stored entries still hold. The manifest is active. | Declare the field again. For a rename, declare `formerName: "<key>"` on the new field and raise `schemaVersion`. See [Rename a field](#rename-a-field). |
 
 ### Errors of the manifest
 
@@ -1184,6 +1186,10 @@ A development server of an integration pushes the manifest again after each sche
 | `Manifest format X is newer than this API reads (Y). Upgrade the API before the frontend.` | Upgrade the Vitrant install. |
 | `Manifest format major N is not supported. Supported: 1.` | Use matching package versions. |
 | `Block type "X" is declared more than once.` | Give each schema its own `type`. |
+| `The field "X" names its own key as its former name. ...` | Name the key the field had before, or remove `formerName`. |
+| `The field "X" names "Y" as its former name, but "Y" is still a field here. ...` | Remove the field `Y`, or remove `formerName`. A former name is a key the schema no longer declares. |
+| `The fields "X" and "Z" both name "Y" as their former name. ...` | Keep `formerName: "Y"` on one field only. |
+| `A field takes one former name, a text such as "title".` | Give `formerName` one key, not a list. |
 | 422 `site-design-library-only`: `Site Design is for the theme library only. The frontend "X" is a custom frontend. Remove ...` | Remove the `design` option and each `site-design` field. Do not use the frontend id `theme-library` for a custom frontend: it is the id of the theme library, and a site route refuses it for a site that no theme made with 422 `theme-library-frontend`. |
 | `Slot references the unknown block type "X".` | Add the block, or remove it from `allow`. |
 | `Entry kind "X" is not built in and not declared in "kinds".` | Use a built-in kind. |
@@ -1195,7 +1201,7 @@ Read this when you want typed block props or editor help in JSON files.
 
 ### JSON Schemas
 
-The integration writes three JSON Schema files into its build output: `block-schema.json`, `template-schema.json`, and `portable-content.json` for seed documents. Point `$schema` of a `.schema.json` file at the matching one. The stack file gives the folder.
+The integration writes three JSON Schema files into its build output: `block-schema.json`, `template-schema.json`, and `portable-content.json` for seed documents. Point `$schema` of a `.schema.json` file at the matching one. The files of your stack give the folder.
 
 ### TypeScript types
 
@@ -1210,7 +1216,7 @@ import manifestJson from './manifest.json' with { type: 'json' }
 await writeFile('vitrant-types.ts', generateManifestTypes(manifestJson as unknown as Manifest))
 ```
 
-Use the path of the manifest file that your build writes. The stack file names it.
+Use the path of the manifest file that your build writes. The files of your stack name it.
 
 | Option | Type | Effect |
 | --- | --- | --- |
@@ -1239,7 +1245,7 @@ Read this when you change a schema of a site that has content.
 
 Stored content stays. A new schema must read old content.
 
-**Never raise `schemaVersion` of a block or a template that has stored content.** A higher version needs a migration, the stock image holds none for your schemas, and the promotion gate then refuses the manifest. Keep `schemaVersion: 1` and make only changes that keep stored content valid.
+**Raise `schemaVersion` only to rename a field with `formerName`.** Any other higher version needs a migration, the stock image holds none for your schemas, and the promotion gate then refuses the manifest. For every other change, keep the number and make only changes that keep stored content valid.
 
 Never lower `schemaVersion`, because content with a higher version is an error.
 
@@ -1249,13 +1255,46 @@ Never lower `schemaVersion`, because content with a higher version is an error.
 | Add an enum option, raise a `max`, lower a `min` | yes | Stays valid. |
 | Change a label, description, or guidance | yes | No change. |
 | Add a block or a template, or allow more types in a slot | yes | No change. |
-| Remove a field | possible | The value stays and the editor sees a warning. |
-| Rename a field | no | The old value stays under the old key, and the new field is empty. |
+| Remove a field | possible | The value stays and the editor sees a warning. The push warns too. |
+| Rename a field | yes, with `formerName` and the next `schemaVersion` | Vitrant moves each value to the new key. See [Rename a field](#rename-a-field). |
+| Rename a field without `formerName` | no | The old value stays under the old key, and the new field is empty. The push warns about the old key as a removed field. |
 | Change a field type, lower a `max`, add a `pattern`, remove an enum option | no | The gate refuses when a stored value becomes invalid. |
 | Make a field required | no | The gate refuses when an entry has no value. |
 | Remove or rename a block or template that entries use | no | The gate refuses. |
 
-When you need a breaking change, add a new field with a new key and keep the old field. Let your component read the new key first and the old key second. Remove the old field after editors move the content.
+A removed field never refuses a manifest. When stored entries hold a value in it, the push and the development sync print a warning. The warning names the block or the template, the field key, and the number of entries that hold a value. A field of a list counts as `<list>[].<key>`, such as `items[].caption`. `vitrant-schema lint <manifest.json> --previous <previous manifest.json>` warns about the same field before a push, without the number.
+
+### Rename a field
+
+Do these steps in one change:
+
+1. Give the field its new key.
+2. Add `formerName` with the old key to the field.
+3. Raise `schemaVersion` of the block or the template by 1.
+4. Change your component to read the new key.
+
+```ts
+export default {
+  type: 'hero',
+  label: 'Hero',
+  schemaVersion: 2,
+  fields: {
+    headline: { type: 'text', label: 'Headline', formerName: 'title' },
+  },
+} satisfies BlockSchema
+```
+
+When the manifest is active, Vitrant moves the value of `title` to `headline` in every entry. It moves the value in the editor, in a preview, and at publish. The live pages that hold a value under the old key are published again with the value under the new key. A background job does this: the push answers at once, and the job publishes 50 pages at a time. **Settings, Frontends** shows its progress in the card of the frontend. No editor has to do anything. A page that an editor publishes while the job runs keeps the version of the editor. A page that the job cannot publish keeps its live version. It then has unpublished changes with the moved values, and an editor fixes the page and publishes it. The job covers the sites that render with the frontend when the manifest becomes active. A site that starts to use the frontend later keeps its live pages as they are until each page is published again.
+
+- Vitrant moves a value only when the new key is empty. When an entry holds a value under both keys, both stay, and the push prints the removed-field warning for that entry.
+- An empty value under the old key is dropped.
+- A field of a list can have `formerName` too. Vitrant moves the value inside each item. The list itself can have a new key and a `formerName` in the same change.
+- Keep `formerName` on the field in later versions. Content that nobody opened since the rename moves only while the field names its old key.
+- A field takes one former name. For a second rename, give the field the newest old key. A value under the key of two renames back does not move, and the push warns about it.
+- Each field must name another former key. A former name must not be a key the schema still declares.
+- `formerName` without a higher `schemaVersion` moves nothing. The push warns: `The field "headline" declares "title" as its former name, but schemaVersion stays at 1, so nothing moves. Raise schemaVersion to 2.` The lint warns with the rule `former-name-without-step`, also for `formerName` at `schemaVersion: 1`.
+
+When you need another breaking change, add a new field with a new key and keep the old field. Let your component read the new key first and the old key second. Remove the old field after editors move the content.
 
 When you need a new shape of a whole block, add a new block type, such as `hero-wide`. Keep the old type and its component. Do not set `internal: true` on the old type while entries hold it at the top level, because the gate refuses that.
 
@@ -1274,7 +1313,7 @@ The **Promotion gate** runs on every push. It checks the manifest against the st
 | `Block type "x" is not declared but N entries use it.` | You removed or renamed a block. | Keep the block. |
 | `Template "x" is not declared but N entries use it.` | You removed or renamed a template. | Keep the template. |
 | `N entries would stop validating under this manifest: ...` | A change made stored values invalid. | Make the change additive. |
-| `N entries fail migration: ... No block migration moves "x" from version 1.` | You raised `schemaVersion`. | Restore the old number. |
+| `N entries fail migration: ... No block migration moves "x" from version 1.` | You raised `schemaVersion` of a schema with no `formerName`. | Restore the old number. For a rename, declare `formerName` on the field. |
 | `N entries would stop validating under this manifest: ... blocks only live inside other blocks.` | You set `internal: true` on a block that entries hold at the top level. | Remove `internal: true`. |
 | `Settings template "X" cannot replace "Y": ...` | You renamed the settings template. | Restore the old name. |
 | `Frontend "X" needs embeds from Y, and site "Z" does not allow them. ...` | `requires.embedProviders` and the site list differ. | Allow the provider, or remove the requirement. |
@@ -1289,19 +1328,20 @@ Read this when you set up a pipeline or read a lint report.
 
 ### Lint
 
-`lintManifest(manifest)` returns `{ findings, errors, warnings, suggestions }`. A finding is `{ rule, severity, path, message, fix }`. `formatLintReport(report)` writes it as text, and `lintBlocks(report)` returns true when there are errors. The build of your integration runs it.
+`lintManifest(manifest, { previous? })` returns `{ findings, errors, warnings, suggestions }`. Pass the active manifest as `previous` to find removed fields. A finding is `{ rule, severity, path, message, fix }`. `formatLintReport(report)` writes it as text, and `lintBlocks(report)` returns true when there are errors. The build of your integration runs it.
 
 | Rule | Severity |
 | --- | --- |
 | `manifest-invalid`, `server-only-with-inline-field`, `template-root-allows-nothing`, `slot-allows-nothing-visible`, `budget-without-justification` | error |
 | `block-label-missing`, `block-description-missing`, `block-synonyms-duplicate`, `translation-field-unknown`, `field-label-generic`, `semantics-role-missing`, `inline-field-with-pattern`, `pattern-without-message`, `text-max-tiny`, `unknown-field-in-default-item`, `breakpoints-unsorted`, `canvas-width-narrow`, `section-style-without-fallback`, `variant-template-unused`, `settings-field-reads-as-secret`, `settings-field-richtext` | warning |
+| `field-removed` (only with a previous manifest), `former-name-without-step` | warning |
 | `block-use-when-missing`, `block-category-missing`, `enum-without-labels`, `section-leaves-fields-out`, `breakpoints-off-ladder`, `required-field-without-default-in-item` | suggestion |
 
 `semantics-role-missing` fires for a field key with a word such as `title` or `headline` and no role. `canvas-width-narrow` fires below 1024.
 
 ### Release check
 
-`checkAppendOnly(previousManifest, nextManifest)` returns `{ ok, findings }`. It finds removed blocks, fields, slots, enum options, and section styles, and narrower item counts. `formatReleaseReport` writes it as text. Run it in your pipeline against the active manifest.
+`checkAppendOnly(previousManifest, nextManifest)` returns `{ ok, findings }`. It finds removed blocks, fields, slots, enum options, and section styles, and narrower item counts. A field that a new field names in `formerName` is no finding when `schemaVersion` rises. `formatReleaseReport` writes it as text. Run it in your pipeline against the active manifest.
 
 ### A check for your pipeline
 
@@ -1430,7 +1470,7 @@ Two placement rules stop a publish:
 | `nested-form` | `A form cannot hold another form. Move "<block>" outside the other form.` | A `form` whose nearest `form` or `newsletter` block above it is a `form`. |
 | `input-outside-form` | `This <block> field is not inside a form, so no visitor can send it. Move it into a form.` | A block that declares a `form-input` field and has no `form` as the nearest `form` or `newsletter` block above it. |
 
-`<block>` is the label of the block, or its type when the label is missing. A block inside a `newsletter` is outside a form. Both codes carry the `nodeId` of the block. They are errors in the validation of an entry and when Vitrant publishes the page itself: a publish by a person, a scheduled publish, a launch, a republish of the page, and a publish that carries a `reason`. They are warnings in a draft render, in a launch preview, in a render of a menu or of the settings, and when a change in another entry renders this page again. A republish of the whole site and the refresh after an unpublish give warnings too.
+`<block>` is the label of the block, or its type when the label is missing. A block inside a `newsletter` is outside a form. Both codes carry the `nodeId` of the block. They are errors in the validation of an entry and when Vitrant publishes the page itself: a publish by a person, a scheduled publish, a launch, a republish of the page, a republish after a model change, and a publish that carries a `reason`. A page that a republish after a model change cannot render keeps its live version, and the report of the job lists it with the sentence. Settings, Frontends links that report. They are warnings in a draft render, in a launch preview, in a render of a menu or of the settings, and when a change in another entry renders this page again. A republish of the whole site and the refresh after an unpublish give warnings too.
 
 ### Helpers
 
@@ -1442,4 +1482,4 @@ Two placement rules stop a publish:
 | `buildFormDefinition(node, id)` | The `FormDefinition` that the API checks a submission against. |
 | `validateSubmission()` | Checks the answers of a visitor. |
 
-Your adapter has a helper that reads one question in a block. See the file of your stack.
+Your adapter has a helper that reads one question in a block. See the files of your stack, which `llms.txt` lists.

@@ -2,7 +2,7 @@
 
 > How to build a website frontend that Vitrant controls: blocks, templates, delivery, visual editing, and deploy. The files match the installed version of the package that ships them. Package code is minified and is not a source.
 
-Read the overview first. Then read the file of your stack. Read a core file when the stack file links to it. Each file starts with a list of its sections, and each section says when to read it.
+Read the overview first. Then read the files of your stack: the first one, and each other one when your task needs it. Read a core file when a file of your stack links to it. Each file starts with a list of its sections, and each section says when to read it.
 
 ## Start here
 
@@ -13,12 +13,20 @@ Read the overview first. Then read the file of your stack. Read a core file when
 - [Content model](core/content-model.md): which fields, slots, templates, collections, menus, settings, header, and footer exist, how the manifest works, and which schema changes are safe.
 - [Delivery](core/delivery.md): where content comes from, addresses, languages, countries, caching, redirects, head, search, forms, visitor rules, several sites, and environment variables.
 - [Extensions](core/extensions.md): how to build a connected extension in any language: the description, the signed calls, record sources, form destinations, events, writes, the development connection, the check command, and marked examples.
+- [Import](core/import.md): how a script creates, finds, updates, and publishes entries with all their fields over the write API, with the API key it needs.
 - [Editing](core/editing.md): edit mode, annotations, inline editing, previews, and what the frontend does for every Vitrant control.
 - [Integration](core/integration.md): the routes, pages, cache rules, static output, build, and markup rules that an integration adds.
 
 ## Nuxt
 
-- [Nuxt](nuxt.md): a Nuxt frontend with `@vitrant/vue/nuxt`, from the new project to the deploy, with the API reference.
+- [Setup](nuxt/setup.md): read it first: what you build, the new project with `@vitrant/vue/nuxt`, and the environment variables.
+- [Page](nuxt/page.md): when you write the page, the layout, the edit frame, the preview notice, or the error page.
+- [Blocks](nuxt/blocks.md): when you write a block: the schema, the component, field types, slots, and inline fields.
+- [Render content](nuxt/render.md): when a block shows rich text, images, links, tables, embeds, or a form.
+- [Templates](nuxt/templates.md): when you add page templates and the blocks they allow, menus, settings, the header, the footer, or collections.
+- [Site](nuxt/site.md): when the site needs languages, countries, previews, search, files, redirects, the head, extensions, delivery modes and caching, visitor rules, or several sites.
+- [Ship](nuxt/ship.md): when you build, push the manifest, set up CI, deploy, verify, or troubleshoot.
+- [API reference](nuxt/api-reference.md): when you need the signature of a name.
 - [AGENTS.md template for Nuxt](agents/nuxt.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
 
 ## Vue without Nuxt
@@ -28,7 +36,14 @@ Read the overview first. Then read the file of your stack. Read a core file when
 
 ## Next
 
-- [Next](next.md): a Next frontend with `@vitrant/react/next`, from the new project to the deploy, with the API reference.
+- [Setup](next/setup.md): read it first: what you build, the new project with `@vitrant/react/next`, and the environment variables.
+- [Page](next/page.md): when you write the page, the layout, the edit frame, the preview notice, or the error page.
+- [Blocks](next/blocks.md): when you write a block: the schema, the component, field types, slots, and inline fields.
+- [Render content](next/render.md): when a block shows rich text, images, links, tables, embeds, or a form.
+- [Templates](next/templates.md): when you add page templates and the blocks they allow, menus, settings, the header, the footer, or collections.
+- [Site](next/site.md): when the site needs languages, countries, previews, search, files, redirects, the head, extensions, delivery modes and caching, visitor rules, or several sites.
+- [Ship](next/ship.md): when you build, push the manifest, set up CI, deploy, verify, or troubleshoot.
+- [API reference](next/api-reference.md): when you need the signature of a name.
 - [AGENTS.md template for Next](agents/next.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
 
 ## React without Next
@@ -38,7 +53,14 @@ Read the overview first. Then read the file of your stack. Read a core file when
 
 ## Angular
 
-- [Angular](angular.md): an Angular frontend with server rendering and `@vitrant/angular`, from the new project to the deploy.
+- [Setup](angular/setup.md): read it first: what you build, the new project with `@vitrant/angular` and server rendering, and the environment variables.
+- [Page](angular/page.md): when you write the page, the layout, the edit frame, the preview notice, or the error page.
+- [Blocks](angular/blocks.md): when you write a block: the schema, the component, field types, slots, and inline fields.
+- [Render content](angular/render.md): when a block shows rich text, images, links, tables, embeds, or a form.
+- [Templates](angular/templates.md): when you add page templates and the blocks they allow, menus, settings, the header, the footer, or collections.
+- [Site](angular/site.md): when the site needs languages, countries, previews, search, files, redirects, the head, extensions, delivery modes and caching, visitor rules, or several sites.
+- [Ship](angular/ship.md): when you build, push the manifest, set up CI, deploy, upgrade, verify, or troubleshoot.
+- [API reference](angular/api-reference.md): when you need the signature of a name.
 - [AGENTS.md template for Angular](agents/angular.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
 
 ## Write your own adapter

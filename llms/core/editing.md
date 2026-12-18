@@ -1,6 +1,6 @@
 # Visual editing
 
-This file tells you what an editor does in the admin and what your frontend must do, so that every control works. Read [overview.md](overview.md) and [content-model.md](content-model.md) before this file. The stack file of your adapter names the helpers that this file describes.
+This file tells you what an editor does in the admin and what your frontend must do, so that every control works. Read [overview.md](overview.md) and [content-model.md](content-model.md) before this file. The files of your stack name the helpers that this file describes.
 
 ## Contents
 
@@ -106,7 +106,7 @@ The admin shows one of these notices and loads the page again every 15 seconds. 
 
 | Message | Cause | Fix |
 | --- | --- | --- |
-| `The page preview did not load, so you cannot edit on the page.` | The edit page did not answer | Start the frontend. Check that `/_vitrant/edit` exists. Add the admin origin to `VITRANT_ADMIN_ORIGINS`. Then restart the server or build again, as your stack file says. |
+| `The page preview did not load, so you cannot edit on the page.` | The edit page did not answer | Start the frontend. Check that `/_vitrant/edit` exists. Add the admin origin to `VITRANT_ADMIN_ORIGINS`. Then restart the server or build again, as the files of your stack say. |
 | `The page preview cannot load, because the website and this admin are of different versions.` | The protocol versions do not match | Follow the details: update the admin, or deploy a newer frontend build |
 | `The page preview cannot load on this installation.` | The frontend and the admin have one origin | Serve the frontend from its own origin |
 | `The page preview cannot load, because this address of the site is newer than this admin page.` | The admin tab is old | **Load the admin page again** |
@@ -295,7 +295,7 @@ The editor adds a block from **Blocks**, from the quick add list, or from a drag
 
 Use the slot component of your adapter for each slot. It renders no element in production. In edit mode it adds a wrapper `div`, or the tag that you give it.
 
-A wrapper element breaks lists, flex rows, and grids. In such a layout, put the slot annotation on your own container, and tell the slot component that the container is annotated. The stack file shows the option.
+A wrapper element breaks lists, flex rows, and grids. In such a layout, put the slot annotation on your own container, and tell the slot component that the container is annotated. The files of your stack show the option.
 
 - Always render the container in edit mode when the slot is empty, because the empty area is the drop target.
 - Always give an empty container a width of your own where its width comes from its content, because the editor sizes only its height.
@@ -869,7 +869,7 @@ Check the language attributes of pages with `pageLanguageProblems(html, { locale
 
 ### Step 3: check each block alone
 
-Open `/_vitrant/harness?block=<type>` on the development server. The harness is a development page. Your stack file says when a production build serves `/_vitrant/harness` too. It renders one block with sample values and the full editing behaviour, without Vitrant. A `text` or `richtext` field gets a plain string, see [Rich text in place](#rich-text-in-place). A repeatable slot gets one item, and a query gets three entries. Internal blocks are not in the list.
+Open `/_vitrant/harness?block=<type>` on the development server. The harness is a development page. The files of your stack say when a production build serves `/_vitrant/harness` too. It renders one block with sample values and the full editing behaviour, without Vitrant. A `text` or `richtext` field gets a plain string, see [Rich text in place](#rich-text-in-place). A repeatable slot gets three items (fewer when its `max` is lower, more when its `min` is higher), a query gets three entries, and a required reference gets one entry. An optional reference stays empty. Internal blocks are not in the list.
 
 Expected result for each block: it renders, it has no console error, and each inline text accepts typing.
 

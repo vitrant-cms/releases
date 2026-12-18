@@ -21,6 +21,8 @@ The code samples of this file use no framework. A block is a function that retur
 
 All `@vitrant` packages are JavaScript. A server in another language can read published JSON from the [read routes](core/delivery.md#the-read-routes) and draw it with its own templates. The edit page still needs your blocks in JavaScript, because the browser draws the draft. You then write each block twice, and the suite tests the JavaScript copy only.
 
+An import of content from another system needs no adapter. A script in any language uses the import calls of [core/import.md](core/import.md).
+
 A web component framework can render into shadow trees. Always render the blocks into the light DOM, because the session reads annotations, rectangles, and typed text there.
 
 An adapter has these duties:
@@ -94,39 +96,37 @@ npx vitest run --maxWorkers=1
 
 The 8 failures of step 4 are the cases that need an edit session: `entry-properties-session`, `handshake`, `inline-editing`, `pointer-forwarding`, `pointer-drag-forwarding`, `pointer-contextmenu`, `pointer-contextmenu-area`, and `key-forwarding`. Each fails with `No "vitrant.handshake.offer" message arrived within 2000ms.`
 
-File `package.json`:
+File `package.json`. A line with only `...` stands for lines that you do not copy. The first one stands for the name and the version of your package, and the second one for the `dependencies` and `devDependencies` that the `npm install` commands above add:
 
-```json
+```json file=package.json
 {
-  "name": "@acme/vitrant-adapter",
-  "version": "0.1.0",
+...
   "type": "module",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./server": { "types": "./dist/server.d.ts", "default": "./dist/server.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },
-  "dependencies": {
-    "@vitrant/core": "^0.36.0"
-  },
-  "devDependencies": {
-    "@vitrant/devkit": "^0.36.0",
-    "@types/node": "^24",
-    "happy-dom": "^21.0.4",
-    "typescript": "~6.0.3",
-    "vitest": "^5.0.0"
-  }
+...
 }
 ```
 
 File `tsconfig.json`:
 
-```json
+```json file=tsconfig.json
 {
   "compilerOptions": {
     "target": "es2022",
@@ -160,7 +160,7 @@ The node list is the heart of the adapter. `renderNodes()` asks `nodeListDecisio
 
 File `src/render.ts`:
 
-```ts
+```ts file=src/render.ts
 import {
   annotationAttributes,
   blockErrorAttributes,
@@ -235,7 +235,7 @@ The server page reads the resolution of an address from a content source and dra
 
 File `src/server-page.ts`:
 
-```ts
+```ts file=src/server-page.ts
 import {
   assetBaseUrlOf,
   createApiContentSource,
@@ -243,6 +243,7 @@ import {
   DEFAULT_ASSET_BASE_URL,
   type EntrySnapshot,
   type ImageWidthPolicy,
+  isSourceUnavailable,
   nonEmpty,
   type RenderEnvironment,
   type RenderMode,
@@ -287,13 +288,23 @@ export interface PageAnswer {
   readonly status: number
   readonly html?: string
   readonly location?: string
+  readonly retryAfter?: number
 }
 
+const apiUrl = nonEmpty(process.env['VITRANT_API_URL']) ?? DEFAULT_API_URL
+const source = createApiContentSource({ baseUrl: apiUrl, siteId: process.env['VITRANT_SITE_ID'] ?? '' })
+
 export async function answerPage(path: string, locale: string, options: PageOptions): Promise<PageAnswer> {
-  const apiUrl = nonEmpty(process.env['VITRANT_API_URL']) ?? DEFAULT_API_URL
-  const source = createApiContentSource({ baseUrl: apiUrl, siteId: process.env['VITRANT_SITE_ID'] ?? '' })
   const page = { ...options, assetBaseUrl: options.assetBaseUrl ?? assetBaseUrlOf({}, apiUrl, process.env) }
-  const resolution = await source.resolve(path, locale)
+  const resolution = await source.resolve(path, locale).catch((error: unknown) => {
+    if (isSourceUnavailable(error)) {
+      return undefined
+    }
+    throw error
+  })
+  if (resolution === undefined) {
+    return { status: 503, retryAfter: 5 }
+  }
   if (resolution.kind === 'redirect') {
     return { status: resolution.status, location: resolution.to }
   }
@@ -342,7 +353,7 @@ The full list of variables is in [core/delivery.md](core/delivery.md#environment
 
 File `scripts/check-page.ts`:
 
-```ts
+```ts file=scripts/check-page.ts
 import { defineBlocks } from '../src/block.ts'
 import { escapeText } from '../src/html.ts'
 import { answerPage } from '../src/server-page.ts'
@@ -365,7 +376,9 @@ VITRANT_API_URL=http://localhost:4400 VITRANT_SITE_ID=demo node scripts/check-pa
 
 `en` is an example. Pass a language of your site. `source.describeSite()` lists them, with the default language.
 
-The output is `{ status: 200, html: '...' }`. A `status: 404` without `html` means that the path is not published. A `status: 503` means that the API does not know the site id, and the log line says where to fix it.
+The output is `{ status: 200, html: '...' }`. A `status: 404` without `html` means that the path is not published. A `status: 503` without `retryAfter` means that the API does not know the site id, and the log line says where to fix it. A `status: 503` with `retryAfter: 5` means that the API did not answer. Send it with the header `Retry-After: 5` and `Cache-Control: no-store`.
+
+The sample keeps one content source for the process. A read of the API source waits 2.5 seconds for an answer. Set `readDeadlineMs` of `createApiContentSource()` for another deadline, and a longer one for a build. After a refused connection or an unknown host, the source fails every read at once for 1 second. A source made for each request loses that pause. In your server, run each request in `runInReadScope(() => answerPage(path, locale, options), request)` of `@vitrant/core/server`, with the request object of your server as `request`. A read without an answer then fails the other reads of that request at once, and the requests of other visitors go on. [core/delivery.md](core/delivery.md#behaviour-when-vitrant-is-down) tells the whole behaviour.
 
 Handle these cases:
 
@@ -411,7 +424,7 @@ The sample adapter adds four helpers to the node and the context:
 
 File `src/html.ts`:
 
-```ts
+```ts file=src/html.ts
 export function escapeText(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -429,7 +442,7 @@ export function attributes(pairs: Readonly<Record<string, string | undefined>>):
 
 File `src/block.ts`:
 
-```ts
+```ts file=src/block.ts
 import { type BlockContext, type BlockRegistry, createBlockRegistry, type ProjectedNode, type RenderEnvironment } from '@vitrant/core'
 
 export interface BlockProps {
@@ -470,13 +483,16 @@ A registry maps block types to components.
 
 A `BlockRegistry<T>` has `get(type)`, which returns `T | undefined`, `has(type)`, and `types()`.
 
-```ts
-import { createBlockRegistry, mergeBlockRegistries } from '@vitrant/core'
+File `src/campaign-blocks.ts` lets a later registry win:
 
-const shared = createBlockRegistry<() => string>({ hero: () => '<header></header>' })
-const campaign = createBlockRegistry<() => string>({ hero: () => '<header data-campaign></header>' })
+```ts file=src/campaign-blocks.ts
+import { mergeBlockRegistries } from '@vitrant/core'
+import { defineBlocks } from './block.ts'
+import { contentBlocks } from './content-blocks.ts'
 
-export const registry = mergeBlockRegistries(shared, campaign)
+const campaign = defineBlocks({ hero: ({ annotate }) => `<header data-campaign${annotate()}></header>` })
+
+export const registry = mergeBlockRegistries(contentBlocks, campaign)
 ```
 
 Never register a component for the type `ref`, because the node list draws placed variants. The registry keys must equal the `type` values of the block schemas. [Build the integration](#build-the-integration) shows how to write the registry from the schema files.
@@ -542,7 +558,7 @@ Vitrant gives you plain objects for the values that need rules. Your adapter tur
 
 File `src/rich-text.ts`:
 
-```ts
+```ts file=src/rich-text.ts
 import { type RichTextPlan, type RichTextPlanItem, richTextPlanOf } from '@vitrant/core'
 import { attributes, escapeText } from './html.ts'
 
@@ -609,7 +625,7 @@ These blocks use all the helpers. They assume block types `hero`, `prose`, `data
 
 File `src/content-blocks.ts`:
 
-```ts
+```ts file=src/content-blocks.ts
 import {
   createEmbedProviderRegistry,
   embedOf,
@@ -687,7 +703,7 @@ The markup above is complete without script. This client file adds the form subm
 
 File `src/client.ts`:
 
-```ts
+```ts file=src/client.ts
 import { createEmbedProviderRegistry, createSessionConsent, embedOf, readFormValues, resolveEmbed, submitVitrantForm } from '@vitrant/core'
 
 export interface PageFacts {
@@ -801,7 +817,7 @@ The elements of a node must stay the same elements across renders. A component f
 
 File `src/morph.ts`:
 
-```ts
+```ts file=src/morph.ts
 const INLINE_EDITING = 'data-vitrant-inline-editing'
 const KEY_ATTRIBUTES = ['data-vitrant-occurrence', 'data-vitrant-field', 'data-vitrant-slot']
 
@@ -867,15 +883,15 @@ function morphNode(current: Node, next: Node): void {
 
 File `src/edit-view.ts`:
 
-```ts
+```ts file=src/edit-view.ts
 import {
   blockFailure,
   DEFAULT_ASSET_BASE_URL,
   type EditSession,
   type ImageWidthPolicy,
   type Manifest,
-  projectedHeadings,
   type ProjectedNode,
+  projectedHeadings,
   type SiteId,
 } from '@vitrant/core'
 import type { Blocks } from './block.ts'
@@ -947,7 +963,7 @@ The edit page starts the session in the browser. It is a page of your own at the
 
 File `src/edit-page.ts`:
 
-```ts
+```ts file=src/edit-page.ts
 import {
   asSiteId,
   createEditSession,
@@ -1029,7 +1045,7 @@ export function startEditPage(settings: EditPageSettings): () => void {
 
 File `edit.html`:
 
-```html
+```html file=edit.html
 <!doctype html>
 <html lang="en">
   <head>
@@ -1061,9 +1077,9 @@ File `edit.html`:
 | `blocks` | Your registry. | yes |
 | `manifest` | The manifest of your build. | yes |
 
-The server must send these headers with the edit page:
+The server must send these headers with the edit page. File `src/edit-headers.ts`:
 
-```ts
+```ts file=src/edit-headers.ts
 import { adminOriginsOf, frameAncestorsPolicy } from '@vitrant/core'
 
 export function editPageHeaders(env: Readonly<Record<string, string | undefined>>): Readonly<Record<string, string>> {
@@ -1209,9 +1225,9 @@ The suite renders trees of 8 block types. Your test must register a component of
 
 File `test/fixture-blocks.ts`:
 
-```ts
-import { CONFORMANCE_BLOCK_TYPES, experimentsEchoText, RESOLUTION_ATTRIBUTES } from '@vitrant/devkit/conformance'
+```ts file=test/fixture-blocks.ts
 import { ANNOTATION_ATTRIBUTES, type AssetFormat, type AssetRef, isEditMode, type LinkRef, missingBlockContextKeys } from '@vitrant/core'
+import { CONFORMANCE_BLOCK_TYPES, experimentsEchoText, RESOLUTION_ATTRIBUTES } from '@vitrant/devkit/conformance'
 import { type Blocks, defineBlocks } from '../src/block.ts'
 import { attributes, escapeText } from '../src/html.ts'
 
@@ -1238,8 +1254,7 @@ export const fixtureBlocks: Blocks = defineBlocks({
     const echoes = values.map((value) => `<span${attributes({ [ANNOTATION_ATTRIBUTES.contextValue]: value })}></span>`).join('')
     return `<div${annotate()}${attributes(marks)}>${echoes}</div>`
   },
-  [CONFORMANCE_BLOCK_TYPES.propertyEcho]: ({ context, annotate }) =>
-    `<p${annotate()}>${escapeText(context.entry.properties['title'])}</p>`,
+  [CONFORMANCE_BLOCK_TYPES.propertyEcho]: ({ context, annotate }) => `<p${annotate()}>${escapeText(context.entry.properties['title'])}</p>`,
   [CONFORMANCE_BLOCK_TYPES.experimentsEcho]: ({ context, annotate }) =>
     `<p${annotate()}>${escapeText(experimentsEchoText(context.experiments) || 'experiments:none')}</p>`,
   [CONFORMANCE_BLOCK_TYPES.linkEcho]: ({ node, context, annotate }) => {
@@ -1268,8 +1283,7 @@ This file connects the sample adapter to the suite. It has no edit mode until yo
 
 File `test/adapter-under-test.ts`:
 
-```ts
-import type { AdapterUnderTest, MountedAdapter, MountInput } from '@vitrant/devkit/conformance'
+```ts file=test/adapter-under-test.ts
 import {
   applyTreePatch,
   CAPABILITIES,
@@ -1279,6 +1293,7 @@ import {
   type ProjectedNode,
   type Transport,
 } from '@vitrant/core'
+import type { AdapterUnderTest, MountedAdapter, MountInput } from '@vitrant/devkit/conformance'
 import type { Blocks } from '../src/block.ts'
 import { morph } from '../src/morph.ts'
 import { renderNodes } from '../src/render.ts'
@@ -1360,11 +1375,9 @@ export function createAdapter(options: AdapterOptions): AdapterUnderTest {
 }
 ```
 
-The test file in its first form, for step 4:
+The test file `test/conformance.test.ts` in its first form, for step 4:
 
-File `test/conformance.test.ts`:
-
-```ts
+```ts file=test/conformance.test.ts step
 import { FIXTURE_ENTRY_ID, registerConformanceSuite } from '@vitrant/devkit/conformance'
 import { Window } from 'happy-dom'
 import { describe, it } from 'vitest'
@@ -1372,7 +1385,12 @@ import { createAdapter } from './adapter-under-test.ts'
 import { fixtureBlocks } from './fixture-blocks.ts'
 
 const window = new Window()
-const adapter = createAdapter({ blocks: fixtureBlocks, entryId: FIXTURE_ENTRY_ID, document: window.document as unknown as Document })
+const options = {
+  blocks: fixtureBlocks,
+  entryId: FIXTURE_ENTRY_ID,
+  document: window.document as unknown as Document,
+}
+const adapter = createAdapter(options)
 
 registerConformanceSuite(adapter, { describe, it, skip: it.skip })
 ```
@@ -1381,7 +1399,7 @@ Step 5 adds the edit session.
 
 File `test/edit-connect.ts`:
 
-```ts
+```ts file=test/edit-connect.ts
 import { createEditSession } from '@vitrant/core'
 import type { Blocks } from '../src/block.ts'
 import { openEditView } from '../src/edit-view.ts'
@@ -1411,9 +1429,7 @@ export function connectEditSession(blocks: Blocks): Connect {
 
 The test file in its second form:
 
-File `test/conformance.test.ts`:
-
-```ts
+```ts file=test/conformance.test.ts step
 import { FIXTURE_ENTRY_ID, registerConformanceSuite } from '@vitrant/devkit/conformance'
 import { Window } from 'happy-dom'
 import { describe, it } from 'vitest'
@@ -1422,12 +1438,13 @@ import { connectEditSession } from './edit-connect.ts'
 import { fixtureBlocks } from './fixture-blocks.ts'
 
 const window = new Window()
-const adapter = createAdapter({
+const options = {
   blocks: fixtureBlocks,
   entryId: FIXTURE_ENTRY_ID,
   document: window.document as unknown as Document,
   connect: connectEditSession(fixtureBlocks),
-})
+}
+const adapter = createAdapter(options)
 
 registerConformanceSuite(adapter, { describe, it, skip: it.skip })
 ```
@@ -1436,7 +1453,7 @@ Step 6 adds hydration, which [Hydration](#hydration) shows. The final test file 
 
 File `test/conformance.test.ts`:
 
-```ts
+```ts file=test/conformance.test.ts
 import { FIXTURE_ENTRY_ID, registerConformanceSuite, runConformanceSuite } from '@vitrant/devkit/conformance'
 import { Window } from 'happy-dom'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -1584,7 +1601,7 @@ The sample has no component runtime. Its hydration draws the client markup over 
 
 File `test/hydrate.ts`:
 
-```ts
+```ts file=test/hydrate.ts
 import type { AdapterUnderTest } from '@vitrant/devkit/conformance'
 import { morph } from '../src/morph.ts'
 import { type AdapterOptions, attach, htmlOf, mountInto } from './adapter-under-test.ts'
@@ -1713,7 +1730,7 @@ The harness is a fake admin from `@vitrant/core`. Your page connects an edit ses
 
 File `src/harness-page.ts`:
 
-```ts
+```ts file=src/harness-page.ts
 import {
   asSiteId,
   createEditSession,
@@ -1839,7 +1856,7 @@ Your build finds the block schemas and the components, builds the manifest, and 
 
 File `src/blocks/Hero.schema.ts`:
 
-```ts
+```ts file=src/blocks/Hero.schema.ts
 import type { BlockSchema } from '@vitrant/core'
 
 const schema: BlockSchema = {
@@ -1863,18 +1880,19 @@ In your project, add `inline: true` to `buttonLabel`, because an editor sees it 
 
 File `src/blocks/Hero.ts`:
 
-```ts
+```ts file=src/blocks/Hero.ts
 import type { Block } from '../block.ts'
 import { escapeText } from '../html.ts'
 
-const Hero: Block = ({ node, annotate }) => `<header${annotate()}><h1${annotate('headline')}>${escapeText(node.props['headline'])}</h1></header>`
+const Hero: Block = ({ node, annotate }) =>
+  `<header${annotate()}><h1${annotate('headline')}>${escapeText(node.props['headline'])}</h1></header>`
 
 export default Hero
 ```
 
 File `src/templates/page.schema.json`:
 
-```json
+```json file=src/templates/page.schema.json
 {
   "name": "page",
   "label": "Page",
@@ -1886,7 +1904,7 @@ File `src/templates/page.schema.json`:
 
 File `scripts/build-manifest.ts`:
 
-```ts
+```ts file=scripts/build-manifest.ts
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
 import { imageWidthTable } from '@vitrant/core'
@@ -2054,9 +2072,9 @@ Read this part when block components must have typed props.
 
 `generateManifestTypes(manifest)` returns the source text of one TypeScript module. The sample build writes it to `src/generated/vitrant-types.ts`. For each block `<Name>` it has `<Name>Props`, `<Name>Slots`, `<Name>SlotName`, `<NAME>_SLOT_TYPES`, and `<Name>Block`. The field type table is in [core/content-model.md](core/content-model.md#generated-types-and-json-schemas).
 
-Give your framework a typed way to declare a block. This helper types the props of one block type:
+Give your framework a typed way to declare a block. This helper types the props of one block type. File `src/typed-block.ts`:
 
-```ts
+```ts file=src/typed-block.ts
 import type { ProjectedNode } from '@vitrant/core'
 import type { Block, BlockProps } from './block.ts'
 import type { BlockTypeMap } from './generated/vitrant-types.ts'
@@ -2094,7 +2112,7 @@ The sample package has two entry points. `.` holds code for server and browser. 
 
 File `src/index.ts`:
 
-```ts
+```ts file=src/index.ts
 export * from './block.ts'
 export * from './edit-page.ts'
 export * from './edit-view.ts'
@@ -2107,13 +2125,13 @@ export * from './rich-text.ts'
 
 File `src/server.ts`:
 
-```ts
+```ts file=src/server.ts
 export * from './server-page.ts'
 ```
 
 File `tsconfig.build.json`:
 
-```json
+```json file=tsconfig.build.json
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
@@ -2163,7 +2181,7 @@ Your adapter renders no element that a visitor can see or that styles the page. 
 
 File `test/markup.test.ts`:
 
-```ts
+```ts file=test/markup.test.ts
 import { adapterMarkupProblems, contextEchoTree, mountContext, nestedTree } from '@vitrant/devkit/conformance'
 import { expect, it } from 'vitest'
 import { htmlOf } from './adapter-under-test.ts'
@@ -2175,9 +2193,9 @@ it('writes no adapter markup into a production page', () => {
 })
 ```
 
-Run this check on pages of your sample site too:
+Run this check on pages of your sample site too. File `scripts/check-markup.ts`:
 
-```ts
+```ts file=scripts/check-markup.ts
 import { adapterMarkupProblems } from '@vitrant/devkit/conformance'
 
 const answer = await fetch('http://localhost:3000/')
@@ -2337,7 +2355,9 @@ interface AdapterUnderTest {
 | `withHydrated` | `(adapter, input, serverHtml, body) => Promise<T>` | The same with `hydrate`. |
 | `mountedHtml` | `(adapter, input) => Promise<string>` | The markup of one mount. |
 
-```ts
+File `test/simple-markup.ts`:
+
+```ts file=test/simple-markup.ts
 import { type AdapterUnderTest, mountContext, mountedHtml, simpleTree } from '@vitrant/devkit/conformance'
 
 export function simpleMarkup(adapter: AdapterUnderTest): Promise<string> {
@@ -2407,7 +2427,9 @@ Each returns a list of problems. An empty list means a pass.
 
 `ADAPTER_CLASS_PREFIX`, `ANNOTATION_ATTRIBUTE_PREFIX`, `SITE_RESOLUTION_CASES`, `VISITOR_RULE_CASES`, `VISITOR_RULE_PAGE`, and the `VISITOR_RULE_*` values are exported for your own checks.
 
-```ts
+File `test/preview-page-problems.ts`:
+
+```ts file=test/preview-page-problems.ts
 import { pageLanguageProblems, previewNoticeProblems } from '@vitrant/devkit/conformance'
 
 export function previewPageProblems(html: string): readonly string[] {
@@ -2694,7 +2716,9 @@ interface EditSessionOptions {
 
 Other names of the session: `blockFailure(error, node)` builds the error report. `describeSessionState(state, framed)` returns the status text. `capabilitiesForSurface(surface)`, `DRAG_CAPABILITY`, and `SESSION_ERROR_CODES` (`invalidMessage`, `unsupportedProtocol`, `patchRejected`, `inlineTargetMissing`, `blockFailed`). `pinField(roots, target, value)` and `touchesOnlyPinnedField(patches, nodeId, field)` keep a typed field stable, and the session calls them.
 
-```ts
+File `src/watch-status.ts`:
+
+```ts file=src/watch-status.ts
 import { describeSessionState, type EditSession } from '@vitrant/core'
 
 export function watchStatus(session: EditSession, element: Element): () => void {
@@ -2730,7 +2754,9 @@ export function watchStatus(session: EditSession, element: Element): () => void 
 | `replaceReferenceContent` | `(roots, occurrenceId, nodes) => Result` | One variant placement. Codes `occurrence-not-found`, `not-a-reference`. `PATCH_ERROR_CODES` lists them. |
 | `createEditStore` | `() => EditStore` | `state`, `replace()`, `patch()`, `setPresence()`, `subscribe()`. `STORE_ERROR_CODES`: `no-tree`, `revision-gap`, `stale-revision`. |
 
-```ts
+File `src/patch-helpers.ts`:
+
+```ts file=src/patch-helpers.ts
 import { annotationAttributes, applyTreePatch, type EntryId, type ProjectedNode, readAnnotation, type TreePatch } from '@vitrant/core'
 
 export function patched(roots: readonly ProjectedNode[], patch: TreePatch, entryId: EntryId): readonly ProjectedNode[] {
@@ -2880,14 +2906,19 @@ Import these from `@vitrant/core`, or from `@vitrant/core/server` on a server. T
 | `settingsUnder`, `settingsOfAnswer` | settings helpers | |
 | `createApiContentSource` | `({ baseUrl, siteId, fetch? }) => ContentSource` | `@vitrant/core` and `/server`. |
 
-```ts
+File `src/core-helpers.ts`:
+
+```ts file=src/core-helpers.ts
 import { asAssetId, asEntryId, assetResolutionOf, assetUrl, formRelayOf, resolveLink } from '@vitrant/core'
 
 const tables = { assets: { logo: { version: 2, width: 200, height: 80 } } }
 
 export const logoUrl = assetUrl('/assets', { assetId: asAssetId('logo') }, { width: 320 }, tables)
 export const logoWidth = assetResolutionOf(tables, { assetId: asAssetId('logo') })?.width
-export const contact = resolveLink({ links: { contact: '/contact' }, assetBaseUrl: '/assets' }, { kind: 'internal', entryId: asEntryId('contact') })
+export const contact = resolveLink(
+  { links: { contact: '/contact' }, assetBaseUrl: '/assets' },
+  { kind: 'internal', entryId: asEntryId('contact') },
+)
 export const relay = formRelayOf({ raw: '{"form":"o1","values":{}}', siteId: 'demo' })
 ```
 
@@ -2924,10 +2955,10 @@ export const relay = formRelayOf({ raw: '{"form":"o1","values":{}}', siteId: 'de
 | `emitManifest` | `(input) => Result<Manifest, issues>` | The same without a throw. |
 | `serializeManifest` | `(manifest) => string` | The file form. |
 | `manifestContentHash`, `manifestFingerprint` | `(manifest) => string` | Compare two builds. |
-| `lintManifest`, `formatLintReport`, `lintBlocks` | `(manifest) => report` | `lintBlocks(report)` is `true` when the build must stop. |
-| `pushManifest` | `(apiUrl, token, manifest, { environment?, activate?, fetch?, redirect? }) => Promise<unknown>` | Throws when the API refuses. |
-| `sendManifest` | the same, returns `{ status, ok, stored, activated, blockers, message, body }` | |
-| `pushManifestUnlessActive` | `(apiUrl, token, manifest, { environment?, fetch? })` | `kind`: `same`, `pushed`, `refused`, `unavailable`. |
+| `lintManifest`, `formatLintReport`, `lintBlocks` | `(manifest, { previous? }) => report` | `lintBlocks(report)` is `true` when the build must stop. With `previous`, the manifest your build wrote before, it warns about each removed field. |
+| `pushManifest` | `(apiUrl, token, manifest, { environment?, activate?, fetch?, redirect?, onWarning? }) => Promise<unknown>` | Throws when the API refuses. `onWarning` gets each warning of an accepted push. Log it. |
+| `sendManifest` | the same, returns `{ status, ok, stored, activated, blockers, warnings, message, body }` | |
+| `pushManifestUnlessActive` | `(apiUrl, token, manifest, { environment?, fetch? })` | `kind`: `same`, `pushed`, `refused`, `unavailable`. `pushed` carries `warnings`. |
 | `syncManifestInDevelopment` | `({ apiUrl, token, manifest, environment?, fetch?, log })` | Returns `activated`, `unchanged`, `refused`, `skipped`, or `unreachable`. `log` has `info`, `warn`, `error`, `success`. |
 | `isLoopbackUrl` | `(url) => boolean` | |
 | `jsonSchemaTemplates` | `(() => manifest, { directory? }) => files` | `directory` defaults to `vitrant-json-schema`. |

@@ -449,6 +449,8 @@ The body is JSON. Every body has `event`, `deliveryId`, `siteId`, and `occurredA
 | `requestedBy` | Left out when nobody asked for the publish, as for a republish after a new version of a file | Always | The id of the person who asked. A scheduled change has the value `scheduler`. |
 | `launchId` | Only from a launch | Only from a launch | The id of the launch. |
 
+The event `site.republished` names no page and has no `entryId`. A background job sends it once for each site, when it has published pages again after a model change. An extension gets it only when its description lists it. The name `entry.published` does not bring it.
+
 Vitrant subscribes only to names that it sends. The outcome of the check lists the other names as skipped. It does not subscribe to `webhook.test`. A switched-off extension, an extension with no secret, and an extension in development get no subscription. An extension that drops a name from its description loses the subscription at the next check. An administrator changes the subscription under **Settings**, **Extensions**, never as a plain webhook.
 
 The event `site.records-changed` is the answer of Vitrant to a call of your extension. See [Writes](#writes).
@@ -475,6 +477,8 @@ The token acts as an account with its role and its scopes. A viewer reads. An au
 4. Publish the draft. `POST /api/v1/write/entries/<id>/publish` takes a body of `{}`. The answer is 202. The publish runs as a job, so the page is not live yet when the answer comes. The answer holds `entry` and `job`.
 
 A `baseVersion` that is not the version of the draft gets 409 `version-conflict`. Read the page again, apply your change to what you read, and send it again. A body with no `root` and no `properties`, and a `root` that does not parse, get 400 `invalid-body`. A save replaces the whole part that it names. Build `root` and `properties` from what you read in step 2.
+
+A body field that a call does not take gets 400 `unknown-field`. A property that the template does not declare and the page does not hold gets 422 `unknown-property`, and a value that does not fit its field gets 422 `invalid-property`. To create entries with all their fields, read [import.md](./import.md).
 
 To tell Vitrant that records of a source changed, call `POST <address of Vitrant>/api/v1/intake/sites/<site-id>/records-changed` with the token as a bearer token and this body:
 
@@ -509,7 +513,7 @@ Read this when you explain to a user what an administrator sees.
 
 A failed call that is not a failure of transport, for example a 500 status, counts in the failed calls of the hour and gets a row. It does not mark the extension as unreachable.
 
-The admin follows the state. For the state unreachable, the list shows "Unreachable since" and a time, also when the extension wrote its own sentence. The details show the result "Not reached" for the outcome `unreachable`, and show the own sentence of the extension under its name. For the outcome `error`, the list and the details show "Answered with an error". The two marks have different icons. When the last check passed or is missing, the details start with the same "Unreachable since" mark and one sentence: the first failed call since that time, such as "Search films failed. Film catalog answered with status 503.", or "Vitrant could not reach Film catalog." when no failed call is held. The advice of an unreachable check follows.
+The admin follows the state. For the state unreachable, the list shows "Unreachable since" and a time, also when the extension wrote its own sentence. When the last check was made at or after that time and got the status 502, 503, or 504, the list shows "Answered with status 503", with no time, because the time comes from the calls and the status from the check. The details show the result "Not reached" for the outcome `unreachable` with no status, and "Answered with status 503" with one, and show the own sentence of the extension under its name. For the outcome `error`, the list and the details show "Answered with an error". The two marks have different icons. When the last check passed or is missing, the details start with the same "Unreachable since" mark and one sentence: the first failed call since that time, such as "Search films failed. Film catalog answered with status 503.", or "Vitrant could not reach Film catalog." when no failed call is held. The advice of an unreachable check follows.
 
 Vitrant keeps the newest 20 failed calls of each extension for two days. An administrator reads them in the extension. A row holds the time, the call, the source id, the failure, and a sentence. The sentence is the sentence of Vitrant, or the own words of the extension. The row of a failed form call never holds your sentence, because it may quote a submission. It reads `<name> answered with status <n>.` A row never holds the technical cause, a signature, or a part of the request body but the source id. Removing the extension removes the rows.
 

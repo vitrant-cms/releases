@@ -55,7 +55,7 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Never use an image component that rewrites the address, because the changed address answers 401.
 - Never let a cache keep a request with the cookie `vitrant_preview` or a path below `/_vitrant/`, because another visitor then reads a draft.
 - Never edit `app/vitrant/generated/`, because each generate writes it again.
-- Never rename or retype a field that has content, because the old value stays under the old key or Vitrant refuses the manifest.
+- Never retype a field that has content. Rename one only with `formerName: "<old key>"` and the next `schemaVersion`.
 - Never hard-code languages, countries, formats, or currencies, because the site settings decide them. Read them from Vitrant. Every language or country in the documentation is an example.
 
 ## Before you say that it is done

@@ -1,6 +1,6 @@
 # Build a React frontend with Vite
 
-This file tells you how to build a React 19 frontend for Vitrant with Vite, React Router, and `@vitrant/react`, without Next. Read [core/overview.md](core/overview.md) first, because this file uses its words. No package holds an integration for this stack, so your project writes the server and the routes. [core/integration.md](core/integration.md) is the contract of these duties. This file does each duty with Vite and React Router. For a Next project, read [next.md](next.md) instead.
+This file tells you how to build a React 19 frontend for Vitrant with Vite, React Router, and `@vitrant/react`, without Next. Read [core/overview.md](core/overview.md) first, because this file uses its words. No package holds an integration for this stack, so your project writes the server and the routes. [core/integration.md](core/integration.md) is the contract of these duties. This file does each duty with Vite and React Router. For a Next project, read [next/setup.md](next/setup.md) instead.
 
 ## Contents
 
@@ -156,7 +156,7 @@ Read this when you set up the machine and Vitrant.
 | React Router | 8, framework mode with `ssr: true` |
 | Vite | 8 |
 | TypeScript | 6.0 |
-| `@vitrant/react` and `@vitrant/devkit` | 0.36.0 |
+| `@vitrant/react` and `@vitrant/devkit` | 0.37.0 |
 
 You need these values from Vitrant.
 
@@ -174,11 +174,11 @@ Read this when you create the project. Do the steps in this order.
 
 ### 1. Create the package
 
-Create an empty folder. Add these files.
+Create an empty folder and go into it. Write `package.json`. A line with only `...` stands for a line that you do not copy from this guide: the first one for the `name` of your project, the other two for the packages of Vitrant, which the commands below add.
 
 ```json file=package.json
 {
-  "name": "react-vite-site",
+...
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.24.0",
@@ -195,25 +195,31 @@ Create an empty folder. Add these files.
     "check:pages": "node --env-file-if-exists=.env scripts/check-pages.ts"
   },
   "dependencies": {
-    "@vitrant/react": "0.36.0",
-    "@react-router/node": "^8.5.3",
     "@remix-run/node-fetch-server": "^1.1.0",
+...
     "isbot": "^5.2.5",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
     "react-router": "^8.5.3",
     "sirv": "^3.0.2"
   },
   "devDependencies": {
-    "@vitrant/devkit": "0.36.0",
     "@react-router/dev": "^8.5.3",
     "@types/node": "^24",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "~19.2.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "~19.2.7",
+...
     "typescript": "~6.0.3",
-    "vite": "^8.4.1"
+    "vite": "^8.3.6"
   }
 }
+```
+
+Add the packages of Vitrant at the version of the [requirements](#requirements). The list holds `isbot` because the default server entry of React Router needs it, and React Router adds it to `package.json` itself when it is missing.
+
+```bash
+pnpm add --save-exact @vitrant/react@0.37.0
+pnpm add --save-exact --save-dev @vitrant/devkit@0.37.0
 ```
 
 ```json file=tsconfig.json
@@ -237,6 +243,8 @@ Create an empty folder. Add these files.
   "include": ["app", "server", "scripts", "server.ts", "vitrant.config.ts", "vite.config.ts", ".react-router/types/**/*"]
 }
 ```
+
+`react-router typegen` writes the `Route` types of each route below `.react-router/types`. With `rootDirs`, a route imports them as if they were next to it: `app/routes/page.tsx` reads `app/routes/+types/page.ts`, and `app/routes/edit.tsx` reads `app/routes/+types/edit.ts`.
 
 ```ts file=vite.config.ts
 import { reactRouter } from '@react-router/dev/vite'
@@ -465,7 +473,21 @@ async function developed(): Promise<(request: IncomingMessage, response: ServerR
 `handle()` takes a web `Request` and returns a web `Response`. It asks `requestDecisionOf()` for the status and the headers of a request before React Router renders. [core/integration.md](core/integration.md#one-decision-for-each-request) describes the decision.
 
 ```ts file=server/app.ts
-import { cookieFromHeader, fetchDraft, PREVIEW_COOKIE, proxiedFileStatusOf, type RequestAnswer, type RequestLookups, requestDecisionOf, resolveServed, SOURCE_UNAVAILABLE, sitePreviewAnswerOf, upstreamFileHeaders, upstreamRequestHeaders, frameAncestorsPolicy } from '@vitrant/react'
+import {
+  cookieFromHeader,
+  fetchDraft,
+  frameAncestorsPolicy,
+  PREVIEW_COOKIE,
+  proxiedFileStatusOf,
+  type RequestAnswer,
+  type RequestLookups,
+  requestDecisionOf,
+  resolveServed,
+  SOURCE_UNAVAILABLE,
+  sitePreviewAnswerOf,
+  upstreamFileHeaders,
+  upstreamRequestHeaders,
+} from '@vitrant/react'
 import { createRequestHandler } from 'react-router'
 import { handleVitrantRoute, isPageAddress } from './handlers.server.ts'
 import { previewCookieFor } from './http.server.ts'
@@ -542,9 +564,7 @@ async function answer(request: Request, settings: ServerSettings, decision: Requ
 }
 
 async function fileResponse(request: Request, file: { readonly url: string; readonly headers: Readonly<Record<string, string>> }) {
-  const upstream = await fetch(file.url, { headers: upstreamRequestHeaders(Object.fromEntries(request.headers)) }).catch(
-    () => undefined,
-  )
+  const upstream = await fetch(file.url, { headers: upstreamRequestHeaders(Object.fromEntries(request.headers)) }).catch(() => undefined)
   const status = upstream === undefined ? undefined : proxiedFileStatusOf(upstream.status)
   if (upstream === undefined || status === undefined) {
     return new Response('The file cannot be read.', { status: 502, headers: { 'cache-control': 'no-store' } })
@@ -585,10 +605,28 @@ function unavailable(): Response {
 
 This file holds the configuration, the content source, and the caches. It reads the description of the site again after 30 seconds, so a change of languages or delivery needs no restart.
 
-```ts file=server/runtime.server.ts
-import { type VitrantPublicConfig, assetBaseUrlOf, createApiContentSource, createFileTableCache, createTablesCache, DEFAULT_API_URL, fileRedirectBaseOf, nonEmpty, readRouteTables, type SignalMapping, type SiteDescription, signalMappingOf, siteUrlOf, variableSwitchOf, webhookSecretOf, webhookSecretWarning, adminOriginsOf } from '@vitrant/react'
-import { FRONTEND_ID } from '../vitrant.config.ts'
+```ts file=server/runtime.server.ts step
+import {
+  adminOriginsOf,
+  assetBaseUrlOf,
+  createApiContentSource,
+  createFileTableCache,
+  createTablesCache,
+  DEFAULT_API_URL,
+  fileRedirectBaseOf,
+  nonEmpty,
+  readRouteTables,
+  type SignalMapping,
+  type SiteDescription,
+  signalMappingOf,
+  siteUrlOf,
+  type VitrantPublicConfig,
+  variableSwitchOf,
+  webhookSecretOf,
+  webhookSecretWarning,
+} from '@vitrant/react'
 import manifest from '../app/vitrant/generated/manifest.json'
+import { FRONTEND_ID } from '../vitrant.config.ts'
 
 export interface ServerSettings extends SiteDescription {
   readonly siteId: string
@@ -696,7 +734,9 @@ function warnAtStart(): void {
     console.warn(secretWarning)
   }
   if (nonEmpty(env['VITRANT_ASSIGNMENT_SECRET']) !== undefined && nonEmpty(env['VITRANT_ASSIGNMENT_CONSENT_COOKIE']) === undefined) {
-    console.warn('[vitrant] VITRANT_ASSIGNMENT_SECRET is set and VITRANT_ASSIGNMENT_CONSENT_COOKIE is not, so no visitor is put into a group of an experiment.')
+    console.warn(
+      '[vitrant] VITRANT_ASSIGNMENT_SECRET is set and VITRANT_ASSIGNMENT_CONSENT_COOKIE is not, so no visitor is put into a group of an experiment.',
+    )
   }
 }
 
@@ -713,8 +753,33 @@ function requiredSiteId(): string {
 
 ### server/handlers.server.ts
 
-```ts file=server/handlers.server.ts
-import { assetFileUpstreamOf, FORM_BODY_LIMIT_BYTES, FORM_SUBMIT_PATH, filesRequestOf, formRelayOf, type HandlerTable, handlerDecisionOf, leavePreviewOf, menusRequestOf, PREVIEW_COOKIE, previewCookieOptions, previewExchangeOf, previewTokenOf, proxiedFileStatusOf, readSiteSettings, SOURCE_UNAVAILABLE, cookieFromHeader, searchRequestOf, setCookieHeader, settingsRequestOf, sitePreviewMenusOf, upstreamFileHeaders, upstreamRequestHeaders, safeSitePath } from '@vitrant/react'
+```ts file=server/handlers.server.ts step
+import {
+  assetFileUpstreamOf,
+  cookieFromHeader,
+  FORM_BODY_LIMIT_BYTES,
+  FORM_SUBMIT_PATH,
+  filesRequestOf,
+  formRelayOf,
+  type HandlerTable,
+  handlerDecisionOf,
+  leavePreviewOf,
+  menusRequestOf,
+  PREVIEW_COOKIE,
+  previewCookieOptions,
+  previewExchangeOf,
+  previewTokenOf,
+  proxiedFileStatusOf,
+  readSiteSettings,
+  SOURCE_UNAVAILABLE,
+  safeSitePath,
+  searchRequestOf,
+  setCookieHeader,
+  settingsRequestOf,
+  sitePreviewMenusOf,
+  upstreamFileHeaders,
+  upstreamRequestHeaders,
+} from '@vitrant/react'
 import { revalidatedLocalesOf, revalidatedPathsOf, verifyRevalidateCall, WEBHOOK_HEADERS } from '@vitrant/react/server'
 import { boundedText, previewCookieFor } from './http.server.ts'
 import { forgetContent, type ServerSettings, source } from './runtime.server.ts'
@@ -924,8 +989,7 @@ import { PREVIEW_COOKIE, previewCookieOptions, setCookieHeader } from '@vitrant/
 import type { ServerSettings } from './runtime.server.ts'
 
 export function previewCookieFor(request: Request, settings: ServerSettings, value: string, maxAge: number): string {
-  const secure =
-    new URL(request.url).protocol === 'https:' || (settings.trustProxy && request.headers.get('x-forwarded-proto') === 'https')
+  const secure = new URL(request.url).protocol === 'https:' || (settings.trustProxy && request.headers.get('x-forwarded-proto') === 'https')
   return setCookieHeader({ name: PREVIEW_COOKIE, value, ...previewCookieOptions(secure, maxAge) })
 }
 
@@ -1018,6 +1082,8 @@ export default function App() {
 
 ### The catch-all route
 
+This route answers every address that the CMS has. Add no catch-all route of your own to `app/routes.ts`, and no route with one parameter such as `route(':slug', ...)`. A route under a fixed prefix, such as `route('blog/:slug', ...)`, takes only the addresses under that prefix from this route. Use a prefix that the CMS has no pages under. Keep the one `route('*', ...)` that is below.
+
 The loader runs on the server for each document. It returns data, a status, and headers, or it throws a redirect.
 
 ```tsx file=app/routes/page.tsx
@@ -1093,8 +1159,39 @@ export default function Page({ loaderData }: Route.ComponentProps) {
 | `/_vitrant/preview/<entry id>` with the cookie | The draft of that entry | `preview` |
 | Below `/_vitrant/site-preview/` with the cookie | The page as the launch leaves it | `preview` |
 
-```ts file=server/page.server.ts
-import { type VitrantPageProps, type VitrantPublicConfig, sitePathUrl, splitSiteAddress, type VitrantPreviewEnd, cookieFromHeader, type DraftLookup, draftResolutionOf, fetchDraft, fileBaseUnder, fileNavigationOf, fromSitePreviewAddress, isSitePreviewAddress, livePageStateOf, PREVIEW_COOKIE, PREVIEW_END_CODES, pagePropsOf, previewTokenOf, type ResolveResponse, readSiteSettings, redirectCacheControl, redirectTargetOf, requestOriginOf, requestPageStateOf, resolveServed, type SiteSettings, sitePreviewAddress, sitePreviewAnswerOf, sitePreviewMenusOf, unavailableOf } from '@vitrant/react'
+```ts file=server/page.server.ts step
+import {
+  cookieFromHeader,
+  type DraftLookup,
+  draftResolutionOf,
+  fetchDraft,
+  fileBaseUnder,
+  fileNavigationOf,
+  fromSitePreviewAddress,
+  isSitePreviewAddress,
+  livePageStateOf,
+  PREVIEW_COOKIE,
+  PREVIEW_END_CODES,
+  pagePropsOf,
+  previewTokenOf,
+  type ResolveResponse,
+  readSiteSettings,
+  redirectCacheControl,
+  redirectTargetOf,
+  requestOriginOf,
+  requestPageStateOf,
+  resolveServed,
+  type SiteSettings,
+  sitePathUrl,
+  sitePreviewAddress,
+  sitePreviewAnswerOf,
+  sitePreviewMenusOf,
+  splitSiteAddress,
+  unavailableOf,
+  type VitrantPageProps,
+  type VitrantPreviewEnd,
+  type VitrantPublicConfig,
+} from '@vitrant/react'
 import { publicConfigOf, type ServerSettings, serverSettings, source } from './runtime.server.ts'
 import { type Menus, previewedMenus, previewedPage, visitorMenus, visitorPage } from './visitor.server.ts'
 
@@ -1326,7 +1423,14 @@ function ended(language: string, end: VitrantPreviewEnd): PageAnswer {
 This component draws the notice, the frame of the site, and the blocks.
 
 ```tsx file=app/vitrant/EntryPage.tsx
-import { VitrantSiteConfigProvider, VitrantSnapshotView, type VitrantPageProps, vitrantPageFactsOf, vitrantPreviewStateOf, describeDraftIssues } from '@vitrant/react'
+import {
+  describeDraftIssues,
+  type VitrantPageProps,
+  VitrantSiteConfigProvider,
+  VitrantSnapshotView,
+  vitrantPageFactsOf,
+  vitrantPreviewStateOf,
+} from '@vitrant/react'
 import type { PageData } from '../../server/page.server.ts'
 import { imageWidths, registry } from './generated/registry.ts'
 import { SiteFrame } from './SiteFrame.tsx'
@@ -1363,7 +1467,11 @@ function Languages({ page }: { readonly page: VitrantPageProps }) {
       <ul>
         {versions.map((version) => (
           <li key={version.locale}>
-            <a href={version.href} hrefLang={version.locale} aria-current={version.locale === page.state.snapshot.locale ? 'true' : undefined}>
+            <a
+              href={version.href}
+              hrefLang={version.locale}
+              aria-current={version.locale === page.state.snapshot.locale ? 'true' : undefined}
+            >
               {new Intl.DisplayNames([version.locale], { type: 'language' }).of(version.locale)}
             </a>
           </li>
@@ -1400,7 +1508,14 @@ The published page and the edit page draw the same header and footer. The header
 **Example only.** The keys `primary` and `footer`, the labels, the limits, the allowed blocks, and the markup are examples. Read the menus and settings that the site has, take the names and the design from the user, and do not use this sample as the starting point.
 
 ```tsx file=app/vitrant/SiteFrame.tsx
-import { VitrantSnapshotView, vitrantSettingsAssetUrl, hasText, useVitrantPublicConfig, type EntrySnapshot, sitePathUrl } from '@vitrant/react'
+import {
+  type EntrySnapshot,
+  hasText,
+  sitePathUrl,
+  useVitrantPublicConfig,
+  VitrantSnapshotView,
+  vitrantSettingsAssetUrl,
+} from '@vitrant/react'
 import type { ReactNode } from 'react'
 import { imageWidths, registry } from './generated/registry.ts'
 
@@ -1462,7 +1577,7 @@ export function SiteFrame(props: SiteFrameProps) {
 The editor loads `/_vitrant/edit?route=&locale=&kind=&template=` in a frame. The route renders only in the browser, because an edit session needs `window`.
 
 ```tsx file=app/routes/edit.tsx
-import { VitrantSiteConfigProvider, type VitrantPublicConfig } from '@vitrant/react'
+import { type VitrantPublicConfig, VitrantSiteConfigProvider } from '@vitrant/react'
 import { useEffect, useState } from 'react'
 import { publicConfigOf, serverSettings } from '../../server/runtime.server.ts'
 import { EditCanvas } from '../vitrant/EditCanvas.tsx'
@@ -1488,8 +1603,24 @@ export default function Edit({ loaderData }: Route.ComponentProps) {
 ```
 
 ```tsx file=app/vitrant/EditCanvas.tsx
-import { type VitrantPublicConfig, asSiteId, type Manifest, editLocaleOf, editPathOf, queryText, resolveSettings, type SiteSettings, createEditSession, createWindowTransport, describeSessionState, EDIT_PAGE_STYLES, type EditSession, parentOriginHint, type SessionState } from '@vitrant/react'
-import { VitrantEditView, useVitrantMenus, useVitrantSettings } from '@vitrant/react/edit'
+import {
+  asSiteId,
+  createEditSession,
+  createWindowTransport,
+  describeSessionState,
+  EDIT_PAGE_STYLES,
+  type EditSession,
+  editLocaleOf,
+  editPathOf,
+  type Manifest,
+  parentOriginHint,
+  queryText,
+  resolveSettings,
+  type SessionState,
+  type SiteSettings,
+  type VitrantPublicConfig,
+} from '@vitrant/react'
+import { useVitrantMenus, useVitrantSettings, VitrantEditView } from '@vitrant/react/edit'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import manifest from './generated/manifest.json'
 import { imageWidths, registry } from './generated/registry.ts'
@@ -1758,7 +1889,7 @@ export default schema
 ```
 
 ```tsx file=app/vitrant/blocks/section.tsx
-import { annotatorOf, type BlockProps, VitrantSlot, hasText, isEditMode } from '@vitrant/react'
+import { annotatorOf, type BlockProps, hasText, isEditMode, VitrantSlot } from '@vitrant/react'
 
 export default function Section(props: BlockProps) {
   const annotate = annotatorOf(props)
@@ -1898,9 +2029,9 @@ export default function Image(props: BlockProps) {
 
 A short block between other blocks, such as a table row or a menu link, gets the toolbar of the editor inside it, over its text. In edit mode, give it at least 48 px of space above the text with a class of your own. See [core/editing.md](core/editing.md#the-toolbar-of-a-short-block).
 
-More block patterns are in [next.md](next.md#write-a-block): a choice field, numbers, dates, lists, and the value readers. They use the same package and run in this setup with these changes.
+More block patterns are in [next/blocks.md](next/blocks.md#write-a-block): a choice field, numbers, dates, lists, and the value readers. They use the same package and run in this setup with these changes.
 
-| In next.md | In this project |
+| In next/blocks.md | In this project |
 | --- | --- |
 | `SiteLink` | A plain `a` element with the same attributes |
 | `'use client'` at the top of a file | Remove the line |
@@ -1913,26 +2044,26 @@ Read this when a block shows rich text, tables, images, links, embeds, or forms.
 
 | Content | Use | Notes |
 | --- | --- | --- |
-| Rich text | `VitrantRichText` | Pass `components` to change elements, see [next.md](next.md#rich-text) |
-| Table | `VitrantTable` | See [next.md](next.md#tables) |
+| Rich text | `VitrantRichText` | Pass `components` to change elements, see [next/render.md](next/render.md#rich-text) |
+| Table | `VitrantTable` | See [next/render.md](next/render.md#tables) |
 | Image of an asset field | `blockImageOf()`, then `img` with `image.attributes` | The address carries a signature. Never change its query |
 | Image outside a block | `vitrantImageOf()` | Needs a render environment |
 | Link field | `context.resolveLink()` | Returns `{ href, external, rel? }`. `rel` is a list, so write `rel={link.rel?.join(' ')}` |
-| Embed, such as a video | `useVitrantEmbed()` | It loads a provider only after consent, see [next.md](next.md#embeds-and-consent) |
-| Form | `formSubmitterOf()`, `readFormValues()` | It posts to `/_vitrant/forms`, see [next.md](next.md#forms) |
-| Field of a form | `useVitrantFormInput(node, key)`, `formInputAttributes()` | One input of a form from a field of the type `form-input`, see [next.md](next.md#forms) |
+| Embed, such as a video | `useVitrantEmbed()` | It loads a provider only after consent, see [next/render.md](next/render.md#embeds-and-consent) |
+| Form | `formSubmitterOf()`, `readFormValues()` | It posts to `/_vitrant/forms`, see [next/render.md](next/render.md#forms) |
+| Field of a form | `useVitrantFormInput(node, key)`, `formInputAttributes()` | One input of a form from a field of the type `form-input`, see [next/render.md](next/render.md#forms) |
 
 [core/delivery.md](core/delivery.md#rendering-helpers) has the rules behind each helper.
 
-A form block needs these things in this frontend, in addition to the sample of [next.md](next.md#forms):
+A form block needs these things in this frontend, in addition to the sample of [next/render.md](next/render.md#forms):
 
 - Call `formSubmitterOf(context)` with the whole context of the block. It sends the content path of the entry, which the render environment of `VitrantSnapshotView` holds. On a page in a second language the address of the visitor differs from that path.
-- A field without a name draws nothing for a visitor, and a notice in edit mode, as the sample of [next.md](next.md#forms) shows.
+- A field without a name draws nothing for a visitor, and a notice in edit mode, as the sample of [next/render.md](next/render.md#forms) shows.
 - Always pass `startedAt`, the time at which the form appeared. The helper does not fill it.
 - `formSubmitterOf()` takes no menu key. For a form in a menu, call `submitVitrantForm()` of `@vitrant/react` and set `menu`.
 - Set `noValidate` on the `form` element. Then the browser shows no bubbles of its own, and the messages of the issues are the only messages.
 - Show the `message` of the whole form only when the answer has no `issues`. For an issue with a field, show only the message at the field.
-- The result is `{ ok: true, message? }` or `{ ok: false, code, message, issues, refusal? }`. Show `message` in place of your own thank-you text and `refusal` in place of your own failure line, as the sample of [next.md](next.md#forms) does. Draw both as text, never with `dangerouslySetInnerHTML`.
+- The result is `{ ok: true, message? }` or `{ ok: false, code, message, issues, refusal? }`. Show `message` in place of your own thank-you text and `refusal` in place of your own failure line, as the sample of [next/render.md](next/render.md#forms) does. Draw both as text, never with `dangerouslySetInnerHTML`.
 - `useVitrantFormInput(node, key)` is a plain function, not a React hook. It calls no hook, so a server block can call it, and you can call it inside a condition. It returns the value of the field `key`, or `undefined` when the value is not complete or an earlier field of the form has the same name. Draw nothing for a visitor then.
 - `readFormValues()` skips a radio input that is not selected. A group of radio inputs gives the value of the selected input, and nothing when none is selected.
 
@@ -1945,6 +2076,8 @@ To verify, open a page with an image. The `img` has a `srcset` with the widths o
 ## Templates, menus, settings, and collections
 
 Read this when you declare what editors can create.
+
+To fill a template with content of another system, a script uses the import calls of [core/import.md](core/import.md).
 
 A template is one file `app/vitrant/templates/<name>.schema.ts`. [core/content-model.md](core/content-model.md#templates) lists the keys.
 
@@ -2067,7 +2200,7 @@ export default schema
 ```
 
 ```tsx file=app/vitrant/blocks/article-list.tsx
-import { annotatorOf, type BlockProps, vitrantPageOf, hasText, isEditMode, isResolvedListing, type ListingItem } from '@vitrant/react'
+import { annotatorOf, type BlockProps, hasText, isEditMode, isResolvedListing, type ListingItem, vitrantPageOf } from '@vitrant/react'
 
 export default function ArticleList(props: BlockProps) {
   const { node, context } = props
@@ -2332,7 +2465,7 @@ The languages, the default language, and the address form are settings of the si
 
 `EntryPage` draws the language switch from `languageVersions`. A language shows there only when the page is published in it.
 
-For a deployment that serves a country domain, set `VITRANT_COUNTRY`. A country switch uses `page.state.countryVersions`. See [core/delivery.md](core/delivery.md#countries) and the block samples in [next.md](next.md#the-language-and-country-switch).
+For a deployment that serves a country domain, set `VITRANT_COUNTRY`. A country switch uses `page.state.countryVersions`. See [core/delivery.md](core/delivery.md#countries) and the block samples in [next/site.md](next/site.md#the-language-and-country-switch).
 
 The samples of this file write their own words, such as `Page not found` and `Leave preview`, in English to stay short. English is an example. Put each of these words into one module with an entry for each language of the site, as [The words your own code writes](core/delivery.md#the-words-your-own-code-writes) shows. Call it with the locale of the page, and with `useVitrantPublicConfig().defaultLocale` as the default language. These words are the only place where your project lists languages.
 
@@ -2378,7 +2511,7 @@ Read this when you add a search box or file addresses, or check the head of a pa
 
 ### Site search
 
-The server answers `GET /_vitrant/search`. In a component, call `useVitrantSearch()`. [next.md](next.md#site-search) has a full search block, which runs in this setup with the changes of [Write a block](#write-a-block). Turn the search on in the site settings of the admin. [core/delivery.md](core/delivery.md#site-search) describes the answer.
+The server answers `GET /_vitrant/search`. In a component, call `useVitrantSearch()`. [next/site.md](next/site.md#site-search) has a full search block, which runs in this setup with the changes of [Write a block](#write-a-block). Turn the search on in the site settings of the admin. [core/delivery.md](core/delivery.md#site-search) describes the answer.
 
 To verify: `curl "http://127.0.0.1:3000/_vitrant/search?q=<a word of a page>"`.
 
@@ -2399,7 +2532,7 @@ Pages that are not published pages carry `noindex`.
 ### Sitemap and robots
 
 ```ts file=server/sitemap.server.ts
-import { siteOriginOf, sitemapOf } from '@vitrant/react'
+import { sitemapOf, siteOriginOf } from '@vitrant/react'
 import { type ServerSettings, source } from './runtime.server.ts'
 
 const XML_ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }
@@ -2446,9 +2579,9 @@ Do the steps in this order.
 
 1. Write the sources file, `server/sources.ts`. Each export is a source, and the export name is its id.
 
-```ts
+```ts file=server/sources.ts step
 import { defineSource } from '@vitrant/react/server'
-
+...
 export const products = defineSource<{ name: string; price: { amount: number; currency: string } }>({
   label: { one: 'product', other: 'products' },
   search: (text, context) => findProducts(text, context.limit),
@@ -2456,38 +2589,62 @@ export const products = defineSource<{ name: string; price: { amount: number; cu
 })
 ```
 
+The `...` line stands for your own product store. `findProducts` and `loadProducts` read it. Do not copy it.
+
 `search` returns `{ id, title, subtitle?, image? }` rows for the picker. `get` returns `{ items }`, an object that holds the values of each id it knows. An id it does not know is left out. Add `maxAge` (whole seconds) to the answer of `get` when a page may keep its values only for that time. Add `previews`, a map of id to `{ title, subtitle?, image? }`, so a picked record shows its picture and second line in the admin after a reload. The render of a page ignores `previews`.
 
 2. Read the sources and the settings once, in `server/runtime.server.ts`. Add `extensionSecret` and `recordDeadlineMs` to `ServerSettings`.
 
-```ts
+```ts file=server/runtime.server.ts step
 import { extensionSecretOf, recordDeadlineOf, recordSourcesOf } from '@vitrant/react/server'
 import * as exported from './sources.ts'
 
-export const sources = recordSourcesOf(exported, (line) => console.warn(`[vitrant] ${line}`))
 const extensionSecret = extensionSecretOf(env)
 const recordDeadlineMs = recordDeadlineOf(undefined, 'recordDeadlineMs')
+
+export const sources = recordSourcesOf(exported, (line) => console.warn(`[vitrant] ${line}`))
 ```
 
 3. Answer the endpoint in `server/handlers.server.ts`. Call `extensionHandler()` for the first segment `extension` before `handlerDecisionOf()`, because the table cannot name an address that also takes a segment below it. Without a secret, never call `extensionHandler()`. Answer 404 with no body and `cache-control: no-store` to every request at `/_vitrant/extension` and below, and write one line to the log, once for the process, that names `VITRANT_EXTENSION_SECRET`.
 
-```ts
+```ts file=server/handlers.server.ts step
 import { extensionHandler } from '@vitrant/react/server'
 
-const extension = extensionHandler({ sources, secret: settings.extensionSecret ?? crypto.randomUUID(), name: 'my-site' })
+let extension: ((request: Request) => Promise<Response>) | undefined
+...
+  if (segments[0] === 'extension') {
+    extension ??= extensionHandler({ sources, secret: settings.extensionSecret ?? crypto.randomUUID(), name: 'my-site' })
+    return extension(request)
+  }
 ```
 
-Build the handler once for each server. The route answers `GET /_vitrant/extension` and `POST /_vitrant/extension/record-source/search` and `.../get`. `isPageAddress()` already treats the path as no page.
+`let extension` stands at the top of the file, and the `if` stands first in `handleVitrantRoute()`. The `??=` builds the handler once for each server. The route answers `GET /_vitrant/extension` and `POST /_vitrant/extension/record-source/search` and `.../get`. `isPageAddress()` already treats the path as no page.
 
-4. Run the record step in `server/page.server.ts`, after `visitorPage()`, in each read of a page: the published page, the draft, the entry preview, and the site preview.
+4. Run the record step in `server/page.server.ts`, after `visitorPage()` and `previewedPage()`, in each read of a page: the published page, the draft, the entry preview, and the site preview.
 
-```ts
+```ts file=server/page.server.ts step
 import { cacheControlWithin, snapshotRecordStepOf } from '@vitrant/react/server'
 
-const step = await snapshotRecordStepOf(decided.snapshot, sources, { deadlineMs: settings.recordDeadlineMs })
+const decided = await withRecords(settings, visitorPage(resolution.snapshot, request, settings, split.path))
+const decided = await withRecords(settings, previewedPage(resolution.snapshot, viewAs))
+
+async function withRecords<Decided extends { readonly snapshot: EntrySnapshot; readonly headers?: Readonly<Record<string, string>> }>(
+  settings: ServerSettings,
+  decided: Decided,
+): Promise<Decided> {
+  const step = await snapshotRecordStepOf(decided.snapshot, sources, { deadlineMs: settings.recordDeadlineMs })
+  const control = decided.headers?.['cache-control']
+  return {
+    ...decided,
+    snapshot: step.snapshot,
+    ...(decided.headers === undefined || control === undefined || step.validForSeconds === undefined
+      ? {}
+      : { headers: { ...decided.headers, 'cache-control': cacheControlWithin(control, step.validForSeconds) } }),
+  }
+}
 ```
 
-Use `step.snapshot` in place of `decided.snapshot`. When `step.validForSeconds` is set, pass the `cache-control` of the answer through `cacheControlWithin(control, step.validForSeconds)`. A page with no `record` place passes as it is. A project with no source gets `null` for every record.
+The first `decided` line is in the published page, and the second is in the preview reads. `withRecords()` puts the values into `decided.snapshot`. When `step.validForSeconds` is set, `cacheControlWithin()` caps `s-maxage` and `stale-while-revalidate` to it, and 0 gives `no-store`. The preview reads send `no-store`, so they need the snapshot only. A page with no `record` place passes as it is. A project with no source gets `null` for every record.
 
 5. In production, open Settings, under Extensions, and connect the address `<your site>/_vitrant/extension`. Vitrant makes the signing secret and shows it once. Set it as `VITRANT_EXTENSION_SECRET` in the environment of the server, and restart the server.
 6. In development, make a development key in Settings, under Extensions. Start your server with `VITRANT_EXTENSION_SECRET` set to any text, and run `vitrant-extension dev` from `@vitrant/devkit` with the same variable in its shell. The command signs each call as Vitrant does.
@@ -2513,7 +2670,7 @@ Do the steps in this order.
 
 1. Export a form destination from the sources file, `server/sources.ts`, beside the sources. The export name is its id. The id uses lowercase letters, digits, `-`, and `.`.
 
-```ts
+```ts file=server/sources.ts step
 import { defineFormDestination } from '@vitrant/react/server'
 
 export const reservation = defineFormDestination({
@@ -2527,13 +2684,20 @@ export const reservation = defineFormDestination({
 })
 ```
 
-2. Read the destinations in `server/runtime.server.ts`, from the same exports as the sources, and pass them to `extensionHandler()` in `server/handlers.server.ts`.
+`saveReservation` stands for your own storage. Do not copy it.
 
-```ts
+2. Read the destinations in `server/runtime.server.ts`, from the same exports as the sources.
+
+```ts file=server/runtime.server.ts step
 import { formDestinationsOf } from '@vitrant/react/server'
 
 export const formDestinations = formDestinationsOf(exported, (line) => console.warn(`[vitrant] ${line}`))
-const extension = extensionHandler({ sources, formDestinations, secret: settings.extensionSecret ?? crypto.randomUUID(), name: 'my-site' })
+```
+
+Then pass them to `extensionHandler()` in `server/handlers.server.ts`.
+
+```ts file=server/handlers.server.ts step
+extension ??= extensionHandler({ sources, formDestinations, secret: settings.extensionSecret ?? crypto.randomUUID(), name: 'my-site' })
 ```
 
 3. Connect the frontend as for record sources, steps 5 and 6 of [Record sources](#record-sources). The route needs no change, because it passes every path below `/_vitrant/extension/`. `vitrant-extension dev` passes a submission to `POST <target>/form-destination/submit`, and `vitrant-extension check` calls each destination once with `test: true`.
@@ -2598,8 +2762,15 @@ Read this when editors use audiences, experiments, or rules by date, country, or
 `server/visitor.server.ts` decides these rules on the server, before the page renders.
 
 ```ts file=server/visitor.server.ts
-import { type EntrySnapshot, type SignalSet, cookiesFromHeader, deliveryModeOfSnapshot, type RequestReader } from '@vitrant/react'
-import { type ViewAs, type VisitorPage, viewAsPreviewOf, visitorPageOf, visitorPreviewOf, visitorSeedFromBytes } from '@vitrant/react/server'
+import { cookiesFromHeader, deliveryModeOfSnapshot, type EntrySnapshot, type RequestReader, type SignalSet } from '@vitrant/react'
+import {
+  type ViewAs,
+  type VisitorPage,
+  viewAsPreviewOf,
+  visitorPageOf,
+  visitorPreviewOf,
+  visitorSeedFromBytes,
+} from '@vitrant/react/server'
 import type { ServerSettings } from './runtime.server.ts'
 
 export type Menus = Readonly<Record<string, EntrySnapshot>>
@@ -2697,7 +2868,7 @@ A visitor goes into a part only with consent, and the default is no. Without it 
 1. The store. Save the module of [core/delivery.md](core/delivery.md#consent) as `app/vitrant/consent.ts`. Import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/react` in it.
 2. The banner. It has no look of its own. `App` in `app/root.tsx` draws it. Give it words in the language of the page. Save as `app/vitrant/CookieBanner.tsx`:
 
-```tsx
+```tsx file=app/vitrant/CookieBanner.tsx
 import { useEffect, useState } from 'react'
 import { asksForConsent, storeConsent } from './consent.ts'
 
@@ -2769,8 +2940,8 @@ export const DELIVERY_SUPPORT: DeliverySupportTable = {
 ```ts file=scripts/vitrant.ts
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve, sep } from 'node:path'
-import { imageWidthTable, frontendDeclarationOf, nonEmpty, withRequestRules, withSiteLanguages } from '@vitrant/react'
 import { buildFrontendManifest, findFrontend, formatLintReport, lintManifest, manifestContentHash, pushManifest } from '@vitrant/devkit'
+import { frontendDeclarationOf, imageWidthTable, nonEmpty, withRequestRules, withSiteLanguages } from '@vitrant/react'
 import { COLLECTIONS, DELIVERY_SUPPORT, FRONTEND_ID } from '../vitrant.config.ts'
 
 const DIRECTORIES = [resolve('app/vitrant/blocks'), resolve('app/vitrant/templates')]
@@ -2819,7 +2990,9 @@ if (report.errors > 0) {
 await mkdir(OUTPUT, { recursive: true })
 await writeFile(resolve(OUTPUT, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 await writeFile(resolve(OUTPUT, 'registry.ts'), registryModule())
-console.log(`[vitrant] ${found.value.blocks.length} blocks and ${found.value.templates.length} templates, deployment ${manifest.deploymentId}.`)
+console.log(
+  `[vitrant] ${found.value.blocks.length} blocks and ${found.value.templates.length} templates, deployment ${manifest.deploymentId}.`,
+)
 
 if (push) {
   const environment = nonEmpty(process.env['VITRANT_ENVIRONMENT'])
@@ -2841,7 +3014,9 @@ function required(name: string): string {
 function registryModule(): string {
   const blocks = [...(found.ok ? found.value.blocks : [])].sort((left, right) => left.type.localeCompare(right.type))
   const imports = blocks.map((block, index) => {
-    const path = relative(dirname(resolve(OUTPUT, 'registry.ts')), block.componentFile).split(sep).join('/')
+    const path = relative(dirname(resolve(OUTPUT, 'registry.ts')), block.componentFile)
+      .split(sep)
+      .join('/')
     return `import Block${index} from '${path}'`
   })
   return [

@@ -29,7 +29,7 @@ This file tells you how a frontend reads published content and serves it: conten
 
 Read this when your server reads pages, menus, settings, or any other published value.
 
-A content source is the one object that answers questions about published content of one site. Your stack file tells you how its integration creates the source. Create it yourself only in a server that has no integration, or in a script.
+A content source is the one object that answers questions about published content of one site. The files of your stack tell you how its integration creates the source. Create it yourself only in a server that has no integration, or in a script.
 
 ### Choose a source
 
@@ -378,7 +378,7 @@ A project can answer some addresses itself, such as a search results page or a s
 - Answer 200 for your own page, and send your own head.
 - A route of your framework that is more specific than the catch-all route never asks Vitrant. An editor then cannot publish a page there.
 
-Your stack file says whether its binding has a hook for own pages. The field `ownPage` of a template is a different thing: it tells the admin to give entries of that template a path. See [content-model.md](./content-model.md#templates).
+The files of your stack say whether its binding has a hook for own pages. The field `ownPage` of a template is a different thing: it tells the admin to give entries of that template a path. See [content-model.md](./content-model.md#templates).
 
 ## Languages
 
@@ -410,7 +410,7 @@ An integration reads the languages from the site record when it builds. A change
 
 `withSiteLanguages(options, run, env, say)` of `@vitrant/core` implements this for a build. `run` is `{ mode: 'skip' | 'try' | 'must', variablePrefix: string, fetch? }`. `skip` reads nothing, `try` continues with English alone when the read fails, and `must` stops the build.
 
-English alone is a built-in last resort of the package for a run that knows no language. It is not a default to keep. A production build must read the languages of the site from the API, or name them in the configuration with `locales`, `defaultLocale`, and `localePrefix`. Your stack file gives the names of its options and variables, and says which of its runs stops. To verify a build, open one published page in each language of the site.
+English alone is a built-in last resort of the package for a run that knows no language. It is not a default to keep. A production build must read the languages of the site from the API, or name them in the configuration with `locales`, `defaultLocale`, and `localePrefix`. The files of your stack give the names of its options and variables, and says which of its runs stops. To verify a build, open one published page in each language of the site.
 
 | Message | Cause | Fix |
 | --- | --- | --- |
@@ -549,7 +549,7 @@ The languages and countries of the site decide every format. There is no separat
 | A time | `timeZone: localeTimeZone(site, locale)`: the zone of the country, else the zone of the site, else UTC |
 | An amount of money | `currencyOfLocale(site, locale)` of `@vitrant/core`: the currency of the country in the tag |
 
-- `site` is an object with `countries` and `timeZone`. `source.describeSite()` returns both. The public configuration of some integrations has the countries and not `timeZone`. Your stack file says so.
+- `site` is an object with `countries` and `timeZone`. `source.describeSite()` returns both. The public configuration of some integrations has the countries and not `timeZone`. The files of your stack say so.
 - `currencyOfLocale()` returns nothing for a Global page, whose tag names no country. Then take the currency from the content, for example from a field of the block, or write the number without a currency.
 - A country that shows the Global page shows the amount of that page. Give the country its own version when its amount or currency differs.
 - Never use the zone of the server.
@@ -611,7 +611,7 @@ Use `deliveryModeOfSnapshot(config, snapshot)` after you read the page. It retur
 
 The card **Delivery** in the site settings, section **Frontend and delivery**, has **Default mode**, **Route rules**, and **Revalidate after**. The frontend declares its own `delivery` in its options, and the manifest carries it. The admin shows a note when they differ, and offers **Use the frontend's values**. The server serves what the frontend was built with. A change in the admin alone changes no cache behaviour of the frontend.
 
-The manifest can also say how an integration serves each mode (`deliverySupport`): `full`, `per-instance`, `cache-in-front`, or `unsupported` with `servedAs`. The API refuses a save that newly uses an unsupported mode. Your stack file names the values of its integration.
+The manifest can also say how an integration serves each mode (`deliverySupport`): `full`, `per-instance`, `cache-in-front`, or `unsupported` with `servedAs`. The API refuses a save that newly uses an unsupported mode. The files of your stack name the values of its integration.
 
 `recommendDeliveryMode(inputs)` returns `{ mode, occupancy, threshold, reasons, inputs }` from `{ medianRenderSeconds, pathsPerPublish, publishesPerHour, fullRebuildSeconds?, deployWindowSeconds?, requestPhaseConditions? }`.
 
@@ -696,9 +696,9 @@ The request is a `POST` with a JSON body and these headers:
 | `x-vitrant-timestamp` | The time of sending |
 | `x-vitrant-signature` | `sha256=` and the hex HMAC-SHA256 of the timestamp, a dot, and the raw body, with the secret of the webhook |
 
-Every body has `event`, `deliveryId`, `siteId`, and `occurredAt`. A body has `correlationId` when the request that started the change had an id. A publish adds `paths`, a list of `{ path, locale? }`. When a publish would name more than 200 pages, `paths` is empty and `locales` names the languages.
+Every body has `event`, `deliveryId`, `siteId`, and `occurredAt`. A body has `correlationId` when the request that started the change had an id. A publish adds `paths`, a list of `{ path, locale? }`, and so does `site.republished`. When a publish would name more than 200 pages, `paths` is empty and `locales` names the languages.
 
-`entry.published` and `entry.unpublished` also name the page and who changed it.
+`entry.published` and `entry.unpublished` also name the page and who changed it. `site.republished` names no page and has no `entryId`. It holds `jobId`, `deploymentId`, and `pages`, the number of pages it published again.
 
 | Key | `entry.published` | `entry.unpublished` | What it holds |
 | --- | --- | --- | --- |
@@ -711,12 +711,15 @@ Every body has `event`, `deliveryId`, `siteId`, and `occurredAt`. A body has `co
 
 Ignore each key that you do not know. To drop a cache, use `paths` and `locales`.
 
+A background job sends `site.republished` once for each site, when an activation that raises a schema version has published its live pages again. A subscription that lists `entry.published` and belongs to no extension gets it too, so the webhook of a frontend needs no change. The three adapters drop each path and each language of the call, whatever the event is.
+
 | Event | `paths` | `locales` | What to drop |
 | --- | --- | --- | --- |
 | `entry.published`, `entry.unpublished` | Every page that changed: the page, the old address of a move, listings, pages that link it, and other language versions when an address is new or gone | Languages, in place of paths, for more than 200 pages | The cached renders of the paths, or of the languages. Also the menus, redirects, and file table of those languages. |
 | `site.redirects-changed` | Each changed redirect address per language | Languages, in place of paths, for more than 200 | The redirect table and the cached render of each address |
 | `site.records-changed` | Each live page that shows a changed record | Languages, in place of paths, for more than 200 pages | The cached render of each path. See [Record sources](#record-sources) |
 | `site.languages-changed` | Empty | The languages whose pages are wrong now. `tags` holds their language tags and `changed` the changed settings. | Every cached render of those languages. Prerendered files need a new build. |
+| `site.republished` | Each page that a model change published again | The languages whose settings it published again. For more than 200 pages: the languages of all pages, in place of paths | The cached render of each path, or of each language. Also the menus, redirects, and file table of those languages |
 | `webhook.test` | None | None | Nothing |
 
 A subscription can also list `asset.replaced`, `review.requested`, `review.withdrawn`, `review.approved`, `review.rejected`, `entry.assigned`, `launch.activated`, and `launch.rolled-back`. A frontend needs none of them. `asset.replaced` is never sent: a new version of an asset publishes the pages again, and those send `entry.published`. Answer 2xx for an event you do not know, and purge by `paths` and `locales` alone.
@@ -1065,7 +1068,7 @@ export async function indexableEntries(source: ContentSource, entries: readonly 
 }
 ```
 
-An integration can give you the entries through its own route or function. Your stack file says which. `sitemapRoutesOf(source, locales)`, `sitemapRoutes(pages, tables)`, and `sitemapEntries({ site, country?, appBase, routes })` are the lower functions.
+An integration can give you the entries through its own route or function. The files of your stack say which. `sitemapRoutesOf(source, locales)`, `sitemapRoutes(pages, tables)`, and `sitemapEntries({ site, country?, appBase, routes })` are the lower functions.
 
 `robots.txt` is yours. Take the origin from `siteOriginOf()`. A site on a temporary address (see [Several sites](#several-sites)) must not be indexed.
 
@@ -1129,7 +1132,7 @@ To verify: view the source of a published page and check the title, the canonica
 
 Read this when you render a value of a block: rich text, a table, an image, a link, an embed.
 
-`@vitrant/core` turns Vitrant values into plain data. A framework binding adds elements, components, and injection around it. Use the component or hook of your binding when it has one, because it fills the render environment for you. Your stack file names them.
+`@vitrant/core` turns Vitrant values into plain data. A framework binding adds elements, components, and injection around it. Use the component or hook of your binding when it has one, because it fills the render environment for you. The files of your stack name them.
 
 | Helper | The binding adds |
 | --- | --- |
@@ -1535,7 +1538,7 @@ Publish reads the inputs of each `form` block and writes them into its prop `_fo
 - `fields` holds the inputs that a visitor can answer, in the order of the page, also those in layout blocks. An input that is not complete or not valid, and an input without a valid name, is not in `fields`. A visitor does not see it, and the API does not check it.
 - Of two inputs with one name, the first one counts. The other one goes into `repeats`, and its block gets the prop `_formRepeated`, a list of keys. `formInputOf(node, key)` answers `undefined` for such a key, so draw nothing for a visitor. In edit mode, tell the editor.
 - A page that was published before `_form` existed has no `_form`. A `_form` that does not parse counts as missing. In both cases the API reads the legacy `form-field` blocks of the slot `fields`.
-- A publish stops on `input-outside-form` and `nested-form`. Vitrant looks at the nearest `form` or `newsletter` block above a block. A block with a `form-input` field must have a `form` there, so a `newsletter` between the field and the `form` does not count. A `form` block must not have a `form` there. Both codes are errors when Vitrant publishes the page itself: a publish by a person, a scheduled publish, a launch, a republish of the page, and a publish that carries a `reason`, such as a new file. They are only warnings in a draft render, a launch preview, a render of a menu or of the settings, and a render of another page that a publish makes necessary. A republish of the whole site and the refresh after an unpublish give warnings too.
+- A publish stops on `input-outside-form` and `nested-form`. Vitrant looks at the nearest `form` or `newsletter` block above a block. A block with a `form-input` field must have a `form` there, so a `newsletter` between the field and the `form` does not count. A `form` block must not have a `form` there. Both codes are errors when Vitrant publishes the page itself: a publish by a person, a scheduled publish, a launch, a republish of the page, a republish after a model change, and a publish that carries a `reason`, such as a new file. They are only warnings in a draft render, a launch preview, a render of a menu or of the settings, and a render of another page that a publish makes necessary. A republish of the whole site and the refresh after an unpublish give warnings too. A page that a republish after a model change cannot render keeps its live version, and the report of the job lists it with the sentence. Settings, Frontends links that report.
 
 [What publish does with a form](content-model.md#what-publish-does-with-a-form) lists each key of a field, the walk, and the sentences of the two placement problems.
 
@@ -1568,6 +1571,8 @@ export async function send(appBase: string, form: HTMLFormElement, formId: strin
   })
 }
 ```
+
+Each frontend package has a helper that calls `submitVitrantForm()` for a form block and fills `site`, `locale`, and `path` from the block context. Its Forms section in the render file of your stack names it. Call `submitVitrantForm()` yourself for a form in a menu.
 
 | Payload key | Value |
 | --- | --- |
@@ -1734,7 +1739,7 @@ Publish writes the page once, with all blocks and a table of the rules (`snapsho
 9. In a preview, use `viewAsPreviewOf()`, set no cookie, and send `no-store`.
 10. Declare in the manifest that you decide rules.
 
-Your stack file says what its integration does and which options it has.
+The files of your stack say what its integration does and which options it has.
 
 ```ts
 import { randomBytes } from 'node:crypto'
@@ -1849,7 +1854,7 @@ Build the whole path, or no experiment ever splits a visitor:
 
 1. Your project shows its own cookie banner. Vitrant has none. Ask the user for the look, the words, and what the banner names. Offer yes and no. Do not show it on a `/_vitrant/` page.
 2. The banner stores the answer where the server reads it, which is a cookie.
-3. Your server answers `true` in `assignment.consent` only when that cookie says yes. Your stack file gives the name of its hook, option, or variable.
+3. Your server answers `true` in `assignment.consent` only when that cookie says yes. The files of your stack give the name of its hook, option, or variable.
 4. The embeds have their own consent store. Vitrant does not link the two. To link them, give the embeds a consent hook that reads the answer of the banner.
 
 This module does steps 2 and 4 with no framework. The cookie name `site_consent` and the value `yes` are examples:
@@ -2031,7 +2036,7 @@ A site whose address is an IP address or `localhost` in this mode is temporary. 
 
 Read this when you configure a build or a server.
 
-Each integration reads these names, but not every integration reads every one, and some add prefixed forms. Some are read at build and baked in, some at start. Your stack file is the authority for each. A blank variable counts as not set. An option in the configuration wins over its variable.
+Each integration reads these names, but not every integration reads every one, and some add prefixed forms. Some are read at build and baked in, some at start. The files of your stack are the authority for each. A blank variable counts as not set. An option in the configuration wins over its variable.
 
 | Name | Required | Default | Effect | Example |
 | --- | --- | --- | --- | --- |
@@ -2054,7 +2059,7 @@ Each integration reads these names, but not every integration reads every one, a
 | `VITRANT_ASSIGNMENT_SECRET` | For experiments | none | Signs the cookie. At least 16 characters. Never in the browser. | A long random text |
 | `VITRANT_ASSIGNMENT_SECRET_PREVIOUS` | During a change of secret | none | The old secret. Never in the browser. | |
 | `VITRANT_COUNTRY_HEADER`, `VITRANT_SEGMENTS_HEADER` | For those signals | none | The header names of your proxy. They count only while the server trusts them. | `x-country` |
-| `VITRANT_TRUST_SIGNAL_HEADERS` | No | `false` | Trusts the two headers above without trust in the forwarded headers. Only some integrations read it. Your stack file says which variable counts. Set it only when your proxy removes these headers from the request of the visitor. | `true` |
+| `VITRANT_TRUST_SIGNAL_HEADERS` | No | `false` | Trusts the two headers above without trust in the forwarded headers. Only some integrations read it. The files of your stack say which variable counts. Set it only when your proxy removes these headers from the request of the visitor. | `true` |
 
 The default admin origins are `http://127.0.0.1:5173`, `http://localhost:5173`, `http://127.0.0.1:4400`, `http://localhost:4400`, and the origin of the API URL with its `localhost` or `127.0.0.1` twin.
 
@@ -2064,7 +2069,7 @@ Never put any `VITRANT_*` secret into a variable that your framework exposes to 
 
 ### Options of every integration
 
-`FrontendOptions` of `@vitrant/core` is the base of the options of each integration. Your stack file lists the defaults.
+`FrontendOptions` of `@vitrant/core` is the base of the options of each integration. The files of your stack list the defaults.
 
 | Option | Effect |
 | --- | --- |
@@ -2112,12 +2117,30 @@ Read this when you deploy a frontend.
 
 ### Behaviour when Vitrant is down
 
+A stopped Vitrant looks different from the frontend: nothing listens on the port, the host name does not resolve (a stopped container in Docker Compose), or the address never answers (a proxy, a dropped packet). A slow Vitrant answers late. A frontend with the API source answers within a few seconds in all four cases:
+
+1. A read of the API source waits 2.5 seconds for the headers of the answer. The option `readDeadlineMs` of your integration changes that deadline. The body of the answer has 30 seconds, so a large answer is never cut.
+2. A build and a prerender wait 30 seconds, or `readDeadlineMs` when it is longer. A slow CMS does not fail a build.
+3. A refused connection, an unknown host, and an answer of 502, 503, or 504 from a proxy mean that Vitrant is down. Every read then fails at once for 1 second. The first read after that second asks the API again.
+4. A read without an answer within the deadline ends only its page. The other reads of that page fail at once, so the page waits for one deadline at most. The pages of other visitors go on reading.
+5. An answer of 500 is a fault of the API and stays an error.
+6. A page with a last good copy serves that copy. Without one, the page answers 503 with `Retry-After: 5` and `Cache-Control: no-store`, and your error page says that the content is not available for a moment.
+7. A search without an answer says "search not available". It does not make the page answer 503.
+8. When Vitrant answers again, the next request gets fresh content. The server needs no restart.
+9. The server log says once that the API does not answer, and once that it answers again. The log line shows the API address without user, password, and query.
+
+`isSourceUnavailable(error)` of `@vitrant/core/server` is `true` for an error of the API source that means "Vitrant does not answer". Answer it with 503 and `Retry-After` in a server that has no integration. In such a server, run each request in `runInReadScope(() => handle(request), request)` of `@vitrant/core/server`, so a read without an answer ends only the reads of that request.
+
 | Part | API source | Snapshot source |
 | --- | --- | --- |
-| Published pages | Cached pages serve until they expire. Others answer 503. | Serve |
+| Published pages | The last good copy serves. Others answer 503 with `Retry-After`. | Serve |
 | Images and files | Not served unless cached | Not served unless cached |
 | Search in published mode | Not served | Serves |
 | Search in server mode, forms, previews | Not served | Not served |
+
+The last good copy is what your stack keeps already: a prerendered page of the build, a render in the cache of the server, and the route and file tables read last. The integrations build no other cache. A cache in the memory of the server is empty after a restart. The files of your stack say which cache survives one.
+
+A task at start that needs the API, such as the push of the manifest, runs in the background with a deadline. It never holds back the first answer. It logs one sentence when the API does not answer, and tries again later.
 
 ### Logs
 

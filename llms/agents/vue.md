@@ -54,7 +54,7 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - Always send the headers of the request decision, because they carry the cache rules and `frame-ancestors`.
 - Always keep the query of an asset address, because it holds the signature.
 - Always keep the site header a `<header>` outside the blocks and the content in one `<main>`, because the editor finds the menus there.
-- Never rename or retype a field that has content, because the old value stays under the old key or Vitrant refuses the manifest.
+- Never retype a field that has content. Rename one only with `formerName: "<old key>"` and the next `schemaVersion`.
 - Never hard-code languages, countries, formats, or currencies, because the site settings decide them. Read them from Vitrant. Every language or country in the documentation is an example.
 
 ## Before you say that it is done

@@ -2,18 +2,18 @@
 
 > How to build a website frontend that Vitrant controls: blocks, templates, delivery, visual editing, and deploy. The files match the installed version of the package that ships them. Package code is minified and is not a source.
 
-These files match the version 0.36.1 of the `@vitrant` packages. A project that has a package installed reads `node_modules/@vitrant/<package>/llms/` instead, because those files match the installed version.
+These files match the version 0.37.0 of the `@vitrant` packages. A project that has a package installed reads `node_modules/@vitrant/<package>/llms/` instead, because those files match the installed version.
 
 The stacks, with their package, the file to read first, and the AGENTS.md template:
 
-- Nuxt: package `@vitrant/vue`. Read [nuxt.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt.md) first. Template: [agents/nuxt.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/nuxt.md).
+- Nuxt: package `@vitrant/vue`. Read [nuxt/setup.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt/setup.md) first. Template: [agents/nuxt.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/nuxt.md).
 - Vue: package `@vitrant/vue`. Read [vue.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/vue.md) first. Template: [agents/vue.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/vue.md).
-- Next: package `@vitrant/react`. Read [next.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next.md) first. Template: [agents/next.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/next.md).
+- Next: package `@vitrant/react`. Read [next/setup.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next/setup.md) first. Template: [agents/next.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/next.md).
 - React: package `@vitrant/react`. Read [react.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/react.md) first. Template: [agents/react.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/react.md).
-- Angular: package `@vitrant/angular`. Read [angular.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular.md) first. Template: [agents/angular.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/angular.md).
+- Angular: package `@vitrant/angular`. Read [angular/setup.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular/setup.md) first. Template: [agents/angular.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/angular.md).
 - Custom adapter: package `@vitrant/devkit`. Read [custom-adapter.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/custom-adapter.md) first. Template: [agents/custom-adapter.md](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/custom-adapter.md).
 
-Read the overview first. Then read the file of your stack. Read a core file when the stack file links to it. Each file starts with a list of its sections, and each section says when to read it.
+Read the overview first. Then read the files of your stack: the first one, and each other one when your task needs it. Read a core file when a file of your stack links to it. Each file starts with a list of its sections, and each section says when to read it.
 
 ## Start here
 
@@ -24,12 +24,20 @@ Read the overview first. Then read the file of your stack. Read a core file when
 - [Content model](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/content-model.md): which fields, slots, templates, collections, menus, settings, header, and footer exist, how the manifest works, and which schema changes are safe.
 - [Delivery](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery.md): where content comes from, addresses, languages, countries, caching, redirects, head, search, forms, visitor rules, several sites, and environment variables.
 - [Extensions](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/extensions.md): how to build a connected extension in any language: the description, the signed calls, record sources, form destinations, events, writes, the development connection, the check command, and marked examples.
+- [Import](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/import.md): how a script creates, finds, updates, and publishes entries with all their fields over the write API, with the API key it needs.
 - [Editing](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/editing.md): edit mode, annotations, inline editing, previews, and what the frontend does for every Vitrant control.
 - [Integration](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/integration.md): the routes, pages, cache rules, static output, build, and markup rules that an integration adds.
 
 ## Nuxt
 
-- [Nuxt](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt.md): a Nuxt frontend with `@vitrant/vue/nuxt`, from the new project to the deploy, with the API reference.
+- [Setup](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt/setup.md): read it first: what you build, the new project with `@vitrant/vue/nuxt`, and the environment variables.
+- [Page](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt/page.md): when you write the page, the layout, the edit frame, the preview notice, or the error page.
+- [Blocks](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt/blocks.md): when you write a block: the schema, the component, field types, slots, and inline fields.
+- [Render content](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt/render.md): when a block shows rich text, images, links, tables, embeds, or a form.
+- [Templates](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt/templates.md): when you add page templates and the blocks they allow, menus, settings, the header, the footer, or collections.
+- [Site](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt/site.md): when the site needs languages, countries, previews, search, files, redirects, the head, extensions, delivery modes and caching, visitor rules, or several sites.
+- [Ship](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt/ship.md): when you build, push the manifest, set up CI, deploy, verify, or troubleshoot.
+- [API reference](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/nuxt/api-reference.md): when you need the signature of a name.
 - [AGENTS.md template for Nuxt](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/nuxt.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
 
 ## Vue without Nuxt
@@ -39,7 +47,14 @@ Read the overview first. Then read the file of your stack. Read a core file when
 
 ## Next
 
-- [Next](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next.md): a Next frontend with `@vitrant/react/next`, from the new project to the deploy, with the API reference.
+- [Setup](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next/setup.md): read it first: what you build, the new project with `@vitrant/react/next`, and the environment variables.
+- [Page](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next/page.md): when you write the page, the layout, the edit frame, the preview notice, or the error page.
+- [Blocks](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next/blocks.md): when you write a block: the schema, the component, field types, slots, and inline fields.
+- [Render content](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next/render.md): when a block shows rich text, images, links, tables, embeds, or a form.
+- [Templates](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next/templates.md): when you add page templates and the blocks they allow, menus, settings, the header, the footer, or collections.
+- [Site](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next/site.md): when the site needs languages, countries, previews, search, files, redirects, the head, extensions, delivery modes and caching, visitor rules, or several sites.
+- [Ship](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next/ship.md): when you build, push the manifest, set up CI, deploy, verify, or troubleshoot.
+- [API reference](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/next/api-reference.md): when you need the signature of a name.
 - [AGENTS.md template for Next](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/next.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
 
 ## React without Next
@@ -49,7 +64,14 @@ Read the overview first. Then read the file of your stack. Read a core file when
 
 ## Angular
 
-- [Angular](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular.md): an Angular frontend with server rendering and `@vitrant/angular`, from the new project to the deploy.
+- [Setup](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular/setup.md): read it first: what you build, the new project with `@vitrant/angular` and server rendering, and the environment variables.
+- [Page](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular/page.md): when you write the page, the layout, the edit frame, the preview notice, or the error page.
+- [Blocks](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular/blocks.md): when you write a block: the schema, the component, field types, slots, and inline fields.
+- [Render content](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular/render.md): when a block shows rich text, images, links, tables, embeds, or a form.
+- [Templates](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular/templates.md): when you add page templates and the blocks they allow, menus, settings, the header, the footer, or collections.
+- [Site](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular/site.md): when the site needs languages, countries, previews, search, files, redirects, the head, extensions, delivery modes and caching, visitor rules, or several sites.
+- [Ship](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular/ship.md): when you build, push the manifest, set up CI, deploy, upgrade, verify, or troubleshoot.
+- [API reference](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/angular/api-reference.md): when you need the signature of a name.
 - [AGENTS.md template for Angular](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/agents/angular.md): copy it to `AGENTS.md` at the root of your project, and copy `agents/CLAUDE.md` next to it.
 
 ## Write your own adapter

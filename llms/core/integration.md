@@ -1765,7 +1765,7 @@ Each block schema `X.schema.ts`, `.mts`, `.js`, `.mjs`, or `.json` needs one com
 4. `buildFrontendManifest()` builds the manifest. It throws with all problems.
 5. `lintManifest()` checks it. Stop the build when `lintBlocks(report)` is `true`.
 6. Write the files that the server needs: the manifest, the image widths of `imageWidthTable()`, the types of `generateManifestTypes()`, and the JSON Schemas of `jsonSchemaTemplates()`.
-7. Push with `pushManifest(apiUrl, token, manifest, { activate: true, environment? })`. It throws when the API refuses.
+7. Push with `pushManifest(apiUrl, token, manifest, { activate: true, environment?, onWarning? })`. It throws when the API refuses. `onWarning` gets each warning of an accepted push, such as a removed field that stored entries still hold. Log it.
 
 ```ts
 import { mkdir, writeFile } from 'node:fs/promises'
