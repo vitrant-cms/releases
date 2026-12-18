@@ -90,11 +90,11 @@ The index for agents is [`llms.txt`](llms.txt) at the root of this repository. I
 
 | Stack | Package | Read first | AGENTS.md template |
 | --- | --- | --- | --- |
-| Nuxt | `@vitrant/vue` | [llms/nuxt.md](llms/nuxt.md) | [llms/agents/nuxt.md](llms/agents/nuxt.md) |
+| Nuxt | `@vitrant/vue` | [llms/nuxt/setup.md](llms/nuxt/setup.md) | [llms/agents/nuxt.md](llms/agents/nuxt.md) |
 | Vue without Nuxt | `@vitrant/vue` | [llms/vue.md](llms/vue.md) | [llms/agents/vue.md](llms/agents/vue.md) |
-| Next | `@vitrant/react` | [llms/next.md](llms/next.md) | [llms/agents/next.md](llms/agents/next.md) |
+| Next | `@vitrant/react` | [llms/next/setup.md](llms/next/setup.md) | [llms/agents/next.md](llms/agents/next.md) |
 | React without Next | `@vitrant/react` | [llms/react.md](llms/react.md) | [llms/agents/react.md](llms/agents/react.md) |
-| Angular | `@vitrant/angular` | [llms/angular.md](llms/angular.md) | [llms/agents/angular.md](llms/agents/angular.md) |
+| Angular | `@vitrant/angular` | [llms/angular/setup.md](llms/angular/setup.md) | [llms/agents/angular.md](llms/agents/angular.md) |
 | Custom adapter | `@vitrant/devkit` | [llms/custom-adapter.md](llms/custom-adapter.md) | [llms/agents/custom-adapter.md](llms/agents/custom-adapter.md) |
 
 In a project with the package installed, copy the template of your stack and `CLAUDE.md` to the root of the project. This example is for Nuxt. Use the package and the template of your stack from the table.
