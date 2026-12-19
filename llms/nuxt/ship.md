@@ -179,7 +179,7 @@ With `NUXT_VITRANT_SOURCE=snapshot` and `NUXT_VITRANT_SNAPSHOT_DIRECTORY`, the s
 File `Dockerfile`. The build reads the languages from the API, so the build machine must reach it. Set `packageManager` in `package.json`, such as `"pnpm@11.24.0"`, so the image uses your version of pnpm.
 
 ```text file=Dockerfile
-FROM node:24.24.0-bookworm-slim AS build
+FROM node:24.24.0-trixie-slim AS build
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 RUN corepack enable
@@ -193,7 +193,7 @@ RUN --mount=type=secret,id=VITRANT_PUSH_MANIFEST,env=VITRANT_PUSH_MANIFEST \
   ...
   --mount=type=secret,id=VITRANT_SITE_URL,env=VITRANT_SITE_URL \
 ...
-FROM node:24.24.0-bookworm-slim AS runtime
+FROM node:24.24.0-trixie-slim AS runtime
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000

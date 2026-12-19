@@ -141,7 +141,7 @@ Save this as `Dockerfile` in the project. The build stage needs the Vitrant API:
 
 ```text
 # syntax=docker/dockerfile:1
-FROM node:24.24.0-bookworm-slim AS build
+FROM node:24.24.0-trixie-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -155,7 +155,7 @@ RUN --mount=type=secret,id=vitrant_manifest_token \
   VITRANT_MANIFEST_TOKEN="$(cat /run/secrets/vitrant_manifest_token)" \
   npx ng build --output-path /site
 
-FROM node:24.24.0-bookworm-slim AS runtime
+FROM node:24.24.0-trixie-slim AS runtime
 ENV NODE_ENV=production
 ENV PORT=4000
 RUN groupadd --system site && useradd --system --gid site --home-dir /app --shell /usr/sbin/nologin site \
