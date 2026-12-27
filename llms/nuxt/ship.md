@@ -149,6 +149,8 @@ Look at each image. A block with no example content needs an `example` value on 
 
 Sample pages are optional. They let an empty site start with pages. Declare each set in the `samples` option with `id`, `kind`, `title` (a text per language), `pages` (each with `id` and a `title` per language), `languages`, and `hash` (SHA-256 of the file in hex). Serve the file at `public/_vitrant/samples/<id>.json` with its images in `public/_vitrant/samples/<id>/`. `kind` is one of `community-and-public`, `creators`, `events-and-culture`, `health-beauty-and-fitness`, `hospitality-and-food`, `product-and-campaign`, `professional-services`, `publishing-and-knowledge`, `stay-and-visit`, `studios-and-agencies`, `trades-makers-and-property`. `parseSampleSetFile()` of `@vitrant/vue` checks a file.
 
+A site with no form destination cannot publish a page with a form. Such a site gets the pages without their `form` and `newsletter` blocks, and without the layout blocks that those blocks leave empty. When a page needs other blocks or words there, declare them in the optional `withoutForms` of the set file: `{ "<entry id>": { "properties": {}, "blocks": { "<block id>": [] } } }`. A property value takes the place of the value of the entry. A block list takes the place of the block, and an empty list takes the block out. An install that does not know `withoutForms` refuses the file, so upgrade the CMS before you deploy such a set.
+
 Verify: run the CI steps once on a clean checkout. The build prints the count of blocks and templates, and the lint prints `Manifest lint: no findings.`
 
 ## Deploy
@@ -183,29 +185,29 @@ FROM node:24.24.0-trixie-slim AS build
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 RUN corepack enable
-...
+# ... the workdir, the copies of the workspace, and the install
 RUN --mount=type=secret,id=VITRANT_PUSH_MANIFEST,env=VITRANT_PUSH_MANIFEST \
   --mount=type=secret,id=VITRANT_MANIFEST_TOKEN,env=VITRANT_MANIFEST_TOKEN \
   --mount=type=secret,id=VITRANT_API_URL,env=VITRANT_API_URL \
   --mount=type=secret,id=VITRANT_ADMIN_ORIGINS,env=VITRANT_ADMIN_ORIGINS \
-  ...
+  # ... the secrets of the asset base URL and the trust proxy
   --mount=type=secret,id=VITRANT_DEPLOYMENT_ID,env=VITRANT_DEPLOYMENT_ID \
-  ...
+  # ... the secrets of the country, the languages, and the countries
   --mount=type=secret,id=VITRANT_SITE_URL,env=VITRANT_SITE_URL \
-...
+# ... the command that builds the site
 FROM node:24.24.0-trixie-slim AS runtime
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
 RUN groupadd --system site && useradd --system --gid site --home-dir /app --shell /usr/sbin/nologin site
 WORKDIR /app
-...
+# ... the copy of the built output
 USER site
 EXPOSE 3000
 CMD ["node", ".output/server/index.mjs"]
 ```
 
-Each `...` stands for lines that depend on your project. In a project with one package, they are these, in order:
+Each gap comment stands for lines that depend on your project. In a project with one package, they are these, in order:
 
 ```text
 WORKDIR /app
@@ -229,7 +231,7 @@ Pass each value of the build as a BuildKit secret, with `--secret id=<NAME>,env=
 
 The Vitrant field **Path after the domain** (card **Site address** in **Settings**, **Sites**) is the source of truth. Set `app.baseURL` to the same value with a slash at the end, such as `/shop/` for the field `/shop`. For an empty field, keep `/`.
 
-The build needs the value: set `app.baseURL` in `nuxt.config.ts`, or set `NUXT_APP_BASE_URL` for the build and not only for the start of the server. In the container image above, add `--mount=type=secret,id=NUXT_APP_BASE_URL,env=NUXT_APP_BASE_URL \` to the `RUN --mount` command, and pass the value as the secret `NUXT_APP_BASE_URL`. A build stops on a difference, `nuxt dev` warns, and a site that cannot be read gives a warning that the base path was not checked. See [core/delivery.md](../core/delivery.md#the-base-path).
+The build needs the value: set `app.baseURL` in `nuxt.config.ts`, or set `NUXT_APP_BASE_URL` for the build and not only for the start of the server. In the container image above, add `--mount=type=secret,id=NUXT_APP_BASE_URL,env=NUXT_APP_BASE_URL \` to the `RUN --mount` command, and pass the value as the secret `NUXT_APP_BASE_URL`. A build stops on a difference, `nuxt dev` warns, and a site that cannot be read gives a warning that the base path was not checked. See [core/delivery/addresses.md](../core/delivery/addresses.md#the-base-path).
 
 Forms and the revalidation purge use the base path by themselves.
 

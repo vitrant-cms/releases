@@ -10,7 +10,7 @@ This file is one of the topic files of the Next docs. Read [setup.md](setup.md) 
 
 Read this when a block draws rich text, a table, an image, an embed, a form, or a link.
 
-[core/delivery.md](../core/delivery.md#rendering-helpers) gives the value shapes. This section gives the React names.
+[core/delivery/rendering.md](../core/delivery/rendering.md#rendering-helpers) gives the value shapes. This section gives the React names.
 
 ### Rich text
 
@@ -114,7 +114,7 @@ import type { ReactNode } from 'react'
 import { proseComponentsOf } from './prose.tsx'
 import styles from './TextBlock.module.css'
 import { richTextHasText } from './values.ts'
-...
+// ... the import of the shared token styles
 
 /**
  * Draws running text through the rich text helper of the adapter. The body is an inline field, so a person edits one
@@ -211,7 +211,7 @@ import { anchorOf } from './anchors.ts'
 import { proseComponentsOf } from './prose.tsx'
 import styles from './TableBlock.module.css'
 import { textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 const COMPONENTS: TableComponents = {
   ...DEFAULT_TABLE_COMPONENTS,
@@ -248,7 +248,8 @@ export default function TableBlock(props: BlockProps): ReactNode {
       {isTableValue(table) ? (
         <figure className={styles['figure']}>
           {textOf(table.caption) === undefined ? null : <figcaption className={styles['caption']}>{table.caption}</figcaption>}
-          <div className={styles['scroll']}>
+          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a keyboard user must be able to scroll a long table. */}
+          <div className={styles['scroll']} tabIndex={0}>
             <VitrantTable
               value={{ columns: table.columns, rows: table.rows }}
               components={{ ...COMPONENTS, richText: proseComponentsOf(context) }}
@@ -269,6 +270,8 @@ export default function TableBlock(props: BlockProps): ReactNode {
 | `richText` | The text in cells | A `RichTextComponents` map |
 
 A value that is no table draws nothing. Add `customFieldValues: { [TABLE_FIELD_TYPE]: () => tableValueJsonSchema() }` to the options of `withVitrant()` when a block has a table. The sample draws the caption outside the box that scrolls, as [core/editing.md](../core/editing.md#wide-tables) says. It gives the cells the link of `prose.tsx`, so a link in a cell works like a link in a text.
+
+In the editor, a table of more than 200 rows can have more than one `<tbody>`, so style the rows and the cells, not the `<tbody>`. Give `VitrantTable` the row objects of `node.props`, and define the components of the map outside your block component, as the sample does. If your block builds new row objects or new components each time it renders, the editor draws the whole table again after each edit.
 
 ### Images
 
@@ -294,7 +297,7 @@ It gives `{ reference, attributes, placeholder?, focal? }`. `attributes` is `src
 - Pass `width` and `height` through, so the page does not move when the image loads.
 - Use `loading: 'eager'` only for the first large image.
 - Use `focal` as `object-position` when your layout crops.
-- The API serves only allowed widths. [core/delivery.md](../core/delivery.md#rendering-helpers) lists them. Declare other widths in `breakpoints` of the block schema.
+- The API serves only allowed widths. [core/delivery/rendering.md](../core/delivery/rendering.md#rendering-helpers) lists them. Declare other widths in `breakpoints` of the block schema.
 - For a reference outside a block, use `vitrantImageOf(environment, reference, options?, blockType?)` with `snapshotEnvironmentOf()`.
 
 For a file that is not an image, use a `link` field with `kinds: ['asset']` and `context.resolveLink()`, or `context.assetUrl(reference)` for an asset field.
@@ -380,7 +383,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { blockCopy } from '../copy/block-copy.ts'
 import styles from './EmbedBlock.module.css'
 import { textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 /**
  * Draws a video or a map from another site. The frame loads only after the visitor agrees: until then the block shows
@@ -589,7 +592,7 @@ import type { ReactNode } from 'react'
 import { blockCopy } from '../copy/block-copy.ts'
 import styles from './FormField.module.css'
 import { domIdOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 const LABEL_COMPONENTS: RichTextComponents = { nodes: {}, marks: { bold: 'strong', italic: 'em', link: 'a' } }
 const SETTING_LABELS: Readonly<Record<string, string>> = { name: 'Field name', label: 'Label', choices: 'Choices' }
@@ -750,7 +753,7 @@ File `src/blocks/FormRow.module.css` holds the layout only:
 }
 ```
 
-The API reads a form from the published page. It needs these names: the block type `form` with `name`, `destination`, and the slot `fields`, and child blocks with declared `form-input` fields. Legacy `form-field` blocks also work. [core/delivery.md](../core/delivery.md#forms) gives the rules and the answers.
+The API reads a form from the published page. It needs these names: the block type `form` with `name`, `destination`, and the slot `fields`, and child blocks with declared `form-input` fields. Legacy `form-field` blocks also work. [core/delivery/forms.md](../core/delivery/forms.md#forms) gives the rules and the answers.
 
 Save as `src/blocks/FormBlock.schema.ts`:
 
@@ -831,7 +834,12 @@ const schema: BlockSchema = {
       min: 1,
       max: 20,
       addLabel: 'Add field',
-      defaultItem: { type: 'form-text', props: { answer: { label: 'Your name', name: 'name', input: 'text', required: true } } },
+      defaultItem: { type: 'form-text', props: { answer: { label: 'New field', name: 'field', input: 'text', required: true } } },
+      start: [
+        { type: 'form-text', props: { answer: { label: 'Your name', name: 'name', input: 'text', required: true } } },
+        { type: 'form-email', props: { answer: { label: 'Your email', name: 'email', input: 'email', required: true } } },
+        { type: 'form-textarea', props: { answer: { label: 'Your message', name: 'message', input: 'textarea', required: true } } },
+      ],
     },
   },
   sections: [
@@ -1088,7 +1096,7 @@ import styles from './FormBlock.module.css'
 import { clearIssues, showIssues } from './form-dom.ts'
 import { createSubmitGuard, formStateAfter, INITIAL_FORM_STATE, issuesByField, sendsMessages } from './form-state.ts'
 import { domIdOf, pageTitleOf, textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 /**
  * Draws a form that sends its answers through the form helper of the adapter. The block holds the state: it refuses a
@@ -1182,14 +1190,14 @@ export default function FormBlock(props: BlockProps): ReactNode {
 
 Set `noValidate` on the `form` element, as the sample does. Then the browser shows no bubbles of its own, and the messages of the issues are the only messages. The block shows the summary line of the whole form only when the refusal has no `issues`. Each field block has a paragraph for its own issue, and `showIssues` writes the message of an issue there. After a refusal, the focus goes to the first field with an issue.
 
-The block shows its own words from `blockCopy`. The `message` of Vitrant exists in English and German only for a field, and in English only for the whole form, so it is the last resort. See [core/delivery.md](../core/delivery.md#send-it).
+The block shows its own words from `blockCopy`. The `message` of Vitrant exists in English and German only for a field, and in English only for the whole form, so it is the last resort. See [core/delivery/forms.md](../core/delivery/forms.md#send-it).
 
 The element with the class `trap` holds the honeypot input. Your CSS hides it from people. The element has `aria-hidden`, and the input has `tabIndex={-1}`, so screen readers and the keyboard skip it. A filled honeypot answers success and sends nothing. The edit page shows the form but sends nothing.
 
 File `src/blocks/FormBlock.module.css` holds the rule that hides the trap. It is behaviour, not look, so keep it as it is and add your own rules around it:
 
 ```css file=src/blocks/FormBlock.module.css
-...
+/* ... the rules of the form */
 .trap {
   position: absolute;
   inline-size: 1px;
@@ -1197,7 +1205,7 @@ File `src/blocks/FormBlock.module.css` holds the rule that hides the trap. It is
   overflow: hidden;
   clip-path: inset(50%);
 }
-...
+/* ... the rules of the problem, the thanks, and the note */
 ```
 
 Keep the input in the form, and hide it with this rule. A bot fills each input it finds, and a person never sees this one, so a filled value tells them apart. Do not hide it with `display: none` or the attribute `hidden`, because some bots skip an input hidden that way.
@@ -1210,7 +1218,7 @@ import type { ReactNode } from 'react'
 import { blockCopy } from '../copy/block-copy.ts'
 import styles from './FormField.module.css'
 import { domIdOf, textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 /**
  * Reads the kind of a field. A value the form does not offer reads as a line of text.
@@ -1301,7 +1309,7 @@ type FormSubmitResult =
   | { ok: false; code: string; message: string; issues: { field: string; code: string; message: string; max?: number }[]; refusal?: string }
 ```
 
-The function posts to `/_vitrant/forms` of your own site. It never throws. A network failure gives the code `network`. It calls `submitVitrantForm()` of `@vitrant/react` with the site, the language, and the content path of the form block, so call that function yourself only where no block context exists, as [core/delivery.md](../core/delivery.md#send-it) shows.
+The function posts to `/_vitrant/forms` of your own site. It never throws. A network failure gives the code `network`. It calls `submitVitrantForm()` of `@vitrant/react` with the site, the language, and the content path of the form block, so call that function yourself only where no block context exists, as [core/delivery/forms.md](../core/delivery/forms.md#send-it) shows.
 
 - A destination of the kind Extension can send a `message` with a sent form and a `refusal` for a submission it refuses. Show `message` in place of your own thank-you text, and `refusal` in place of your own failure line, as the sample does. Draw both as text children, never with `dangerouslySetInnerHTML`. Without them, show your own sentence.
 - Always give `formSubmitterOf()` the context of the form block, as the sample does. It sends the content path of the entry, without the language prefix, and posts below the base path.

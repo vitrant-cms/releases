@@ -123,7 +123,7 @@ docker run -p 3000:3000 -e VITRANT_API_URL=https://vitrant.example.com -e VITRAN
 
 ### A site below a path
 
-The Vitrant field **Path after the domain** (card **Site address** in **Settings**, **Sites**) is the source of truth. Set `basePath` of `next.config.ts` to the same value, such as `/shop` for the field `/shop`. For an empty field, set no `basePath`. `next build` stops on a difference, `next dev` warns, and a site that cannot be read gives a warning that the base path was not checked. See [core/delivery.md](../core/delivery.md#the-base-path).
+The Vitrant field **Path after the domain** (card **Site address** in **Settings**, **Sites**) is the source of truth. Set `basePath` of `next.config.ts` to the same value, such as `/shop` for the field `/shop`. For an empty field, set no `basePath`. `next build` stops on a difference, `next dev` warns, and a site that cannot be read gives a warning that the base path was not checked. See [core/delivery/addresses.md](../core/delivery/addresses.md#the-base-path).
 
 `formSubmitterOf()`, the revalidation route, and `SiteLink` use the base path. For a plain `a`, add it yourself, as `src/vitrant/addresses.ts` does.
 
@@ -136,7 +136,7 @@ On the server in front:
 - Do not add or remove trailing slashes, and do not change the case of paths. Vitrant redirects itself.
 - Do not set `X-Frame-Options`. The proxy sends `frame-ancestors` for the edit page.
 
-In the admin, set **Frontend URL** under **Preview** to the public address. [core/delivery.md](../core/delivery.md#running-in-production) holds the full checklist.
+In the admin, set **Frontend URL** under **Preview** to the public address. [core/delivery/production.md](../core/delivery/production.md#running-in-production) holds the full checklist.
 
 ## Verify your frontend
 
@@ -283,7 +283,7 @@ Information lines such as `Vitrant manifest for "web" (...): N blocks, M templat
 | 404 `This address serves original files only.` | A transformed file at a file address | Use the asset address |
 | 502 `The file of this address could not be fetched.` | The file cannot be read | Check the API |
 
-The form answers are in [core/delivery.md](../core/delivery.md#forms). The relay itself answers `The submission is too large.`, `Send the submission as JSON.`, and `The API gave no readable answer.`
+The form answers are in [core/delivery/forms.md](../core/delivery/forms.md#forms). The relay itself answers `The submission is too large.`, `Send the submission as JSON.`, and `The API gave no readable answer.`
 
 ### The editor
 

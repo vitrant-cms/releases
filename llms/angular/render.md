@@ -61,7 +61,7 @@ import { PROSE_COMPONENTS } from './lib/prose.ts'
       <ng-container *vitrantRichText="body(); components: prose" />
     }
   `,
-  ...
+  // ... the styles of the text block
 })
 export class TextBlock implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
@@ -130,7 +130,7 @@ export class ProseLink {
   imports: [VitrantChildren],
   template: '<ng-container *vitrantChildren />',
   host: { '[class.is-center]': "align() === 'center'", '[class.is-end]': "align() === 'end'", '[attr.scope]': 'scope()' },
-  ...
+  // ... the styles of the header cell
 })
 export class HeaderCell {
   readonly scope: InputSignal<string | undefined> = input<string | undefined>(undefined)
@@ -142,7 +142,7 @@ export class HeaderCell {
   imports: [VitrantChildren],
   template: '<ng-container *vitrantChildren />',
   host: { '[class.is-center]': "align() === 'center'", '[class.is-end]': "align() === 'end'" },
-  ...
+  // ... the styles of the cell
 })
 export class Cell {
   readonly align: InputSignal<string | undefined> = input<string | undefined>(undefined)
@@ -211,7 +211,7 @@ import { TABLE_COMPONENTS } from './lib/prose.ts'
     }
   `,
   styles: `
-    ...
+    /* ... the styles of the table block */
   `,
 })
 export class TableBlock implements BlockInputs {
@@ -229,6 +229,8 @@ export class TableBlock implements BlockInputs {
 ```
 
 The sample draws the caption outside the box that scrolls. Put the table style of [core/editing.md](../core/editing.md#wide-tables) into your global stylesheet. `*vitrantTable` draws nothing for a value that is no table.
+
+In the editor, a table of more than 200 rows can have more than one `<tbody>`, so style the rows and the cells, not the `<tbody>`. Give `*vitrantTable` the row objects of `node().props`. If your block builds new row objects, the editor draws the whole table again after each edit. Read data that changes in a cell component from a signal, so a long table shows it.
 
 ### Images
 
@@ -377,7 +379,7 @@ import { SiteLink } from './lib/site-link.ts'
       />
     }
   `,
-  ...
+  // ... the styles of the hero
 })
 export class Hero implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
@@ -530,7 +532,7 @@ import { SiteLink } from './lib/site-link.ts'
       }
     </div>
   `,
-  ...
+  // ... the styles of the promo tile
 })
 export class PromoTile implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
@@ -750,7 +752,7 @@ import { isEditing, textProp } from './lib/props.ts'
       <figcaption [vitrantField]="'caption'">{{ caption() }}</figcaption>
     }
   `,
-  ...
+  // ... the styles of the embed block
 })
 export class Embed implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
@@ -1126,7 +1128,7 @@ const SETTING_LABELS: Readonly<Record<string, string>> = { name: 'Field name', l
       </p>
     }
   `,
-...
+// ... the styles of the visitor input
 })
 export class VisitorInput {
   readonly node = input.required<ProjectedNode>()
@@ -1190,7 +1192,7 @@ import { AppSlot } from './lib/app-slot.ts'
   selector: 'div[appFormRow]',
   imports: [AppSlot],
   template: `<div><ng-container *appSlot="'first'"/></div><div><ng-container *appSlot="'second'"/></div>`,
-...
+// ... the styles of the form row
 })
 export class FormRow implements BlockInputs {
   readonly node = input.required<ProjectedNode>()
@@ -1200,7 +1202,7 @@ export class FormRow implements BlockInputs {
 
 The gap line stands for the grid layout of the row.
 
-A form block holds field blocks in a slot. The component sends the values with `injectVitrantFormSubmit()`, which posts to `/_vitrant/forms` below the base path. The server relays the request to the API, sets the site itself, and refuses a body over 64 KB. It needs no `@angular/forms`. `injectVitrantFormSubmit()` and a form block do not send from a menu, because `submit()` takes no menu key. For a form in a menu, call `submitVitrantForm()` of `@vitrant/angular` and set `menu`, see [Send it](../core/delivery.md#send-it).
+A form block holds field blocks in a slot. The component sends the values with `injectVitrantFormSubmit()`, which posts to `/_vitrant/forms` below the base path. The server relays the request to the API, sets the site itself, and refuses a body over 64 KB. It needs no `@angular/forms`. `injectVitrantFormSubmit()` and a form block do not send from a menu, because `submit()` takes no menu key. For a form in a menu, call `submitVitrantForm()` of `@vitrant/angular` and set `menu`, see [Send it](../core/delivery/forms.md#send-it).
 
 The result of the helper:
 
@@ -1294,8 +1296,13 @@ const schema: BlockSchema = {
       addLabel: 'Add field',
       defaultItem: {
         type: 'form-textarea',
-        props: { answer: { label: 'Your message', name: 'message', input: 'textarea', required: true } },
+        props: { answer: { label: 'New field', name: 'field', input: 'textarea', required: true } },
       },
+      start: [
+        { type: 'form-text', props: { answer: { label: 'Your name', name: 'name', input: 'text', required: true } } },
+        { type: 'form-email', props: { answer: { label: 'Your email', name: 'email', input: 'email', required: true } } },
+        { type: 'form-textarea', props: { answer: { label: 'Your message', name: 'message', input: 'textarea', required: true } } },
+      ],
     },
   },
 }
@@ -1365,7 +1372,7 @@ import { isEditing, textProp } from './lib/props.ts'
     }
   `,
   styles: `
-    ...
+    /* ... the host, heading, and field styles of the form */
     .trap {
       position: absolute;
       inline-size: 1px;
@@ -1373,7 +1380,7 @@ import { isEditing, textProp } from './lib/props.ts'
       overflow: hidden;
       clip-path: inset(50%);
     }
-    ...
+    /* ... the sent and failure message styles of the form */
   `,
 })
 export class FormBlock implements BlockInputs {
@@ -1491,7 +1498,7 @@ export function optionList(text: string): readonly string[] {
 }
 ```
 
-The `message` of Vitrant exists in English and German only for a field, and in English only for the whole form. So the form shows your own words per `code`, see [Send it](../core/delivery.md#send-it). File `src/app/blocks/lib/issue-texts.ts`:
+The `message` of Vitrant exists in English and German only for a field, and in English only for the whole form. So the form shows your own words per `code`, see [Send it](../core/delivery/forms.md#send-it). File `src/app/blocks/lib/issue-texts.ts`:
 
 ```ts file=src/app/blocks/lib/issue-texts.ts
 import type { FormSubmitResult } from '@vitrant/angular'
@@ -1730,7 +1737,7 @@ export class FormField implements BlockInputs {
 | Never send in edit mode. | A click of the editor must not send a message. |
 | Always show the `issues` next to their fields. | The API validates on the server. |
 
-A form does not work in a static output. See [Forms](../core/delivery.md#forms) for destinations and limits.
+A form does not work in a static output. See [Forms](../core/delivery/forms.md#forms) for destinations and limits.
 
 ### The head of a page
 

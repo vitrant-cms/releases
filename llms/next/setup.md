@@ -59,7 +59,7 @@ Read this when you choose versions or prepare Vitrant before you create the proj
 | pnpm | 11 or later | Any package manager works. The commands in these files use pnpm |
 | `next` | `~16.4.5` | See the reason below |
 | `react`, `react-dom` | `^19.2.0` | The version that `create-next-app` writes fits |
-| `@vitrant/react` | 0.37.0 | The version these docs describe. It ships these files |
+| `@vitrant/react` | 0.38.0 | The version these docs describe. It ships these files |
 | `@vitrant/devkit` | The version of `@vitrant/react` | Only for the lint script in CI |
 | The Vitrant install | The release that ships these packages | [core/overview.md](../core/overview.md#versions-and-compatibility) |
 
@@ -390,7 +390,7 @@ Options that every Vitrant frontend has:
 | --- | --- | --- | --- |
 | `siteId` | `string` | `'site'` (`VITRANT_SITE_ID`) | The site this deployment shows |
 | `frontendId` | `string` | `'web'` | The name of your frontend. It must equal **Frontend id** of the site |
-| `source` | `'api' \| 'snapshot'` | `'api'` (`VITRANT_SOURCE`) | Where pages are read from. [core/delivery.md](../core/delivery.md#content-sources) |
+| `source` | `'api' \| 'snapshot'` | `'api'` (`VITRANT_SOURCE`) | Where pages are read from. [core/delivery/sources.md](../core/delivery/sources.md#content-sources) |
 | `apiUrl` | `string` | `http://127.0.0.1:4400` (`VITRANT_API_URL`) | The API. A trailing slash is removed |
 | `readDeadlineMs` | `number` | `2500` (`VITRANT_READ_DEADLINE_MS`) | How long a visitor's request waits for the API to answer a read, from 100 to 60000. `next build` waits 30000, or this value when it is longer |
 | `snapshotDirectory` | `string` | `<root>/data/snapshots` (`VITRANT_SNAPSHOT_DIR`) | The snapshot store for `source: 'snapshot'` |

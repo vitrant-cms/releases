@@ -446,6 +446,10 @@ export interface SiteCopy {
   readonly noticeViewedAs: (visitor: string) => string
   readonly unnamedLaunch: string
   readonly draftProblems: string
+  readonly cookieLabel: string
+  readonly cookieQuestion: string
+  readonly cookieYes: string
+  readonly cookieNo: string
 }
 
 const ENGLISH: SiteCopy = {
@@ -478,9 +482,14 @@ const ENGLISH: SiteCopy = {
   noticeViewedAs: (visitor) => `Viewed as: ${visitor}`,
   unnamedLaunch: 'a launch',
   draftProblems: 'The draft has a problem.',
+  cookieLabel: 'Cookies',
+  cookieQuestion:
+    'This site needs a cookie to show you another version of an offer and to load embedded content, such as videos and maps. Do you allow it?',
+  cookieYes: 'Allow',
+  cookieNo: 'Refuse',
 }
 
-...
+// ... the German words of the layout
 
 const COPY: Readonly<Record<string, SiteCopy>> = { en: ENGLISH, de: GERMAN }
 
@@ -598,7 +607,7 @@ export function injectSiteAddress(): (address: string) => string {
       </a>
     }
   `,
-  ...
+  // ... the styles of the site link
 })
 export class SiteLink {
   readonly href: InputSignal<string> = input.required<string>()

@@ -60,7 +60,7 @@ The admin frames your page with `sandbox="allow-scripts allow-same-origin allow-
 - Never redirect from the edit page, because the admin then loses the connection.
 - Never show a login wall, a consent wall, or an age gate on the edit page, because the editor cannot pass it.
 
-The adapter reads the admin origins from the option `adminOrigins`, then from `VITRANT_ADMIN_ORIGINS`, a comma list. It has local defaults for development. See [delivery.md](delivery.md#environment-variables-and-runtime-options). The edit page answers with `content-security-policy: frame-ancestors <admin origins>` and `cache-control: no-store`.
+The adapter reads the admin origins from the option `adminOrigins`, then from `VITRANT_ADMIN_ORIGINS`, a comma list. It has local defaults for development. See [delivery/production.md](./delivery/production.md#environment-variables-and-runtime-options). The edit page answers with `content-security-policy: frame-ancestors <admin origins>` and `cache-control: no-store`.
 
 | Message | Cause | Fix |
 | --- | --- | --- |
@@ -198,7 +198,8 @@ Leave a field in the panel when the page does not show its value as the text of 
 - A click on an empty inline field selects the block and starts to type at once.
 - A chip shows the field label and the hint `Enter finishes, Esc cancels` or `Click outside to finish, Esc cancels`.
 - A `/` typed into an empty text opens the quick add list of blocks.
-- Escape cancels, and the old text returns.
+- Escape cancels and takes back what this person typed. What another person typed stays.
+- Two people can type in one text. Each sees the letters of the other, and the caret stays at its place.
 - A single-line field takes no line break. Pasted line breaks become spaces.
 
 ### The element of an inline field
@@ -210,6 +211,7 @@ While the editor types, the page reads the whole text content of the field eleme
 - Never show a fallback text for an empty value in edit mode, because the stored value is empty. The page already shows the field name.
 - Never cut, format, or change the value in code, such as a shortened text or an added colon. CSS such as `text-transform` is safe.
 - Always keep the same element for the field across renders, because a replaced element ends the edit.
+- Never write into the element again while the editor types, for example with a new `innerHTML`. The edit session writes what another person types into it.
 - Always give a multiline field `white-space: pre-line` or `white-space: pre-wrap`. Without it, a typed line break does not show.
 
 Correct and wrong:
@@ -308,7 +310,7 @@ The edit page gives an empty slot element `display: block` and `min-block-size: 
 
 ### Slot rules in the schema
 
-A slot definition holds `label`, `allow`, `itemType`, `min`, `max`, `require`, `addLabel`, and `defaultItem`. See [content-model.md](content-model.md#slots).
+A slot definition holds `label`, `allow`, `itemType`, `min`, `max`, `require`, `addLabel`, `defaultItem`, and `start`. See [content-model.md](content-model.md#slots).
 
 | Property | Effect in the editor | Your duty |
 | --- | --- | --- |
@@ -319,6 +321,7 @@ A slot definition holds `label`, `allow`, `itemType`, `min`, `max`, `require`, `
 | `min`, `require` | The editor sees what is missing | Render without an error below the minimum |
 | `addLabel` | The text of the add button | Name the item, such as `Add question` |
 | `defaultItem` | The values of a new item | Give values that show the shape of the item |
+| `start` | The blocks a new entry or a new block holds at first. The editor can change or remove them. | Render the start as a complete page or block, also with its required fields still empty |
 
 Blocks inside a placed variant take no drop. The editor changes them in the variant.
 
@@ -382,7 +385,7 @@ The keyboard focus is often inside your page. The page then sends these keys to 
 
 On macOS, Cmd replaces Ctrl. A paste goes to the admin too.
 
-The page sends no key and no paste while the focus is in a text control, a `select`, a `contenteditable` element, or an inline edit. The exception is Ctrl S: it saves from there too, and an edit in progress is sent first. The page keeps Ctrl C and Ctrl X while text is selected, so the browser copies the text. It sends no key while an input method composes, and none when your handler already called `preventDefault()`.
+The page sends no key and no paste while the focus is in a text control, a `select`, a `contenteditable` element, or an inline edit. The exception is Ctrl S: it saves from there too, and an edit in progress is sent first. Ctrl Z, Ctrl Shift Z, and Ctrl Y also go to the admin from an inline edit, so undo takes back only what this person typed. The page keeps Ctrl C and Ctrl X while text is selected, so the browser copies the text. It sends no key while an input method composes, and none when your handler already called `preventDefault()`.
 
 - Never call `preventDefault()` on these keys or on `paste` in edit mode, because the shortcut of the editor then does nothing.
 - Always switch off keyboard shortcuts of your page in edit mode.
@@ -519,7 +522,7 @@ In **Edit**, a hidden block shows faded with the badge **Hidden**. **Preview** a
 - Never read the visitor, the date, or a cookie in a block to decide content, because **View as** then cannot show it.
 - If a block counts or arranges its children, count hidden children in edit mode only. A child has `hiddenBy` when a rule hides it.
 
-See [delivery.md](delivery.md#rules-about-the-visitor).
+See [delivery/visitor-rules.md](./delivery/visitor-rules.md#rules-about-the-visitor).
 
 ## Every Vitrant control and what your frontend does for it
 
@@ -598,11 +601,11 @@ In edit mode, do not set the attribute that hides, because the editor must still
 | A block of type `form` with input blocks inside it, or a block of type `newsletter` | Builds a form from inputs, also inside layout blocks, and selects where messages go | Draw each input from its value, send with `submitVitrantForm`, do not send in edit mode, show the message in edit mode | Publish, send one message, and receive it |
 | Chart, table summary | Writes a text for the data | Show the summary near the chart | The summary shows |
 
-The image helper returns `attributes` (`src`, `srcset`, `sizes`, `alt`, `width`, `height`, `loading`, `decoding`), and optionally `placeholder` and `focal`. The `focal` values `x` and `y` go from 0 to 1. A width outside the allowed widths gets the answer 400 `width-not-allowed`. See [delivery.md](delivery.md#rendering-helpers). Draw something correct for a missing image too: the editor often adds the block before the picture.
+The image helper returns `attributes` (`src`, `srcset`, `sizes`, `alt`, `width`, `height`, `loading`, `decoding`), and optionally `placeholder` and `focal`. The `focal` values `x` and `y` go from 0 to 1. A width outside the allowed widths gets the answer 400 `width-not-allowed`. See [delivery/rendering.md](./delivery/rendering.md#rendering-helpers). Draw something correct for a missing image too: the editor often adds the block before the picture.
 
 The embed helper returns a `state` of `unknown`, `consent`, or `granted`, a `label`, an `aspect`, and `grant()`. Use its `frame` attributes only when the state is `granted`. The providers are YouTube, Vimeo, Google Maps, OpenStreetMap, CodePen, and Spotify.
 
-A form block sends with `submitVitrantForm` and reads the values with `readFormValues`, both from `@vitrant/core`. `readFormValues` includes the hidden field against spam. A form without a destination blocks publishing. A block with a `form-input` field outside a form blocks it too, and so does a form inside another form. The editor adds destinations under **Settings**, the site, **Forms**, and tests them with **Send test**. See [delivery.md](delivery.md#forms).
+A form block sends with `submitVitrantForm` and reads the values with `readFormValues`, both from `@vitrant/core`. `readFormValues` includes the hidden field against spam. A form without a destination blocks publishing. A block with a `form-input` field outside a form blocks it too, and so does a form inside another form. The editor adds destinations under **Settings**, the site, **Forms**, and tests them with **Send test**. See [delivery/forms.md](./delivery/forms.md#forms).
 
 In edit mode, an input without a name, and an input that repeats the name of an earlier input, draw a notice for the editor. Outside edit mode they draw nothing. The editor edits the label and the field name of an input in the props panel. Keep field names and choice values stable when you translate a form.
 
@@ -615,8 +618,8 @@ In edit mode, an input without a name, and an input that repeats the name of an 
 | Heading level and the outline | Selects a level | Render the heading element of that level | **Checks** has no heading warning |
 | **Menus**, **New menu** in the arrow beside **New page** | Edits the header and footer navigation | Read menus with the menu helper, offer a **Menu** button on phones, draw empty and nested menus | Right-click the header, edit, and publish |
 | **Settings**, **Name, logo and contact**, **Page shown**, **Publish settings**, **Put back the live settings** | Changes the site name, logo, contact data, and other site values | Declare a template of kind `settings`, read it everywhere, and write no such value in code | The settings preview shows each change |
-| Page fields and search fields, **Draft search metadata** | Writes the title, description, and robots value | Render the head from the page, see [delivery.md](delivery.md#the-head-of-a-page) | Read the head in the page source |
-| **Site search** settings: **Off**, **Published index**, **Server index** | Selects how visitors search | Serve a results page and a search box, see [delivery.md](delivery.md#site-search) | A published page is found, a `noindex` page is not |
+| Page fields and search fields, **Draft search metadata** | Writes the title, description, and robots value | Render the head from the page, see [delivery/head-and-search.md](./delivery/head-and-search.md#the-head-of-a-page) | Read the head in the page source |
+| **Site search** settings: **Off**, **Published index**, **Server index** | Selects how visitors search | Serve a results page and a search box, see [delivery/head-and-search.md](./delivery/head-and-search.md#site-search) | A published page is found, a `noindex` page is not |
 
 For a heading anchor, find the entry of `context.headings` with the same `occurrenceId` as your block, or else the same `nodeId`. Each entry holds `nodeId`, `occurrenceId`, `anchor`, `level`, and `text`. The address of an anchor is set when the page is published and stays when the editor changes the heading.
 
@@ -634,20 +637,20 @@ Vitrant does not offer **Site Design** for a site with its own frontend. Your co
 | Language and country switch on the site | Lets visitors change | Build it from `languageVersions` and `countryVersions` of the page, not from guessed addresses | A page without a translation has no dead link |
 | **Create a version for**, **Not in**, **Only some countries**, **Use the Global page again** | Varies or limits a page per country | Never build country addresses by hand | Open the page with a country in **View as** |
 
-Format dates, numbers, and prices with the `locale` of the page. See [delivery.md](delivery.md#languages) and [delivery.md](delivery.md#countries).
+Format dates, numbers, and prices with the `locale` of the page. See [delivery/languages-countries.md](./delivery/languages-countries.md#languages) and [delivery/languages-countries.md](./delivery/languages-countries.md#countries).
 
 ### Publishing and addresses
 
 | Control | What the editor does | What the frontend must do | How to check it |
 | --- | --- | --- | --- |
-| **Publish**, **Approve and publish**, **What will change**, **Shows on**, **Publish together with** | Makes the draft live | Revalidate cached pages, see [delivery.md](delivery.md#cache-headers-and-revalidation) | The live page changes |
+| **Publish**, **Approve and publish**, **What will change**, **Shows on**, **Publish together with** | Makes the draft live | Revalidate cached pages, see [delivery/modes-and-caching.md](./delivery/modes-and-caching.md#cache-headers-and-revalidation) | The live page changes |
 | **Publish later** | Sets a time to publish or unpublish | The same as above | The page changes at the time |
 | **Unpublish**, **Not-found page** | Takes a page off the site | Answer 404 with the not-found page of the site | Open the old address |
-| **Change path**, **Set path**, **Redirects**, **Add a redirect**, **Import CSV** | Moves a page | Serve redirects, see [delivery.md](delivery.md#redirects) | The old address redirects |
+| **Change path**, **Set path**, **Redirects**, **Add a redirect**, **Import CSV** | Moves a page | Serve redirects, see [delivery/pages.md](./delivery/pages.md#redirects) | The old address redirects |
 | Files at their own address: **Download name**, **Open in the browser**, **Download**, **Delivery** | Publishes a file at a path | Serve file routes, see [integration.md](integration.md#file-routes-and-the-file-base) | The file opens at its path |
 | **Change frontend**, **Frontend and delivery** | Connects a build and selects the delivery mode | Push the manifest from your build. A prerendered page changes after the next build. | The site shows the new blocks |
 
-A prerendered site does not show a publish until the next build. Tell the project owner this when you select static output. See [delivery.md](delivery.md#static-generation).
+A prerendered site does not show a publish until the next build. Tell the project owner this when you select static output. See [delivery/modes-and-caching.md](./delivery/modes-and-caching.md#static-generation).
 
 ### Checks and work with other people
 
@@ -669,7 +672,7 @@ A prerendered site does not show a publish until the next build. Tell the projec
 | **Edit launch version**, **Leave launch**, **Rebase** | Changes pages inside a launch | Nothing more | The canvas shows the launch version |
 | **Preview the site**, **Share the preview** | Walks through the whole site of a launch | Resolve all links with the helpers | No link leaves the preview |
 | **View as** | Looks as another visitor | Read experiments from the block context | Each audience shows its content |
-| **Audiences and experiments** | Defines visitor groups. An experiment splits only the visitors who give consent | Use the decisions of the page, see [delivery.md](delivery.md#the-decisions-of-a-page). Show your own cookie banner and give the answer to your server, see [delivery.md](delivery.md#consent) | With consent, the experiment part changes the page. Without it, the first part shows |
+| **Audiences and experiments** | Defines visitor groups. An experiment splits only the visitors who give consent | Use the decisions of the page, see [delivery/pages.md](./delivery/pages.md#the-decisions-of-a-page). Show your own cookie banner and give the answer to your server, see [delivery/visitor-rules.md](./delivery/visitor-rules.md#consent) | With consent, the experiment part changes the page. Without it, the first part shows |
 
 Badges on the canvas tell the editor about a block: **Variant**, **Conditional**, **Hidden**, **Hidden on** a device, **Unknown block**, and **Failed**. **Unknown block** means that the content has a block that your build does not have. Never remove a block type while content uses it, see [content-model.md](content-model.md#schema-changes).
 
@@ -723,10 +726,10 @@ A published 404 entry draws with your page layout, and the editor writes its con
 
 ### Wide tables
 
-The editor decides the number of columns and the length of each cell.
+The editor decides the number of columns and rows and the length of each cell. A table has no maximum, so one table can hold thousands of rows.
 
 1. Let the columns wrap first. Set no `min-width` on the table and no `white-space: nowrap` on its cells.
-2. Put the table into its own box with `overflow-x: auto`. The box scrolls only when the columns cannot fit, and the page does not scroll.
+2. Put the table into its own box with `overflow: auto` and a maximum height. The box scrolls only when the table cannot fit, and the page does not scroll sideways.
 3. Draw the caption outside that box, because a caption inside it scrolls away. The table component of your adapter draws the caption inside the table. So draw the caption yourself, and give the component the value without it: `{ columns: table.columns, rows: table.rows }`.
 4. Show that the box scrolls, for example with a mark at the side that hides more columns. The design of the user decides how this sign looks.
 
@@ -741,14 +744,35 @@ The editor decides the number of columns and the length of each cell.
 
 ```css
 .table-scroll {
-  overflow-x: auto;
+  max-height: min(40rem, 80vh);
+  overflow: auto;
+  scroll-padding: 7rem 0.5rem 0.5rem;
   /* your styles here: the sign that more columns follow */
+}
+
+.table-scroll th,
+.table-scroll td {
+  vertical-align: top;
+}
+
+.table-scroll th {
+  position: sticky;
+  top: 0;
+  background: Canvas;
 }
 ```
 
+The `th` rule keeps the column names in view while a long table scrolls, and `vertical-align` keeps the name of a tall row at its top. `scroll-padding` keeps a focused link below the column names: make its first value at least as large as they are high. `7rem` covers two or three lines.
+
 A browser gives `figure` a margin at each side. Set that margin from your design, so that the table keeps its width at 390 px.
 
-Verify: at 390 px, a table with three short columns does not scroll. A table with eight columns scrolls inside its box, shows your sign, and keeps its caption in place.
+In the editor, a table with more than 200 rows arrives in parts: the first rows at once, then the rest. The table components of the adapters do this, and a table that your own markup draws arrives in one piece. The live site and the previews draw the whole table.
+
+- Always count from the value, for example `table.rows.length`, because the elements on the canvas are not all there at first.
+- Never measure or change the rows of such a table with your own script in edit mode, because more rows follow.
+- Never set `display` on `table`, `thead`, `tbody`, or `tr` with `!important`, because the editor lays out each part of a long table alone.
+
+Verify: at 390 px, a table with three short columns does not scroll. A table with eight columns scrolls inside its box, shows your sign, and keeps its caption in place. A table with 200 rows scrolls inside its box and keeps its column names in view.
 
 ## Quality rules that editors see
 
@@ -766,6 +790,7 @@ The rules read the content and the declarations of your manifest. They do not re
 | `link-text-not-descriptive`, `link-text-ambiguous` | Link text such as `read more`, or one text for two targets | Give link text its own field. Do not default it to `Read more`. |
 | `embed-missing-title` | An embed without a title | Offer a title field |
 | `table-missing-header` | A table without a header row | Give new tables a header |
+| `table-too-long-for-website` | A table over 500 rows, over 50 columns, or with over 2000 characters in a cell or a column name, when the manifest does not declare `frontend.longTables` | Update the Vitrant packages and build the frontend again |
 | `chart-summary-missing` | A block with a table field and an empty text field `summary` | Show the summary near the chart |
 | `seo-title-missing`, `seo-title-too-long`, `seo-description-missing`, `seo-description-too-long`, `seo-duplicate-*` | Search fields: the limits are 60 and 155 characters | The editor writes them |
 | `canonical-conflict` | Two pages claim one canonical address | The editor changes one |

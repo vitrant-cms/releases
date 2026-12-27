@@ -281,13 +281,13 @@ const image = useVitrantImage(() => props.node.props.image, { sizes: '(min-width
 
 <style>
 .card {
-  ...
+  /* ... the box, padding, border, and background of the card */
   & img {
     max-inline-size: 100%;
     block-size: auto;
-  ...
+  /* ... the space and radius of the image */
   }
-...
+/* ... the rules of the title and the text */
 }
 </style>
 ```
@@ -422,6 +422,8 @@ const anchor = computed(() => anchorOf(props.context))
 The sample draws the caption outside the box that scrolls, and gives `VitrantTable` the value without the caption. Give the box `table-block__scroll` the style of [core/editing.md](../core/editing.md#wide-tables).
 
 A component for `cell` or `headerCell` gets `column` and `align` (`'start'`, `'center'`, or `'end'`). A header cell also gets `scope="col"`. A tag name gets no `align`, so give a component when alignment must show. Always let a wide table wrap its columns first, and scroll inside its own box.
+
+In the editor, a table of more than 200 rows can have more than one `<tbody>`, so style the rows and the cells, not the `<tbody>`. Give `VitrantTable` the row objects of `node.props`. If your block builds new row objects, the editor draws the whole table again after each edit.
 
 The sample takes `DATA_TABLE_COMPONENTS` from `app/blocks/prose.ts`, the file with `PROSE_COMPONENTS` of the text block. The map gives the cells of the table to two components, and `richText` gives the rich text of a cell the map of the text block. File `app/blocks/prose.ts`:
 
@@ -933,9 +935,14 @@ const schema: BlockSchema = {
         'form-row',
       ],
       addLabel: 'Add field',
-      defaultItem: { type: 'form-text', props: { answer: { label: 'Your name', name: 'name', input: 'text', required: true } } },
+      defaultItem: { type: 'form-text', props: { answer: { label: 'New field', name: 'field', input: 'text', required: true } } },
       min: 1,
       max: 20,
+      start: [
+        { type: 'form-text', props: { answer: { label: 'Your name', name: 'name', input: 'text', required: true } } },
+        { type: 'form-email', props: { answer: { label: 'Your email', name: 'email', input: 'email', required: true } } },
+        { type: 'form-textarea', props: { answer: { label: 'Your message', name: 'message', input: 'textarea', required: true } } },
+      ],
     },
   },
 }
@@ -1083,7 +1090,7 @@ The style of `FormBlock.vue` holds the rule that hides the trap. It is behaviour
 ```vue file=app/blocks/FormBlock.vue
 <style>
 .form {
-  ...
+  /* ... the rules of the inputs, the button, and the fields */
   & .form__trap {
     position: absolute;
     inline-size: 1px;
@@ -1091,7 +1098,7 @@ The style of `FormBlock.vue` holds the rule that hides the trap. It is behaviour
     overflow: hidden;
     clip-path: inset(50%);
   }
-  ...
+  /* ... the rules of the error and the success message */
 }
 </style>
 ```
@@ -1259,7 +1266,7 @@ import type { InjectionKey, Ref } from 'vue'
 export const FORM_ISSUES_KEY: InjectionKey<Ref<readonly SubmissionIssue[]>> = Symbol('form-issues')
 ```
 
-`FormField.vue` above shows the `message` of Vitrant as it is. That text exists in English and German only, as [core/delivery.md](../core/delivery.md#send-it) tells. Show your own words in each language of the site instead. Give `siteCopy()` a function `formIssue(code, max)`. It returns the sentence for a `code`, and nothing for a code that your words do not have. Then replace the line `const issue = computed(...)` with these lines, and import `siteCopy` from `../copy/site-copy.ts`:
+`FormField.vue` above shows the `message` of Vitrant as it is. That text exists in English and German only, as [core/delivery/forms.md](../core/delivery/forms.md#send-it) tells. Show your own words in each language of the site instead. Give `siteCopy()` a function `formIssue(code, max)`. It returns the sentence for a `code`, and nothing for a code that your words do not have. Then replace the line `const issue = computed(...)` with these lines, and import `siteCopy` from `../copy/site-copy.ts`:
 
 ```ts
 const copy = computed(() => siteCopy(props.context.locale))
@@ -1279,7 +1286,7 @@ The contract of a form:
 - A form sent too fast answers the code `too-fast`.
 - The input `name` of each field must equal the value of its name field, so an issue finds its input.
 - A field without a name draws nothing for a visitor, and a notice in edit mode, because the API drops its answer. Never use the node id as a name. Write the notice of the sample in the words of your project.
-- `submitVitrantForm(endpoint, payload, fetch?)` is the plain function behind the composable. Use it only for your own endpoint, as [core/delivery.md](../core/delivery.md#send-it) shows.
+- `submitVitrantForm(endpoint, payload, fetch?)` is the plain function behind the composable. Use it only for your own endpoint, as [core/delivery/forms.md](../core/delivery/forms.md#send-it) shows.
 
 Show a label for every input, an error next to its input, and a success text. Do not send in edit mode.
 

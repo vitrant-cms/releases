@@ -237,7 +237,7 @@ curl -s -H 'Host: unlisted.example.net' http://localhost:4000/
 
 Behind a proxy with HTTPS, keep the `Host` header of the visitor, or add the forwarded headers and set `NG_TRUST_PROXY_HEADERS`. A forwarded host must be on the `NG_ALLOWED_HOSTS` list too. Set `VITRANT_TRUST_PROXY=true` only when your proxy sets the forwarded headers itself. Never let a proxy add `X-Frame-Options`.
 
-See [Running in production](../core/delivery.md#running-in-production) for the behaviour when Vitrant is down, and for logs.
+See [Running in production](../core/delivery/production.md#running-in-production) for the behaviour when Vitrant is down, and for logs.
 
 ### A site below a path
 

@@ -64,9 +64,9 @@ Read this when you install the tools.
 | `vue` | 3.5 or later | |
 | `vue-router` | 5 | The version that Nuxt 4.7 uses |
 | `typescript` | `~6.0.3` | The Vue compiler does not work with TypeScript 7 |
-| `@vitrant/vue` | 0.37 | These files describe this version. Blocks import their types and helpers from it |
-| `@vitrant/devkit` | 0.37 | Optional. The command line for lint and push, and checks of served pages for your tests |
-| Vitrant API and admin | 0.37 | The install that this adapter version comes with |
+| `@vitrant/vue` | 0.38 | These files describe this version. Blocks import their types and helpers from it |
+| `@vitrant/devkit` | 0.38 | Optional. The command line for lint and push, and checks of served pages for your tests |
+| Vitrant API and admin | 0.38 | The install that this adapter version comes with |
 
 Take these facts from the Vitrant install and its operator before you start. Do not guess them.
 
@@ -140,7 +140,7 @@ The finished `package.json` looks like this:
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@vitrant/vue": "^0.37.0",
+    "@vitrant/vue": "^0.38.0",
     "nuxt": "^4.7.0",
     "vue": "^3.5.42",
     "vue-router": "^5.3.0"
@@ -162,26 +162,26 @@ File `nuxt.config.ts`:
 ```ts file=nuxt.config.ts
 import { TABLE_FIELD_TYPE, tableValueJsonSchema } from '@vitrant/vue'
 import { SECTION_STYLES } from './app/blocks/section-styles.ts'
-...
+// ... the other imports and the build options of the example
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
-  ...
+  // ... the devtools option of Nuxt
   css: ['~/assets/site.css'],
-  ...
+  // ... the vite and nitro options of the server
   modules: ['@vitrant/vue/nuxt'],
-  ...
+  // ... the hook for the prerendered routes
   vitrant: {
     siteId: 'demo',
     frontendId: 'test-frontend',
-    ...
+    // ... the source, the languages, and the library options
     templatesDir: 'templates',
     canvasWidth: 1280,
-    ...
+    // ... the design option of the theme library
     sectionStyles: SECTION_STYLES,
-    ...
+    // ... the sample set and the delivery routes
     search: { mode: 'published', resultsPath: '/search' },
     pushManifest: process.env['VITRANT_PUSH_MANIFEST'] === 'true',
-    ...
+    // ... the requires option of the build
     customFieldValues: { [TABLE_FIELD_TYPE]: () => tableValueJsonSchema() },
     collections: [
       {
@@ -196,14 +196,14 @@ export default defineNuxtConfig({
         label: 'Documents',
         templates: ['document'],
         defaultSort: { field: 'title', direction: 'asc' },
-      ...
+      // ... the columns of the documents collection
       },
     ],
   },
 })
 ```
 
-`siteId` is the id of the site in the admin. `frontendId` is the name under which Vitrant stores your manifest. The two must match the site record, and `demo` and `test-frontend` are examples. Each `...` stands for options that [Module options](#module-options) lists, such as `source`, the languages, and `delivery`. See [Connect the site](#connect-the-site). Add `search` only for a site with search. `mode` and `resultsPath` must equal **Mode** and **Results path** under **Site search** in the site settings, so read them there first. `/search` is an example.
+`siteId` is the id of the site in the admin. `frontendId` is the name under which Vitrant stores your manifest. The two must match the site record, and `demo` and `test-frontend` are examples. Each gap comment stands for options that [Module options](#module-options) lists, such as `source`, the languages, and `delivery`. See [Connect the site](#connect-the-site). Add `search` only for a site with search. `mode` and `resultsPath` must equal **Mode** and **Results path** under **Site search** in the site settings, so read them there first. `/search` is an example.
 
 ### Module options
 

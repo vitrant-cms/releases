@@ -19,7 +19,7 @@ An adapter is the code between your framework and Vitrant. Vitrant gives you a t
 
 The code samples of this file use no framework. A block is a function that returns HTML text. This works as it is for a JavaScript template engine. For a component framework, replace the function with a component and keep every other rule.
 
-All `@vitrant` packages are JavaScript. A server in another language can read published JSON from the [read routes](core/delivery.md#the-read-routes) and draw it with its own templates. The edit page still needs your blocks in JavaScript, because the browser draws the draft. You then write each block twice, and the suite tests the JavaScript copy only.
+All `@vitrant` packages are JavaScript. A server in another language can read published JSON from the [read routes](./core/delivery/sources.md#the-read-routes) and draw it with its own templates. The edit page still needs your blocks in JavaScript, because the browser draws the draft. You then write each block twice, and the suite tests the JavaScript copy only.
 
 An import of content from another system needs no adapter. A script in any language uses the import calls of [core/import.md](core/import.md).
 
@@ -83,9 +83,9 @@ Do the steps in this order. Each step names its files and has one check.
 | 1. Package | `package.json`, `tsconfig.json` | this section | `npm install` ends without an error. |
 | 2. Block contract | `src/html.ts`, `src/block.ts`, `src/render.ts` | [The block contract](#the-block-contract), [Render a snapshot](#render-a-snapshot) | `npx tsc -p tsconfig.json` prints nothing. |
 | 3. Published page | `src/server-page.ts`, `scripts/check-page.ts` | [Render a snapshot](#render-a-snapshot) | The script prints status 200 and the page markup. |
-| 4. Render cases | `src/morph.ts`, `test/fixture-blocks.ts`, `test/adapter-under-test.ts`, `test/conformance.test.ts` (first form) | [Edit mode](#edit-mode-on-the-edit-session), [The conformance suite](#the-conformance-suite) | `8 failed`, `26 passed`, `3 skipped` |
-| 5. Session cases | `src/edit-view.ts`, `test/edit-connect.ts`, `test/conformance.test.ts` (second form) | [Edit mode](#edit-mode-on-the-edit-session), [The conformance suite](#the-conformance-suite) | `36 passed`, `1 skipped` |
-| 6. Hydration | `test/hydrate.ts`, `test/conformance.test.ts` (final form) | [Hydration](#hydration), [The conformance suite](#the-conformance-suite) | `38 passed` |
+| 4. Render cases | `src/morph.ts`, `test/fixture-blocks.ts`, `test/adapter-under-test.ts`, `test/conformance.test.ts` (first form) | [Edit mode](#edit-mode-on-the-edit-session), [The conformance suite](#the-conformance-suite) | `8 failed`, `26 passed`, `4 skipped` |
+| 5. Session cases | `src/edit-view.ts`, `test/edit-connect.ts`, `test/conformance.test.ts` (second form) | [Edit mode](#edit-mode-on-the-edit-session), [The conformance suite](#the-conformance-suite) | `37 passed`, `1 skipped` |
+| 6. Hydration | `test/hydrate.ts`, `test/conformance.test.ts` (final form) | [Hydration](#hydration), [The conformance suite](#the-conformance-suite) | `39 passed` |
 | 7. Edit page | `src/edit-page.ts`, `edit.html` | [Edit mode](#edit-mode-on-the-edit-session) | The page shows in the admin and a click selects a block. |
 
 The test command of steps 4 to 6 is:
@@ -94,13 +94,13 @@ The test command of steps 4 to 6 is:
 npx vitest run --maxWorkers=1
 ```
 
-The 8 failures of step 4 are the cases that need an edit session: `entry-properties-session`, `handshake`, `inline-editing`, `pointer-forwarding`, `pointer-drag-forwarding`, `pointer-contextmenu`, `pointer-contextmenu-area`, and `key-forwarding`. Each fails with `No "vitrant.handshake.offer" message arrived within 2000ms.`
+The 8 failures of step 4 are the cases that need an edit session: `entry-properties-session`, `handshake`, `inline-editing`, `pointer-forwarding`, `pointer-drag-forwarding`, `pointer-contextmenu`, `pointer-contextmenu-area`, and `key-forwarding`. Each fails with `No "vitrant.handshake.offer" message arrived within 2000ms.` The case `inline-shared-text` also needs an edit session. The suite skips it in step 4, because the adapter lists no capability yet.
 
-File `package.json`. A line with only `...` stands for lines that you do not copy. The first one stands for the name and the version of your package, and the second one for the `dependencies` and `devDependencies` that the `npm install` commands above add:
+File `package.json`. A gap, a comment that starts with `...`, stands for lines that you do not copy. The first one stands for the name and the version of your package, and the second one for the `dependencies` and `devDependencies` that the `npm install` commands above add:
 
 ```json file=package.json
 {
-...
+// ... the name and the version of your package
   "type": "module",
   "exports": {
     ".": {
@@ -120,7 +120,7 @@ File `package.json`. A line with only `...` stands for lines that you do not cop
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },
-...
+// ... the dependencies and devDependencies of your package
 }
 ```
 
@@ -231,7 +231,7 @@ function renderBlock(node: ProjectedNode, block: Block, options: RenderOptions):
 }
 ```
 
-The server page reads the resolution of an address from a content source and draws the snapshot. `createApiContentSource()` reads the published content of the Vitrant API. It needs no token. The other sources and all resolution kinds are in [core/delivery.md](core/delivery.md#content-sources).
+The server page reads the resolution of an address from a content source and draws the snapshot. `createApiContentSource()` reads the published content of the Vitrant API. It needs no token. The other sources and all resolution kinds are in [core/delivery/sources.md](core/delivery/sources.md#content-sources).
 
 File `src/server-page.ts`:
 
@@ -349,7 +349,7 @@ The environment variables of this sample are:
 | `VITRANT_SITE_ID` | yes | none | The site to read. | `demo` | yes |
 | `VITRANT_ASSET_BASE_URL` | when the browser cannot reach the API address | `<API address>/assets` | The start of image and file addresses. | `https://vitrant.example.com/assets` | yes |
 
-The full list of variables is in [core/delivery.md](core/delivery.md#environment-variables-and-runtime-options).
+The full list of variables is in [core/delivery/production.md](core/delivery/production.md#environment-variables-and-runtime-options).
 
 File `scripts/check-page.ts`:
 
@@ -378,7 +378,7 @@ VITRANT_API_URL=http://localhost:4400 VITRANT_SITE_ID=demo node scripts/check-pa
 
 The output is `{ status: 200, html: '...' }`. A `status: 404` without `html` means that the path is not published. A `status: 503` without `retryAfter` means that the API does not know the site id, and the log line says where to fix it. A `status: 503` with `retryAfter: 5` means that the API did not answer. Send it with the header `Retry-After: 5` and `Cache-Control: no-store`.
 
-The sample keeps one content source for the process. A read of the API source waits 2.5 seconds for an answer. Set `readDeadlineMs` of `createApiContentSource()` for another deadline, and a longer one for a build. After a refused connection or an unknown host, the source fails every read at once for 1 second. A source made for each request loses that pause. In your server, run each request in `runInReadScope(() => answerPage(path, locale, options), request)` of `@vitrant/core/server`, with the request object of your server as `request`. A read without an answer then fails the other reads of that request at once, and the requests of other visitors go on. [core/delivery.md](core/delivery.md#behaviour-when-vitrant-is-down) tells the whole behaviour.
+The sample keeps one content source for the process. A read of the API source waits 2.5 seconds for an answer. Set `readDeadlineMs` of `createApiContentSource()` for another deadline, and a longer one for a build. After a refused connection or an unknown host, the source fails every read at once for 1 second. A source made for each request loses that pause. In your server, run each request in `runInReadScope(() => answerPage(path, locale, options), request)` of `@vitrant/core/server`, with the request object of your server as `request`. A read without an answer then fails the other reads of that request at once, and the requests of other visitors go on. [core/delivery/production.md](core/delivery/production.md#behaviour-when-vitrant-is-down) tells the whole behaviour.
 
 Handle these cases:
 
@@ -530,7 +530,7 @@ In a component framework, use its error boundary around each block. An error bou
 
 ### Render helpers
 
-Vitrant gives you plain objects for the values that need rules. Your adapter turns them into the elements of your framework. Behavior of each value is in [core/delivery.md](core/delivery.md#rendering-helpers).
+Vitrant gives you plain objects for the values that need rules. Your adapter turns them into the elements of your framework. Behavior of each value is in [core/delivery/rendering.md](core/delivery/rendering.md#rendering-helpers).
 
 | Value | Helper | Returns | When there is nothing |
 | --- | --- | --- | --- |
@@ -607,7 +607,7 @@ A table plan has `header` cells with `key`, `column`, `align`, `scope`, and `lab
 
 An embed has three states. `unknown` means that no provider accepts the address. `consent` means that the visitor must agree first, so draw a button and no frame. `granted` has the `frame` attributes. A server render must pass `false` as the grant, so no third party loads before the visitor agrees.
 
-A form block posts to a route of your frontend, and that route relays the body to the API. The `form` value of the payload is the `occurrenceId` of the form block. The `site` and `locale` values are those of the page. `path` is the content path of the page, `snapshot.path`, never the address of the request: on a page in a second language the address answers 404 `form-not-found`. Send `startedAt`, the time at which the form appeared, and move the focus to the first field with an issue. A form in a menu also sends `menu`. Post to the forms route below your base path. A form field without a name draws nothing outside edit mode, and a notice in edit mode. See [core/delivery.md](core/delivery.md#forms).
+A form block posts to a route of your frontend, and that route relays the body to the API. The `form` value of the payload is the `occurrenceId` of the form block. The `site` and `locale` values are those of the page. `path` is the content path of the page, `snapshot.path`, never the address of the request: on a page in a second language the address answers 404 `form-not-found`. Send `startedAt`, the time at which the form appeared, and move the focus to the first field with an issue. A form in a menu also sends `menu`. Post to the forms route below your base path. A form field without a name draws nothing outside edit mode, and a notice in edit mode. See [core/delivery/forms.md](core/delivery/forms.md#forms).
 
 A field block has one field of the type `form-input`. Read it with `formInputOf(node, key)`. The function returns the value, or `undefined` when the stored value is not complete, or when an earlier field of the form has the same name. Draw nothing for a visitor then, and a notice in edit mode. Otherwise the value has `input` (`text`, `email`, `tel`, `textarea`, `select`, `checkbox`, or `radio`), `name`, `label`, `required`, and, when set, `help`, `placeholder`, `autocomplete`, and `choices`. The label of a checkbox is rich text: draw it with the plan of `richTextPlanOf(value)`. All other labels are strings. `formInputAttributes(input, id, invalid)` gives `id`, `name`, `required`, `type`, `autocomplete`, `aria-invalid`, and `aria-describedby`. It adds no class and no style. It gives no `type` for `select` and `textarea`, and no `value` for a radio input. `formInputProblems(value)` lists what is wrong with a stored value, and the `setting` of each problem when there is one.
 
@@ -765,7 +765,7 @@ export function startEmbeds(): void {
 }
 ```
 
-The words of these two files, such as `Send`, `Load`, and `Thank you.`, are English examples. The status line also shows the `message` of Vitrant, which exists in English and German only for a field, and in English only for the whole form. Write your own words per `code`, in each language of the site. See [core/delivery.md](core/delivery.md#the-words-your-own-code-writes) and [core/delivery.md](core/delivery.md#send-it).
+The words of these two files, such as `Send`, `Load`, and `Thank you.`, are English examples. The status line also shows the `message` of Vitrant, which exists in English and German only for a field, and in English only for the whole form. Write your own words per `code`, in each language of the site. See [core/delivery/languages-countries.md](core/delivery/languages-countries.md#the-words-your-own-code-writes) and [core/delivery/forms.md](core/delivery/forms.md#send-it).
 
 The route `/_vitrant/forms` of `client.ts` is a route of your server. See [core/integration.md](core/integration.md#the-routes-of-an-integration).
 
@@ -813,7 +813,7 @@ Take these values from `session.store.state` for each render:
 
 The admin sends no headings. Compute them with `projectedHeadings(roots, manifest)` from `@vitrant/core`. Without a manifest, give an empty list.
 
-The elements of a node must stay the same elements across renders. A component framework does this when you use `occurrenceId` as the key of each list item. The sample writes HTML text, so it needs its own update function. `morph()` changes the live DOM to match the new markup. It keeps elements with the same tag and annotation keys. It does not touch the element that the editor types into.
+The elements of a node must stay the same elements across renders. A component framework does this when you use `occurrenceId` as the key of each list item. The sample writes HTML text, so it needs its own update function. `morph()` changes the live DOM to match the new markup. It keeps elements with the same tag and annotation keys. It does not touch the element that the editor types into. The session writes what other people type into that element, so never replace it and never write its text while `data-vitrant-inline-editing` is on it.
 
 File `src/morph.ts`:
 
@@ -1102,6 +1102,89 @@ export function editPageHeaders(env: Readonly<Record<string, string | undefined>
 
 To verify the edit page, open its address in the browser without the admin. It shows `This page is the editing surface. Open it from the admin.` Then set the **Frontend URL** of the site and open a page in the admin. The blocks show, a click selects one, and a second click on an inline text lets you type.
 
+### Long tables in edit mode
+
+A table has no maximum. In the editor, a table with more than 200 rows can arrive in parts: the page shows the first rows, is ready, and then draws the rest in steps. `growingRows()` from `@vitrant/core` decides which rows show and when. It also sets the column widths, keeps the page at its place, and tells the admin how far the page is. Without it, your table is drawn in one piece, which is correct but slow for thousands of rows.
+
+1. Make one `growingRows({ table, draw })` for each table, on the edit page, after the session is connected. The first tree arrives after that, so make it with the first drawing. It returns `undefined` on every other page. Then draw the table as you do today.
+2. In each drawing, call `update(rows)` and draw one `<tbody>` for each part, with `part.key` as its key. Draw `part.templatesBefore` empty `template` elements before the rows and `part.templatesAfter` after them. They keep `tr:nth-child(even)` and `:last-child` of your styles right.
+3. Draw the rows of a part again only when `part.rows` is another array. One added row changes the templates of many parts, and the rows of one.
+4. Call `drawn()` after each drawing and before the browser paints. Then call `session.reportRendered()`.
+5. Call `dispose()` when the table leaves the page.
+
+`draw` must draw the table again and return after the DOM changed, or return a promise that resolves then. In a framework that updates the DOM later, use the function that does it at once. For one drawing the list can hold a part with the key `widest`. Draw it as every other part. It is measured and gone before the browser paints.
+
+File `src/long-table.ts`:
+
+```ts file=src/long-table.ts
+import { growingRows, type RowPart, type TableRow } from '@vitrant/core'
+
+export interface LongTable {
+  readonly show: (rows: readonly TableRow[]) => void
+  readonly leave: () => void
+}
+
+interface DrawnPart {
+  readonly body: HTMLTableSectionElement
+  readonly part: RowPart
+}
+
+export function longTable(table: HTMLTableElement, drawRow: (row: TableRow) => HTMLTableRowElement): LongTable {
+  const drawn = new Map<string, DrawnPart>()
+  let rows: readonly TableRow[] = []
+  const draw = (): void => {
+    const parts: readonly RowPart[] = growing?.update(rows) ?? [{ key: 'rows', rows, templatesBefore: 0, templatesAfter: 0 }]
+    const keys = new Set(parts.map((part) => part.key))
+    for (const [key, { body }] of drawn) {
+      if (!keys.has(key)) {
+        body.remove()
+        drawn.delete(key)
+      }
+    }
+    let before: Element | null = table.tHead
+    for (const part of parts) {
+      const known = drawn.get(part.key)
+      const body = known?.body ?? table.ownerDocument.createElement('tbody')
+      if (known?.part.rows !== part.rows) {
+        body.replaceChildren(...templates(body, part.templatesBefore), ...part.rows.map(drawRow), ...templates(body, part.templatesAfter))
+      } else if (known.part.templatesBefore !== part.templatesBefore || known.part.templatesAfter !== part.templatesAfter) {
+        for (const template of body.querySelectorAll(':scope > template')) {
+          template.remove()
+        }
+        body.prepend(...templates(body, part.templatesBefore))
+        body.append(...templates(body, part.templatesAfter))
+      }
+      drawn.set(part.key, { body, part })
+      if (before === null) {
+        table.prepend(body)
+      } else if (before.nextElementSibling !== body) {
+        before.after(body)
+      }
+      before = body
+    }
+    growing?.drawn()
+  }
+  const growing = growingRows({ table: () => table, draw })
+  return {
+    show(next) {
+      rows = next
+      draw()
+    },
+    leave() {
+      growing?.dispose()
+    },
+  }
+}
+
+function templates(body: Element, count: number): readonly Element[] {
+  return Array.from({ length: count }, () => body.ownerDocument.createElement('template'))
+}
+```
+
+Always give a block its whole table, because a block can count the rows. A list that your block draws with its own loop comes in one piece. For thousands of items, use a table or show the items on several pages.
+
+To verify, open a page with a table of 2,000 rows in the admin. The first rows show at once, and the last row shows some seconds later at most. Change a cell while the rows arrive. The change shows at once.
+
 ### Annotations in edit mode
 
 An annotation is a `data-vitrant-*` attribute. It tells the admin which element shows which block, field, or slot. Annotations exist in edit mode only. The admin view of them is in [core/editing.md](core/editing.md#annotations).
@@ -1172,7 +1255,7 @@ A field annotation is not only for inline text. Put it on the element that shows
 
 The suite does not check the look. Check your pages as [core/editing.md](core/editing.md#look-and-layout) says: each slot with each count up to its maximum, each table at 390 px, and the 404 page.
 
-The conformance suite is a list of 37 cases in `@vitrant/devkit/conformance`. Each case mounts or renders your adapter and checks the result. An adapter that passes every case gives Vitrant what it needs.
+The conformance suite is a list of 38 cases in `@vitrant/devkit/conformance`. Each case mounts or renders your adapter and checks the result. An adapter that passes every case gives Vitrant what it needs.
 
 You give the suite an object of type `AdapterUnderTest`.
 
@@ -1182,7 +1265,7 @@ You give the suite an object of type `AdapterUnderTest`.
 | `mount` | `(input: MountInput) => Promise<MountedAdapter>` | required | Renders in a DOM, and runs edit mode when the input has a transport. |
 | `renderToString` | `(input: MountInput) => Promise<string>` | required | The server render. |
 | `hydrate` | `(input, serverHtml) => Promise<HydratedAdapter>` | none | Without it, `hydration-parity` is skipped. |
-| `capabilities` | `string[]` | none | With `experiments`, the two experiment cases run. |
+| `capabilities` | `string[]` | none | With `experiments`, the two experiment cases run. With `shared-text`, `inline-shared-text` runs. |
 | `frameworkAttributes` | `string[]` | none | Attributes that your framework writes itself. The suite ignores them when it compares markup. |
 
 `MountInput` has these keys:
@@ -1555,6 +1638,7 @@ The suite plays the admin over the transport of the input. It waits 2000 ms for 
 | `entry-properties-session` | The offer lists `entry-properties`. A draft property shows before the acknowledgement. | `The adapter does not offer the entry properties capability.`, `The offer shares no protocol version with this build.`, `Acknowledged revision`, `The block does not show the draft property "<title>".` |
 | `handshake` | Offer, accept, first tree, ready, rectangles, patches, a skipped revision, and an unknown message. | `The negotiated version is not one this build supports.`, `Acknowledged revision`, `Ready revision`, `Occurrences in the first rect report`, `The first tree is not rendered.`, `Acknowledged revision after a patch`, `The patch is not rendered.`, `A patch that skips a revision`, `A rejected patch changed the tree.`, `Acknowledged revision after an unknown message`, `The removal after an unknown message is not rendered.` |
 | `inline-editing` | The field becomes editable, typing sends text changes, and the end restores it. | `The inline field is not editable after vitrant.inline.start.`, `Source node of the inline change`, `Text changes of the inline edit`, `Reason the inline edit ended`, `The field is still editable after the edit ended.` |
+| `inline-shared-text` | Runs when `capabilities` lists `shared-text`. The letters of another person show in the open field. A new tree draws the rest of the page and leaves the field. | `The inline field is not editable after vitrant.inline.start.`, `Open text after a change of another person`, `Acknowledged revision during the inline edit`, `The rest of the tree is not rendered during an inline edit.`, `A render during the inline edit replaced the open field.`, `Open text after a render during the inline edit`, `Count of the changes that the page has seen`, `The field does not show the text of the tree after the edit ended.` |
 | `pointer-forwarding` | A click and a hover name the annotated target. A click is cancelled. | `The inline field element is missing.`, `Occurrence of the click`, `Field of the click`, `Coordinates of the click`, `The click was not cancelled, so a link in the content would navigate.`, `Occurrence of the hover`, `Coordinates of the hover` |
 | `pointer-drag-forwarding` | A press, a move, and a release arrive after the admin accepted `drag`. | `The block element is missing.`, `Occurrence of the press`, `The press was not cancelled, so the page would select text during a drag.`, `Coordinates of the move`, `Occurrence of the release` |
 | `pointer-contextmenu` | A right-click and Shift+F10 on a block go to the admin. An input and an inline edit keep the native menu. | `The block or its inline field element is missing.`, `Occurrence of the context menu`, `Source of a right-click`, `Coordinates of a right-click`, `The context menu was not cancelled, so the native menu would open over the admin menu.`, `Source of Shift+F10`, `The container fixture renders no input element.`, `A context menu in an input inside a block was forwarded, so the person loses spelling suggestions.` |
@@ -1562,6 +1646,19 @@ The suite plays the admin over the transport of the input. It waits 2000 ms for 
 | `key-forwarding` | Shortcuts and a paste go to the admin, but not from an input or an inline edit. | `Key and code of the forwarded shortcut`, `The modifiers of the forwarded shortcut are wrong.`, `The save shortcut was not cancelled, so the browser would save the page instead.`, `Text of the forwarded paste`, `The paste was not cancelled in the page.`, `A key or a paste <where> was forwarded, so it would not reach the text the person types in.`, `A key or a paste <where> was cancelled, so the text does not change.` |
 
 The session does all of this. When one of these cases fails, look at your use of the session first: the `root` option, `reportRendered()`, the annotations, and elements that you replace.
+
+#### Long table cases
+
+`LONG_TABLE_CASES` is a list of its own. Run it when your adapter draws tables. It needs one more block, `LONG_TABLE_BLOCK_TYPE` with the schema `LONG_TABLE_BLOCK`. Its component must render the text `longTableCountText(props.table)` and the table.
+
+| Case | Checks | Fails with |
+| --- | --- | --- |
+| `long-list-count` | The block gets all 1,000 rows with the first drawing. | `The block did not get all rows with the first drawing.`, `The first drawing shows no row.` |
+| `long-table-complete` | The last row shows without another message. | `Rows of the complete table` |
+| `long-table-edit-while-growing` | Changes of row 1 and row 990 and a new row arrive while the table grows. | `The page had <n> rows and then only <m>.`, `Rows after the changes`, `The block did not get the new row.` |
+| `long-table-without-parts` | An admin without `page-parts` gets all rows at once and no progress. | `Rows of the first drawing`, `The page sent its progress to an admin that did not name page-parts.` |
+
+Run them with `registerConformanceSuite(adapter, { describe, it, skip: it.skip }, LONG_TABLE_CASES)`. An adapter that draws each table in one piece passes them too.
 
 #### Hydration and experiment cases
 
@@ -1650,7 +1747,7 @@ The editor renders in the browser. Visitors get the server render. Both must giv
 - Always render from the node and the context only, because other inputs differ between server and browser.
 - Never read `window`, `document`, the screen size, or storage while you render.
 - Never use the current time or a random number while you render.
-- Always format dates, numbers, and money with the language of the context and the countries of the site, never with a fixed locale, currency, or time zone, because the administrator sets them. See [core/delivery.md](core/delivery.md#dates-numbers-and-zones).
+- Always format dates, numbers, and money with the language of the context and the countries of the site, never with a fixed locale, currency, or time zone, because the administrator sets them. See [core/delivery/languages-countries.md](core/delivery/languages-countries.md#dates-numbers-and-zones).
 - Always keep the white space of a text value as it is. Never trim it in a template.
 - Always write one text node for one value. Adjacent parts join in HTML and then do not match.
 - Always keep the order of class names stable, because the suite compares attribute values as text.
@@ -1691,7 +1788,8 @@ The forwarded keys are Escape, Shift+Escape, Delete, Backspace, and with Cmd or 
 A key or a paste stays in the page in these cases:
 
 - The person types in an input, a text area, a select, or editable content.
-- An inline edit or an input method composition runs.
+- An input method composes text. No key goes to the admin then.
+- An inline edit runs. Cmd or Ctrl with S still goes to the admin. When the admin accepted `shared-text`, Cmd or Ctrl with Z, Shift+Z, and Y go to the admin from an inline edit too, after the unsent letters.
 - A handler of your page called `preventDefault()`.
 - The paste is longer than `MAX_PASTE_LENGTH` characters.
 
@@ -1829,7 +1927,7 @@ An integration adds the routes and the build steps around the adapter. [core/int
 | Cache removal after publish | [The revalidation route](core/integration.md#the-revalidation-route) |
 | Caching | [Cache rules per delivery mode](core/integration.md#cache-rules-per-delivery-mode) |
 | Static sites | [Static output](core/integration.md#static-output) |
-| The base path, from **Path after the domain** | [The base path](core/delivery.md#the-base-path) |
+| The base path, from **Path after the domain** | [The base path](./core/delivery/addresses.md#the-base-path) |
 | Markup checks | [Markup rules and how to check them](core/integration.md#markup-rules-and-how-to-check-them) |
 
 These parts are special to your adapter.
@@ -1846,9 +1944,9 @@ The edit page draws only the blocks of one entry. Draw the header and the footer
 
 #### Visitor rules
 
-A snapshot with `requestPhase: true` has blocks that a rule shows or hides for each visitor. Your server must apply the rules before it renders. The adapter only gets the result and passes the experiment parts as `environment.experiments`. See [core/delivery.md](core/delivery.md#rules-about-the-visitor).
+A snapshot with `requestPhase: true` has blocks that a rule shows or hides for each visitor. Your server must apply the rules before it renders. The adapter only gets the result and passes the experiment parts as `environment.experiments`. See [core/delivery/visitor-rules.md](core/delivery/visitor-rules.md#rules-about-the-visitor).
 
-An experiment needs consent, and the default is no. Pass `assignment.consent` with the answer of the cookie banner of the project, and warn once at start when `VITRANT_ASSIGNMENT_SECRET` is set and nothing gives consent. [core/delivery.md](core/delivery.md#consent) shows the whole path.
+An experiment needs consent, and the default is no. Pass `assignment.consent` with the answer of the cookie banner of the project, and warn once at start when `VITRANT_ASSIGNMENT_SECRET` is set and nothing gives consent. [core/delivery/visitor-rules.md](core/delivery/visitor-rules.md#consent) shows the whole path.
 
 #### The manifest and the registry
 
@@ -1956,6 +2054,8 @@ if (process.argv.includes('--push') && token !== undefined) {
 }
 ```
 
+`buildFrontendManifest()` sets `frontend.longTables`, which says that this frontend draws a table of any length. So your table component must draw every row and every column. `tablePlanOf()` keeps them all.
+
 | Name | Required | Default | Effect | Example | Browser-safe |
 | --- | --- | --- | --- | --- | --- |
 | `VITRANT_DEPLOYMENT_ID` | no | `local-<time>` | The id of this build. | `2f4c9a1` | yes |
@@ -1987,7 +2087,7 @@ The build must declare how the frontend serves delivery modes, languages, and se
 
 ### Record sources
 
-Read this part when your integration lets a project read records of its own system, for example products, into a `record` field. [core/delivery.md](core/delivery.md#record-sources) holds the model: the sources, the record step, the endpoint, the form destinations of the frontend, and the event `site.records-changed`. [core/content-model.md](core/content-model.md#record) holds the field. This part says what your adapter wires.
+Read this part when your integration lets a project read records of its own system, for example products, into a `record` field. [core/delivery/records.md](core/delivery/records.md#record-sources) holds the model: the sources, the record step, the endpoint, the form destinations of the frontend, and the event `site.records-changed`. [core/content-model.md](core/content-model.md#record) holds the field. This part says what your adapter wires.
 
 | Part | What you do |
 | --- | --- |
@@ -2349,6 +2449,7 @@ interface AdapterUnderTest {
 | Name | Signature | Notes |
 | --- | --- | --- |
 | `CONFORMANCE_CASES` | `readonly ConformanceCase[]` | The 37 cases. |
+| `LONG_TABLE_CASES` | `readonly ConformanceCase[]` | The 4 [long table cases](#long-table-cases). |
 | `registerConformanceSuite` | `(adapter, runner: { describe, it, skip }, cases = CONFORMANCE_CASES) => void` | `skip` receives the name of a skipped case. |
 | `runConformanceSuite` | `(adapter, options?: { cases?, only? }) => Promise<SuiteResult>` | Runs without a test runner. Throws for unknown ids and an empty selection. |
 | `withMounted` | `(adapter, input, body) => Promise<T>` | Mounts, runs `body`, unmounts. For your own tests. |
@@ -2385,6 +2486,8 @@ Pass your cases as the third argument: `registerConformanceSuite(adapter, runner
 | --- | --- |
 | `CONFORMANCE_BLOCK_TYPES` | Keys `text`, `container`, `throws`, `contextEcho`, `propertyEcho`, `experimentsEcho`, `linkEcho`, `assetEcho`. |
 | `CONFORMANCE_BLOCKS` | The 8 block schemas. |
+| `LONG_TABLE_BLOCK_TYPE`, `LONG_TABLE_BLOCK`, `LONG_TABLE_NODE_ID`, `LONG_TABLE_ROW_COUNT` | The block of the long table cases, its schema, its node id, and 1,000. |
+| `longTable()`, `longTableRow(name)`, `longTableTree(value?)`, `longTableCountText(value)`, `longTableRowNames(html)` | The table, one row, the tree, the text the block must print, and the names of the rows in the markup. |
 | `ANNOTATION_ATTRIBUTES` | The same object as in `@vitrant/core`. |
 | `RESOLUTION_ATTRIBUTES` | `{ href: 'href', rel: 'rel', external: 'data-external' }` |
 | `FIXTURE_ENTRY_ID` | The entry id for `applyTreePatch()`. |
@@ -2752,6 +2855,7 @@ export function watchStatus(session: EditSession, element: Element): () => void 
 | `placeholderStyles`, `PLACEHOLDER_STYLE_ATTRIBUTE` | `(roots, placeholders) => string` | The session adds these styles itself. |
 | `applyTreePatch` | `(roots, patch, entryId) => Result<roots, { code, message }>` | For your tests. The session applies patches itself. |
 | `replaceReferenceContent` | `(roots, occurrenceId, nodes) => Result` | One variant placement. Codes `occurrence-not-found`, `not-a-reference`. `PATCH_ERROR_CODES` lists them. |
+| `growingRows` | `({ table, draw }) => GrowingRows \| undefined` | `update(rows) => RowPart[]`, `drawn()`, `growing`, `dispose()`. Options: `GrowingRowsOptions`. See [Long tables in edit mode](#long-tables-in-edit-mode). |
 | `createEditStore` | `() => EditStore` | `state`, `replace()`, `patch()`, `setPresence()`, `subscribe()`. `STORE_ERROR_CODES`: `no-tree`, `revision-gap`, `stale-revision`. |
 
 File `src/patch-helpers.ts`:
@@ -2779,15 +2883,15 @@ The session uses these parts. Use them only when you build your own edit page ru
 | Name | Signature | Default |
 | --- | --- | --- |
 | `startHandshake` | `({ transport, frontendId, deploymentId, capabilities?, versions?, retryMs?, maxAttempts?, onState, onConnected? }) => { state, dispose() }` | `HANDSHAKE_RETRY_MS` 400, `HANDSHAKE_MAX_ATTEMPTS` 50. States `offering`, `connected`, `rejected`, `timed-out`. |
-| `createInlineEditor` | `({ root, onChange, onEnd, onCaret? }) => { active, start(), stop(), dispose() }` | Sets `contenteditable` and `data-vitrant-inline-editing`. |
+| `createInlineEditor` | `({ root, onChange, onEnd, onCaret?, shared?, onHistory? }) => { active, start(), stop(), flush(), receive(), dispose() }` | Sets `contenteditable` and `data-vitrant-inline-editing`. |
 | `diffText`, `caretOffsets`, `textOffset`, `pointAtOffset` | text changes and caret positions | |
 | `createPointerForwarder` | `({ document, window, send, drag?, contextMenu?, pageArea? }) => { dispose() }` | |
 | `pointerPayload`, `contextMenuPayload`, `pageAreaOf`, `innermostTarget`, `isContextMenuKey`, `isTextEntry`, `isInsideInlineEditing` | the rules of pointer and context menu | |
-| `createKeyForwarder`, `keyDownPayload` | `({ document, send, enabled }) => { dispose() }` | |
+| `createKeyForwarder`, `keyDownPayload` | `({ document, send, enabled, saveEnabled?, historyEnabled?, flush? }) => { dispose() }` | |
 | `collectRects` | `(root, { unstable? }?) => RectReport[]` | Your `rects()` uses it. |
-| `createRectReporter` | `({ root, window, onReport, header? }) => { request(), dispose() }` | |
+| `createRectReporter` | `({ root, window, onReport, header?, growing? }) => { request(), dispose() }` | With `growing`, a report comes at most every 200 ms while it returns `true`. |
 | `pageHeaderRect`, `isBlankBlock`, `viewportOf`, `sameRects`, `findRect`, `findSlotRect` | rectangle helpers | |
-| `revealElement`, `revealScrollTop` | `(root, window, { occurrenceId, field?, margin? }) => boolean` | `DEFAULT_REVEAL_MARGIN` 160. |
+| `revealElement`, `revealScrollTop` | `(root, window, { occurrenceId, field?, margin? }, atOnce?) => boolean` | `DEFAULT_REVEAL_MARGIN` 160. |
 | `createCursorLayer` | `({ root, window, now? }) => { render(participants), dispose() }` | `CURSOR_LABEL_HIDE_MS` 2400. |
 | `CURSOR_LAYER_ATTRIBUTE`, `CURSOR_ATTRIBUTE`, `CURSOR_SELECTION_ATTRIBUTE`, `CURSOR_LAYER_STYLES` | the caret layer | |
 
@@ -2827,15 +2931,20 @@ You need this package for names and origin rules. The session sends and reads th
 | `vitrant.status.unknown-block` | page to admin | `type`, `occurrenceIds` |
 | `vitrant.presence.update` | admin to page | `channel`, `participants` |
 | `vitrant.scroll.reveal` | admin to page | `occurrenceId`, `field?`, `margin?` |
+| `vitrant.parts.progress` | page to admin | `PartsProgress`: `revision`, `drawn`, `total`, `complete` |
+| `vitrant.parts.focus` | admin to page | `PartsFocus`: `selected`, `hold` |
 | `vitrant.inline.start` | admin to page | `occurrenceId`, `field`, `multiline?` |
 | `vitrant.inline.stop` | admin to page | `occurrenceId`, `field` |
-| `vitrant.inline.change` | page to admin | the target, `nodeId`, `changes` |
+| `vitrant.inline.text` | admin to page | the target, `changes`, `seen`, `own?` |
+| `vitrant.inline.change` | page to admin | the target, `nodeId`, `changes`, `seen?` |
 | `vitrant.inline.end` | page to admin | the target, `reason`: `commit`, `cancel`, `blur`, `lost` |
 | `vitrant.inline.caret` | page to admin | the target, `anchor`, `head` |
 | `vitrant.key.down` | page to admin | `key`, `code`, `modifiers`, `repeat` |
 | `vitrant.clipboard.paste` | page to admin | `text`, `html?` |
 | `vitrant.board.parts`, `.layouts`, `.scroll` | admin to page | design tool of the theme library |
 | `vitrant.board.select`, `.edit`, `.expand` | page to admin | design tool of the theme library |
+
+`vitrant.inline.text` and `seen` exist once the admin accepted `shared-text`: they carry what other people type into the open field. `createEditSession()` handles them.
 
 A change of a `vitrant.tree.patch` is `{ kind: 'operations', operations }` or `{ kind: 'projection', updates: [{ occurrenceId, nodes }] }`. The context menu, key, paste, and board messages exist from version 2.
 
@@ -2852,8 +2961,8 @@ Every message is an envelope `{ protocol, type, id, payload, replyTo? }`.
 | `parseMessage(input, { protocol? }?)` | `kind`: `message`, `unsupported-protocol`, `unknown-type`, `invalid-payload`, `not-an-envelope`. |
 | `isMessageOfType(message, type)` | Narrows the type. |
 | `negotiate(offer, { versions?, capabilities })` | The admin side of the handshake, for tests. |
-| `CAPABILITIES` | `inline-text`, `rects`, `pointer`, `presence`, `viewport-resize`, `drag`, `text-cursor`, `context-menu`, `keys`, `entry-properties`, `page-area`, `experiments`, `settings`, `board`, `placeholders`, `page-header`. |
-| `PRESENCE_CAPABILITY`, `TEXT_CURSOR_CAPABILITY`, `CONTEXT_MENU_CAPABILITY`, `KEYS_CAPABILITY`, `ENTRY_PROPERTIES_CAPABILITY`, `PAGE_AREA_CAPABILITY`, `EXPERIMENTS_CAPABILITY`, `SETTINGS_CAPABILITY`, `BOARD_CAPABILITY`, `PLACEHOLDERS_CAPABILITY`, `PAGE_HEADER_CAPABILITY` | One constant for each of these capabilities. |
+| `CAPABILITIES` | `inline-text`, `rects`, `pointer`, `presence`, `viewport-resize`, `drag`, `text-cursor`, `context-menu`, `keys`, `entry-properties`, `page-area`, `experiments`, `settings`, `board`, `placeholders`, `page-header`, `page-parts`, `list-edits`, `shared-text`. |
+| `PRESENCE_CAPABILITY`, `TEXT_CURSOR_CAPABILITY`, `CONTEXT_MENU_CAPABILITY`, `KEYS_CAPABILITY`, `ENTRY_PROPERTIES_CAPABILITY`, `PAGE_AREA_CAPABILITY`, `EXPERIMENTS_CAPABILITY`, `SETTINGS_CAPABILITY`, `BOARD_CAPABILITY`, `PLACEHOLDERS_CAPABILITY`, `PAGE_HEADER_CAPABILITY`, `PAGE_PARTS_CAPABILITY`, `LIST_EDITS_CAPABILITY`, `SHARED_TEXT_CAPABILITY` | One constant for each of these capabilities. |
 | `ANNOTATION_ATTRIBUTES`, `OCCURRENCE_SELECTOR`, `annotationSelector(occurrenceId, field?)`, `slotSelector(occurrenceId, slot)`, `escapeSelectorValue(value)` | Annotation names and CSS selectors. |
 | `FORWARDED_KEYS`, `FORWARDED_ALT_CODE`, `isForwardedKey(event)`, `MAX_PASTE_LENGTH` | Key forwarding. |
 | `HANDSHAKE_REJECT_REASONS`, `INLINE_END_REASONS`, `CONTEXT_MENU_SOURCES`, `PAGE_AREAS`, `SURFACES` | Allowed values. |
@@ -2873,7 +2982,7 @@ Every message is an envelope `{ protocol, type, id, payload, replyTo? }`.
 
 ### Delivery names of @vitrant/core
 
-Import these from `@vitrant/core`, or from `@vitrant/core/server` on a server. The content sources and the server rules are in [core/delivery.md](core/delivery.md#content-sources).
+Import these from `@vitrant/core`, or from `@vitrant/core/server` on a server. The content sources and the server rules are in [core/delivery/sources.md](core/delivery/sources.md#content-sources).
 
 | Name | Signature | Notes |
 | --- | --- | --- |
@@ -2897,7 +3006,7 @@ Import these from `@vitrant/core`, or from `@vitrant/core/server` on a server. T
 | `formInputAttributes` | `(input, id, invalid?) => { id, name, required, type?, autocomplete?, 'aria-invalid'?, 'aria-describedby'? }` | Semantic attributes, no class, no style. |
 | `formInputProblems` | `(value, field?) => FormInputProblem[]` | A `FormInputProblem` has a `message`, and a `setting` (`FormInputSetting`) when one setting caused it. |
 | `formDefinitionOf` | `(node) => FormDefinition \| undefined` | The fields of a published `form` node in the order of the page. |
-| `submitVitrantForm` | `(endpoint, payload, fetch?) => Promise<{ ok: true, message? } \| { ok: false, code, message, issues, refusal? }>` | `code` is `network` or `http-<status>` when the server gives none. `message` of a success and `refusal` of a failure are the sentence of a form destination that an extension runs, see the rule in [core/delivery.md](core/delivery.md#send-it). |
+| `submitVitrantForm` | `(endpoint, payload, fetch?) => Promise<{ ok: true, message? } \| { ok: false, code, message, issues, refusal? }>` | `code` is `network` or `http-<status>` when the server gives none. `message` of a success and `refusal` of a failure are the sentence of a form destination that an extension runs, see the rule in [core/delivery/forms.md](core/delivery/forms.md#send-it). |
 | `formRelayOf` | `({ raw, siteId, declaredLength? }) => { ok, body } \| { ok: false, status, error }` | For your server route. `FORM_SUBMIT_PATH`, `FORM_BODY_LIMIT_BYTES` 64 KB. |
 | `EDIT_ROUTE` | `'/_vitrant/edit'` | |
 | `editLocaleOf`, `editPathOf` | `(site, query) => string` | Read the language and path of the edit page address. |
@@ -2926,7 +3035,7 @@ export const relay = formRelayOf({ raw: '{"form":"o1","values":{}}', siteId: 'de
 
 | Name | Notes |
 | --- | --- |
-| `ProjectedNode`, `BlockContext`, `EntrySnapshot`, `Snapshot`, `AssetRef`, `LinkRef`, `ResolvedLink`, `Manifest`, `BlockSchema`, `TemplateSchema` | Types. |
+| `ProjectedNode`, `TableRow`, `BlockContext`, `EntrySnapshot`, `Snapshot`, `AssetRef`, `LinkRef`, `ResolvedLink`, `Manifest`, `BlockSchema`, `TemplateSchema` | Types. |
 | `REFERENCE_NODE_TYPE` (`ref`), `REFERENCE_CONTENT_SLOT` (`content`) | Placed variants. |
 | `slotList(slots, name)` | The nodes of a slot, or `[]`. |
 | `isEditMode({ renderMode })`, `RENDER_MODES` | The render mode. |

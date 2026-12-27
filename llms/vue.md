@@ -135,9 +135,9 @@ Read this when you install the tools.
 | `@unhead/vue` | 3 | The head of the page |
 | `sirv` | 3 | Serves the built client files |
 | `typescript` | `~6.0.3` | With `vue-tsc` 3 |
-| `@vitrant/vue` | 0.37 | This file describes this version |
-| `@vitrant/devkit` | 0.37 | The manifest script, and checks of served pages |
-| Vitrant API and admin | 0.37 | The install that these packages come with |
+| `@vitrant/vue` | 0.38 | This file describes this version |
+| `@vitrant/devkit` | 0.38 | The manifest script, and checks of served pages |
+| Vitrant API and admin | 0.38 | The install that these packages come with |
 
 Get these facts from the operator of Vitrant before you start. Do not guess them.
 
@@ -164,17 +164,17 @@ autoInstallPeers: false
 peerDependencyRules:
   ignoreMissing:
     - nuxt
-...
+# ... the other keys of the workspace file
 allowBuilds:
   esbuild: true
   vue-demi: false
 ```
 
-3. Write `package.json`. A line with only `...` stands for lines that you do not copy from this guide. The first one stands for the `name` of your project. The second one stands for the `dependencies` and `devDependencies` that step 4 adds.
+3. Write `package.json`. A gap, a comment that starts with `...`, stands for lines that you do not copy from this guide. The first one stands for the `name` of your project. The second one stands for the `dependencies` and `devDependencies` that step 4 adds.
 
 ```json file=package.json
 {
-...
+// ... the name of your project
   "private": true,
   "type": "module",
   "scripts": {
@@ -185,7 +185,7 @@ allowBuilds:
     "start": "node --env-file-if-exists=.env server/server.ts",
     "typecheck": "vue-tsc --noEmit"
   },
-...
+// ... the dependencies and devDependencies of the project
   "engines": {
     "node": ">=24.24.0"
   }
@@ -216,7 +216,7 @@ const config: FrontendOptions = {
   siteId,
   frontendId: 'web',
   source: 'api',
-...
+// ... the languages and the language prefix of the site
   notFoundPath: '/404',
   delivery: { defaultMode: 'server-rendered', revalidateSeconds: 60 },
   search: { mode: 'published', resultsPath: '/search' },
@@ -225,7 +225,7 @@ const config: FrontendOptions = {
 export default config
 ```
 
-The `...` line stands for the language options of your project. Do not copy it. Add `search` only for a site with search. `mode` and `resultsPath` must equal **Mode** and **Results path** under **Site search** in the site settings, so read them there first. `/search` is an example.
+The gap comment stands for the language options of your project. Do not copy it. Add `search` only for a site with search. `mode` and `resultsPath` must equal **Mode** and **Results path** under **Site search** in the site settings, so read them there first. `/search` is an example.
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
@@ -233,10 +233,10 @@ The `...` line stands for the language options of your project. Do not copy it. 
 | `frontendId` | `string` | required | The name of this frontend |
 | `source` | `'api' \| 'snapshot'` | required | Declared to Vitrant. The server reads its content as `VITRANT_SOURCE` says |
 | `notFoundPath` | `string` | required | The server takes the path from **Path of the not-found page** of the site, at start. Only a snapshot source reads this value, so keep the two equal there |
-| `delivery` | `{ defaultMode, revalidateSeconds? }` | see [core/delivery.md](core/delivery.md#delivery-modes) | See [Delivery modes and caching](#delivery-modes-and-caching) |
+| `delivery` | `{ defaultMode, revalidateSeconds? }` | see [core/delivery/modes-and-caching.md](core/delivery/modes-and-caching.md#delivery-modes) | See [Delivery modes and caching](#delivery-modes-and-caching) |
 | `search` | `{ mode, resultsPath? }` | search off | `mode: 'published'` searches published pages. `resultsPath` is the content path of your results page |
 
-For all other options, such as `locales`, `defaultLocale`, `localePrefix`, `countries`, and `timeZone`, see [core/delivery.md](core/delivery.md#options-of-every-integration). Without `locales`, the languages come from the site record. This server does not read the options `apiUrl`, `snapshotDirectory`, `deploymentId`, and `trustProxy`. Set these with their variables.
+For all other options, such as `locales`, `defaultLocale`, `localePrefix`, `countries`, and `timeZone`, see [core/delivery/production.md](core/delivery/production.md#options-of-every-integration). Without `locales`, the languages come from the site record. This server does not read the options `apiUrl`, `snapshotDirectory`, `deploymentId`, and `trustProxy`. Set these with their variables.
 
 `vite.config.ts` puts the built files below `/_vitrant/app/`, where no content path can be. `ssr.noExternal` makes Vite bundle the `@vitrant` packages into the server build.
 
@@ -910,7 +910,18 @@ img {
   padding-inline: var(--your-page-padding);
 }
 .table-scroll {
-  overflow-x: auto;
+  max-height: min(40rem, 80vh);
+  overflow: auto;
+  scroll-padding: 7rem 0.5rem 0.5rem;
+}
+.table-scroll th,
+.table-scroll td {
+  vertical-align: top;
+}
+.table-scroll th {
+  position: sticky;
+  top: 0;
+  background: Canvas;
 }
 .honeypot {
   position: absolute;
@@ -2001,7 +2012,7 @@ Verify:
 
 Read this when a block shows rich text, an image, a link, a table, an embed, or a form.
 
-The props of a published node hold resolved values: image data, listing items, and link references. Read them through the helpers below. For their rules, read [core/delivery.md](core/delivery.md#rendering-helpers). For the signatures, see [nuxt/api-reference.md](nuxt/api-reference.md#api-reference), which lists the same package.
+The props of a published node hold resolved values: image data, listing items, and link references. Read them through the helpers below. For their rules, read [core/delivery/rendering.md](core/delivery/rendering.md#rendering-helpers). For the signatures, see [nuxt/api-reference.md](nuxt/api-reference.md#api-reference), which lists the same package.
 
 | Value | Use | Never |
 | --- | --- | --- |
@@ -2060,9 +2071,11 @@ const table = computed(() => (isTableValue(props.node.props['table']) ? props.no
 
 The sample draws the caption outside the box that scrolls, and `.table-scroll` of [Styles](#styles) is that box. Add your sign that it scrolls, see [core/editing.md](core/editing.md#wide-tables).
 
+In the editor, a table of more than 200 rows can have more than one `<tbody>`, so style the rows and the cells, not the `<tbody>`. Give `VitrantTable` the row objects of `node.props`. If your block builds new row objects, the editor draws the whole table again after each edit.
+
 ### Embeds
 
-The block type `embed` with a text field `url` and the validator `embed-url` is the type that Vitrant knows. The component loads nothing from the other service until the visitor agrees. `embed.state` is `consent`, `granted`, or `unknown` for an address of no known provider. For `unknown`, show nothing. The stored value can be iframe code, so never link it. `App.vue` gives the embeds the answer of the cookie banner, see [Consent for experiments](#consent-for-experiments). Without a yes there, the visitor can allow one provider for the browser tab. To connect another consent tool, see [core/delivery.md](core/delivery.md#embeds).
+The block type `embed` with a text field `url` and the validator `embed-url` is the type that Vitrant knows. The component loads nothing from the other service until the visitor agrees. `embed.state` is `consent`, `granted`, or `unknown` for an address of no known provider. For `unknown`, show nothing. The stored value can be iframe code, so never link it. `App.vue` gives the embeds the answer of the cookie banner, see [Consent for experiments](#consent-for-experiments). Without a yes there, the visitor can allow one provider for the browser tab. To connect another consent tool, see [core/delivery/rendering.md](core/delivery/rendering.md#embeds).
 
 ```ts file=src/blocks/EmbedBlock.schema.ts
 import type { BlockSchema } from '@vitrant/vue'
@@ -2122,7 +2135,7 @@ const embed = useVitrantEmbed(
 
 ### Forms
 
-Build a form from field blocks. A field block has one field of the type `form-input`, and it draws one input. The `form` block takes these blocks in its slot `fields`. It can also take a text block or a row block that holds field blocks. The old block `form-field` still works, but never use it for a new form. Keep it in `allow`, so a form that exists keeps its old fields. See [core/delivery.md](core/delivery.md#forms). The rules of the value are in [core/content-model.md](core/content-model.md#typed-form-inputs).
+Build a form from field blocks. A field block has one field of the type `form-input`, and it draws one input. The `form` block takes these blocks in its slot `fields`. It can also take a text block or a row block that holds field blocks. The old block `form-field` still works, but never use it for a new form. Keep it in `allow`, so a form that exists keeps its old fields. See [core/delivery/forms.md](core/delivery/forms.md#forms). The rules of the value are in [core/content-model.md](core/content-model.md#typed-form-inputs).
 
 ```ts file=src/blocks/ContactForm.schema.ts
 import { type BlockSchema, FORM_NAME_PATTERN } from '@vitrant/vue'
@@ -2631,7 +2644,7 @@ The browser posts to your own route `/_vitrant/forms`, and the server relays to 
 | Button text | A text that an editor types into a button needs two markups, see [core/editing.md](core/editing.md#the-element-of-an-inline-field) |
 | Result | `{ ok: true, message? }`, or `{ ok: false, code, message, issues, refusal? }`. Each issue has `field`, `code`, and `message` |
 | Sentence of an extension | A destination of the kind Extension can send a `message` with a sent form and a `refusal` for a submission it refuses. Show `message` in place of your own success text, and `refusal` in place of your own failure line, as the sample does. Write both as text with `{{ }}`, never with `v-html`. Without them, show your own sentence |
-| Words | The `message` of an issue exists in English and German only, and the `message` of the whole form in English only. The sample shows it to stay short. Show your own words per `code` in each language of the site, see [core/delivery.md](core/delivery.md#send-it) |
+| Words | The `message` of an issue exists in English and German only, and the `message` of the whole form in English only. The sample shows it to stay short. Show your own words per `code` in each language of the site, see [core/delivery/forms.md](core/delivery/forms.md#send-it) |
 | Edit mode | Do not send |
 
 The editor chooses **Send to** from the destinations of the site. To add one, open **Forms** in the settings of the site and choose **Add destination**. Without a destination the form block cannot be published.
@@ -2992,9 +3005,9 @@ const names = new Intl.DisplayNames([boot.locale], { type: 'language' })
 
 A page without a translation lists only the languages in which it is published, so the switch hides when one is left.
 
-The languages and countries of the site decide every format. Never write a fixed locale, currency, or time zone into your code. Format with `Intl` and the language of the page. A time takes `localeTimeZone(useVitrantSite(), locale)`, and a day without a time takes `timeZone: 'UTC'`. Money takes `currencyOfLocale(useVitrantSite(), locale)` of `@vitrant/vue`. It returns nothing on a Global page. Then take the currency from a field of the block, or write the number alone. See [core/delivery.md](core/delivery.md#dates-numbers-and-zones).
+The languages and countries of the site decide every format. Never write a fixed locale, currency, or time zone into your code. Format with `Intl` and the language of the page. A time takes `localeTimeZone(useVitrantSite(), locale)`, and a day without a time takes `timeZone: 'UTC'`. Money takes `currencyOfLocale(useVitrantSite(), locale)` of `@vitrant/vue`. It returns nothing on a Global page. Then take the currency from a field of the block, or write the number alone. See [core/delivery/languages-countries.md](core/delivery/languages-countries.md#dates-numbers-and-zones).
 
-The samples of this file write their own words, such as `Leave preview`, `Search`, and `Send`, in English to stay short. English is an example. Put each of these words into one module with an entry for each language of the site, as [The words your own code writes](core/delivery.md#the-words-your-own-code-writes) shows. Call it with `useBoot().locale` and `useVitrantSite().defaultLocale`. These words are the only place where your project lists languages.
+The samples of this file write their own words, such as `Leave preview`, `Search`, and `Send`, in English to stay short. English is an example. Put each of these words into one module with an entry for each language of the site, as [The words your own code writes](./core/delivery/languages-countries.md#the-words-your-own-code-writes) shows. Call it with `useBoot().locale` and `useVitrantSite().defaultLocale`. These words are the only place where your project lists languages.
 
 Language parameters in place of path prefixes, and country domains, go through the same helpers of `@vitrant/vue/server`. They were not run with this server. Check them with the table of [Verify your frontend](#verify-your-frontend) before you rely on them.
 
@@ -3298,7 +3311,7 @@ export async function answerRoute(
 - Never pass `request.url` to `previewExchangeOf` or `leavePreviewOf`. They need an absolute address, such as `url.href`.
 - Always keep the query of an asset address when you forward it. It holds the signature.
 - Always escape values that you write into XML, as `sitemap()` does.
-- Leave pages that are hidden from search engines out of `entries` yourself, because `sitemapOf()` lists them and an entry holds no robots value. Filter by `path` for pages that you know, or use `indexableEntries(vitrant.source, entries)` of [core/delivery.md](core/delivery.md#the-sitemap) to follow the **Robots** field.
+- Leave pages that are hidden from search engines out of `entries` yourself, because `sitemapOf()` lists them and an entry holds no robots value. Filter by `path` for pages that you know, or use `indexableEntries(vitrant.source, entries)` of [core/delivery/pages.md](core/delivery/pages.md#the-sitemap) to follow the **Robots** field.
 
 ### Site search
 
@@ -3368,7 +3381,7 @@ onMounted(run)
 | No hit | `Nothing found.` |
 | `available: false`, or the route does not answer | `Search is not available now.` |
 
-An available answer has `hits`: `{ path, title, summary?, score }[]`. A hit path is a content path, so build the link with `sitePathUrl`. For the reasons of an unavailable answer, see [core/delivery.md](core/delivery.md#site-search).
+An available answer has `hits`: `{ path, title, summary?, score }[]`. A hit path is a content path, so build the link with `sitePathUrl`. For the reasons of an unavailable answer, see [core/delivery/head-and-search.md](core/delivery/head-and-search.md#site-search).
 
 ### Redirects, files, and not found
 
@@ -3386,7 +3399,7 @@ The error view of [The page view](#the-page-view) gives a way on: a link to the 
 
 ### The head
 
-`useHead(page.head)` of `@unhead/vue` writes the head from the page state. The server renders it with `renderSSRHead`. `createHead({ disableDefaults: true })` keeps the head free of tags that `index.html` has already. The search and error views set their own `robots` tag. For the values, read [core/delivery.md](core/delivery.md#the-head-of-a-page).
+`useHead(page.head)` of `@unhead/vue` writes the head from the page state. The server renders it with `renderSSRHead`. `createHead({ disableDefaults: true })` keeps the head free of tags that `index.html` has already. The search and error views set their own `robots` tag. For the values, read [core/delivery/head-and-search.md](core/delivery/head-and-search.md#the-head-of-a-page).
 
 The canonical and alternate links need an origin. Set **Site address** on the site. Use `VITRANT_SITE_URL` only for a staging or local host.
 
@@ -3400,7 +3413,7 @@ Verify:
 
 ## Record sources
 
-Read this when an editor must pick a record of your own system, for example a product, in a `record` field. The page shows the current values of the record on each request, and no publish is needed when they change. [core/delivery.md](core/delivery.md#record-sources) holds the model. The server is your own, so you wire the parts.
+Read this when an editor must pick a record of your own system, for example a product, in a `record` field. The page shows the current values of the record on each request, and no publish is needed when they change. [core/delivery/records.md](core/delivery/records.md#record-sources) holds the model. The server is your own, so you wire the parts.
 
 Do the steps in this order.
 
@@ -3408,7 +3421,7 @@ Do the steps in this order.
 
 ```ts file=server/sources.ts step
 import { defineSource } from '@vitrant/vue/server'
-...
+// ... your own product store with findProducts and loadProducts
 export const products = defineSource<{ name: string; price: { amount: number; currency: string } }>({
   label: { one: 'product', other: 'products' },
   search: (text, context) => findProducts(text, context.limit),
@@ -3416,7 +3429,7 @@ export const products = defineSource<{ name: string; price: { amount: number; cu
 })
 ```
 
-The `...` line stands for your own product store. `findProducts` and `loadProducts` read it. Do not copy it.
+The gap comment stands for your own product store. `findProducts` and `loadProducts` read it. Do not copy it.
 
 `search` returns `{ id, title, subtitle?, image? }` rows for the picker. `get` returns `{ items }`, an object that holds the values of each id it knows. An id it does not know is left out. Add `maxAge` (whole seconds) to the answer of `get` when a page may keep its values only for that time. Add `previews`, a map of id to `{ title, subtitle?, image? }`, so a picked record shows its picture and second line in the admin after a reload. The render of a page ignores `previews`.
 
@@ -3497,7 +3510,7 @@ A page with a record field must render for each request, or follow a cache windo
 
 ## Form destinations
 
-Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery.md](core/delivery.md#a-form-destination-of-the-frontend) holds the model.
+Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery/records.md](core/delivery/records.md#a-form-destination-of-the-frontend) holds the model.
 
 Do the steps in this order.
 
@@ -3566,13 +3579,13 @@ So a browser asks again each time, and a shared cache may keep the page for 60 s
 
 1. Open **Webhooks** in the settings of the site and choose **Add webhook**.
 2. Enter `https://<your-site>/_vitrant/revalidate`.
-3. Choose `entry.published`, `entry.unpublished`, `site.languages-changed`, and `site.redirects-changed`. Add `site.records-changed` when the server serves record sources.
+3. Choose `entry.published`, `entry.unpublished`, `site.languages-changed`, `site.redirects-changed`, and `site.republished`. Add `site.records-changed` when the server serves record sources.
 4. Copy the secret. The admin shows it once. Set it as `VITRANT_WEBHOOK_SECRET` and restart the server.
 5. Choose **Send test**.
 
 A secret with fewer than 16 characters works, and the server warns at start. Use the secret of the admin, which is long and random.
 
-Vitrant sends only to public addresses. For a local frontend, the operator sets `VITRANT_WEBHOOK_ALLOW_TARGETS` on Vitrant to its exact origin. For the delivery log, see [core/delivery.md](core/delivery.md#set-up-the-webhook).
+Vitrant sends only to public addresses. For a local frontend, the operator sets `VITRANT_WEBHOOK_ALLOW_TARGETS` on Vitrant to its exact origin. For the delivery log, see [core/delivery/modes-and-caching.md](core/delivery/modes-and-caching.md#set-up-the-webhook).
 
 With more than one server process, one webhook call clears the tables of one process. The others follow after `revalidateSeconds`.
 
@@ -3582,7 +3595,7 @@ Verify: publish a new page, then request its address. It answers 200 within `rev
 
 Read this when editors show different content by country, language, device, campaign, or segment, or run experiments.
 
-The server decides before it renders, with `visitorPageOf` in `server/content.ts`. The browser receives only the chosen content. For the signals and the editor controls, read [core/delivery.md](core/delivery.md#rules-about-the-visitor).
+The server decides before it renders, with `visitorPageOf` in `server/content.ts`. The browser receives only the chosen content. For the signals and the editor controls, read [core/delivery/visitor-rules.md](core/delivery/visitor-rules.md#rules-about-the-visitor).
 
 | Setting | Effect |
 | --- | --- |
@@ -3601,7 +3614,7 @@ Verify: add a rule on a block, publish, and request the page with and without th
 
 A visitor goes into a part only with consent, and the default is no. Build all four steps. Ask the user for the look and the words of the banner, or for the consent tool that the site has. The cookie `site_consent` with the value `yes` is an example.
 
-1. The store. Save the module of [core/delivery.md](core/delivery.md#consent) as `src/vitrant/consent.ts`. Import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/vue` in it.
+1. The store. Save the module of [core/delivery/visitor-rules.md](core/delivery/visitor-rules.md#consent) as `src/vitrant/consent.ts`. Import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/vue` in it.
 2. The banner. It has no look of its own. `App.vue` draws it. Give it words in the language of the page. Save as `src/vitrant/CookieBanner.vue`:
 
 ```vue file=src/vitrant/CookieBanner.vue
@@ -3896,8 +3909,8 @@ Import the Vue names from `@vitrant/vue`. Never import from `@vitrant/vue/nuxt` 
 | --- | --- | --- |
 | `@vitrant/vue` | `VitrantSnapshotView`, `VitrantPageHost`, `VitrantEditView`, `VitrantSlot`, `VitrantRichText`, `VitrantTable`, `useVitrantPage`, `useAnnotate`, `useAnnotateSlot`, `useVitrantImage`, `useVitrantEmbed`, `createBlockRegistry`, `provideBlockRegistry`, `provideImageWidths`, `createImageWidthPolicy`, `describeDraftIssues`, `readFormValues`, `submitVitrantForm`, `useVitrantFormInput`, and types | [nuxt/api-reference.md](nuxt/api-reference.md#api-reference) |
 | `@vitrant/vue` | Schema types, `isLinkRef`, `isResolvedListing`, `isEditMode`, `sitePathUrl`, `optionsOf`, `imageWidthTable`, `asSiteId`, `HONEYPOT_FIELD`, `FILE_KIND`, `FILE_TEMPLATE_FIELDS`, `FORM_INPUTS`, `formInputAttributes`, `formInputProblems`, `formDefinitionOf`, `FormInputValue`, `FormInputProblem`, `FormInputSetting` | [core/content-model.md](core/content-model.md) |
-| `@vitrant/vue`, `@vitrant/vue/server` | The request, content, preview, search, form, file, and visitor helpers | [core/integration.md](core/integration.md), [core/delivery.md](core/delivery.md) |
-| `@vitrant/vue/server` | `defineSource`, `recordSourcesOf`, `extensionHandler`, `extensionSecretOf`, `recordDeadlineOf`, `snapshotRecordStepOf`, `cacheControlWithin` | [Record sources](#record-sources), [core/delivery.md](core/delivery.md#record-sources) |
+| `@vitrant/vue`, `@vitrant/vue/server` | The request, content, preview, search, form, file, and visitor helpers | [core/integration.md](core/integration.md), [core/delivery/sources.md](core/delivery/sources.md), [core/delivery/head-and-search.md](core/delivery/head-and-search.md), [core/delivery/forms.md](core/delivery/forms.md), [core/delivery/visitor-rules.md](core/delivery/visitor-rules.md) |
+| `@vitrant/vue/server` | `defineSource`, `recordSourcesOf`, `extensionHandler`, `extensionSecretOf`, `recordDeadlineOf`, `snapshotRecordStepOf`, `cacheControlWithin` | [Record sources](#record-sources), [core/delivery/records.md](core/delivery/records.md#record-sources) |
 | `@vitrant/vue` | `adminOriginsOf`, `frameAncestorsPolicy`, `safeSitePath` | [core/integration.md](core/integration.md) |
 | `@vitrant/vue` | `createEditSession`, `createWindowTransport`, `parentOriginHint`, `describeSessionState`, `EDIT_PAGE_STYLES` | [core/integration.md](core/integration.md#the-edit-page) |
 | `@vitrant/devkit` | `discoverFrontend`, `buildFrontendManifest`, `lintManifest`, `lintBlocks`, `formatLintReport`, `pushManifest` | [core/integration.md](core/integration.md#the-build-discover-collect-and-push) |

@@ -30,6 +30,8 @@ A template field is never typed on the page. The editor changes the title, the d
 
 ### Page templates
 
+A root can declare `start`: the blocks that a new entry of the template holds at first, such as a heading, a text, and a form for a contact page. The editor can change or remove them. The form block in render.md uses `start` on its slot `fields`, so that a new form comes with its questions. See [core/content-model.md](../core/content-model.md#starting-blocks).
+
 `root.allow` names the blocks that an editor can place. `titleField` names the field that is the title. The head fields of a page come from the template, so add them to every page template. Save as `src/templates/seo-fields.ts`:
 
 ```ts file=src/templates/seo-fields.ts
@@ -140,14 +142,14 @@ const schema: TemplateSchema = {
       'heading',
       'text',
       'table',
-      ...
+      // ... the table of contents block
       'article-list',
-      ...
+      // ... the product, product row, and promo tile blocks
       'embed',
       'form',
-      ...
+      // ... the quarantine block
     ],
-    ...
+    // ... the item type of the failing blocks
     require: [{ type: 'hero', min: 1, max: 1 }],
     min: 1,
     max: 40,
@@ -204,9 +206,9 @@ const schema: TemplateSchema = {
       'heading',
       'text',
       'table',
-      ...
+      // ... the table of contents block
       'embed',
-      ...
+      // ... the quarantine block
     ],
     min: 1,
     max: 40,
@@ -279,7 +281,7 @@ import { anchorOf } from './anchors.ts'
 import { shownImage } from './image-style.ts'
 import { publishedDateOf } from './published-date.ts'
 import { itemOf, itemTitleOf, listingOf, pageTitleOf, textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 const COVER_SIZES = '(min-width: 42rem) 42rem, 100vw'
 
@@ -416,7 +418,7 @@ const schema: TemplateSchema = {
     label: 'Menu content',
     itemType: 'menu-item',
     allow: [
-      ...
+      // ... the menu column block
       'locale-switch',
       'country-switch',
     ],
@@ -527,7 +529,7 @@ import SiteLink from '../components/SiteLink.tsx'
 import { isCurrentLink } from './current-link.ts'
 import styles from './MenuItem.module.css'
 import { linkAttributesOf, linkOf, textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 /**
  * Draws one link of a menu, with the links below it. The link carries `aria-current` on the page it opens. A link whose
@@ -617,7 +619,7 @@ import { annotatorOf, type BlockProps, isEditMode, slotAnnotatorOf, VitrantSlot 
 import type { ReactNode } from 'react'
 import styles from './MenuColumn.module.css'
 import { textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 /**
  * Draws a column of a menu: a title over a list of links. A column with no link and no title draws nothing for a visitor.

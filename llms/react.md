@@ -156,7 +156,7 @@ Read this when you set up the machine and Vitrant.
 | React Router | 8, framework mode with `ssr: true` |
 | Vite | 8 |
 | TypeScript | 6.0 |
-| `@vitrant/react` and `@vitrant/devkit` | 0.37.0 |
+| `@vitrant/react` and `@vitrant/devkit` | 0.38.0 |
 
 You need these values from Vitrant.
 
@@ -174,11 +174,11 @@ Read this when you create the project. Do the steps in this order.
 
 ### 1. Create the package
 
-Create an empty folder and go into it. Write `package.json`. A line with only `...` stands for a line that you do not copy from this guide: the first one for the `name` of your project, the other two for the packages of Vitrant, which the commands below add.
+Create an empty folder and go into it. Write `package.json`. A gap, a comment that starts with `...`, stands for a line that you do not copy from this guide: the first one for the `name` of your project, the other two for the packages of Vitrant, which the commands below add.
 
 ```json file=package.json
 {
-...
+// ... the name of your project
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.24.0",
@@ -196,7 +196,7 @@ Create an empty folder and go into it. Write `package.json`. A line with only `.
   },
   "dependencies": {
     "@remix-run/node-fetch-server": "^1.1.0",
-...
+// ... the package of Vitrant for React
     "isbot": "^5.2.5",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -208,7 +208,7 @@ Create an empty folder and go into it. Write `package.json`. A line with only `.
     "@types/node": "^24",
     "@types/react": "^19.2.18",
     "@types/react-dom": "~19.2.7",
-...
+// ... the development package of Vitrant
     "typescript": "~6.0.3",
     "vite": "^8.3.6"
   }
@@ -218,8 +218,8 @@ Create an empty folder and go into it. Write `package.json`. A line with only `.
 Add the packages of Vitrant at the version of the [requirements](#requirements). The list holds `isbot` because the default server entry of React Router needs it, and React Router adds it to `package.json` itself when it is missing.
 
 ```bash
-pnpm add --save-exact @vitrant/react@0.37.0
-pnpm add --save-exact --save-dev @vitrant/devkit@0.37.0
+pnpm add --save-exact @vitrant/react@0.38.0
+pnpm add --save-exact --save-dev @vitrant/devkit@0.38.0
 ```
 
 ```json file=tsconfig.json
@@ -391,7 +391,7 @@ Read this when you configure a machine or a deployment.
 | `HOST` | No | `127.0.0.1` | The interface of the server. Use `0.0.0.0` in a container | `0.0.0.0` | No |
 | `NODE_ENV` | No | none | `production` serves the build. All other values start Vite. `pnpm start` sets it | `production` | No |
 
-The check script reads more variables, see [Verify your frontend](#verify-your-frontend). All variables of the packages are in [core/delivery.md](core/delivery.md#environment-variables-and-runtime-options).
+The check script reads more variables, see [Verify your frontend](#verify-your-frontend). All variables of the packages are in [core/delivery/production.md](core/delivery/production.md#environment-variables-and-runtime-options).
 
 ## The server and its routes
 
@@ -2053,7 +2053,7 @@ Read this when a block shows rich text, tables, images, links, embeds, or forms.
 | Form | `formSubmitterOf()`, `readFormValues()` | It posts to `/_vitrant/forms`, see [next/render.md](next/render.md#forms) |
 | Field of a form | `useVitrantFormInput(node, key)`, `formInputAttributes()` | One input of a form from a field of the type `form-input`, see [next/render.md](next/render.md#forms) |
 
-[core/delivery.md](core/delivery.md#rendering-helpers) has the rules behind each helper.
+[core/delivery/rendering.md](core/delivery/rendering.md#rendering-helpers) has the rules behind each helper.
 
 A form block needs these things in this frontend, in addition to the sample of [next/render.md](next/render.md#forms):
 
@@ -2453,7 +2453,7 @@ export default schema
 
 Read this when the site has more than one language or country.
 
-The languages, the default language, and the address form are settings of the site in the admin. The server reads them, so your code names no language. [core/delivery.md](core/delivery.md#languages) has the rules of the addresses.
+The languages, the default language, and the address form are settings of the site in the admin. The server reads them, so your code names no language. [core/delivery/languages-countries.md](core/delivery/languages-countries.md#languages) has the rules of the addresses.
 
 | Task | Code |
 | --- | --- |
@@ -2465,11 +2465,11 @@ The languages, the default language, and the address form are settings of the si
 
 `EntryPage` draws the language switch from `languageVersions`. A language shows there only when the page is published in it.
 
-For a deployment that serves a country domain, set `VITRANT_COUNTRY`. A country switch uses `page.state.countryVersions`. See [core/delivery.md](core/delivery.md#countries) and the block samples in [next/site.md](next/site.md#the-language-and-country-switch).
+For a deployment that serves a country domain, set `VITRANT_COUNTRY`. A country switch uses `page.state.countryVersions`. See [core/delivery/languages-countries.md](core/delivery/languages-countries.md#countries) and the block samples in [next/site.md](next/site.md#the-language-and-country-switch).
 
-The samples of this file write their own words, such as `Page not found` and `Leave preview`, in English to stay short. English is an example. Put each of these words into one module with an entry for each language of the site, as [The words your own code writes](core/delivery.md#the-words-your-own-code-writes) shows. Call it with the locale of the page, and with `useVitrantPublicConfig().defaultLocale` as the default language. These words are the only place where your project lists languages.
+The samples of this file write their own words, such as `Page not found` and `Leave preview`, in English to stay short. English is an example. Put each of these words into one module with an entry for each language of the site, as [The words your own code writes](./core/delivery/languages-countries.md#the-words-your-own-code-writes) shows. Call it with the locale of the page, and with `useVitrantPublicConfig().defaultLocale` as the default language. These words are the only place where your project lists languages.
 
-The languages and countries of the site decide every format. Never write a fixed locale, currency, or time zone into your code. [core/delivery.md](core/delivery.md#dates-numbers-and-zones) has the rules:
+The languages and countries of the site decide every format. Never write a fixed locale, currency, or time zone into your code. [core/delivery/languages-countries.md](core/delivery/languages-countries.md#dates-numbers-and-zones) has the rules:
 
 - Give `Intl` the `context.locale` of the block.
 - A day without a time takes `timeZone: 'UTC'`. A time takes `localeTimeZone(site, locale)`.
@@ -2511,7 +2511,7 @@ Read this when you add a search box or file addresses, or check the head of a pa
 
 ### Site search
 
-The server answers `GET /_vitrant/search`. In a component, call `useVitrantSearch()`. [next/site.md](next/site.md#site-search) has a full search block, which runs in this setup with the changes of [Write a block](#write-a-block). Turn the search on in the site settings of the admin. [core/delivery.md](core/delivery.md#site-search) describes the answer.
+The server answers `GET /_vitrant/search`. In a component, call `useVitrantSearch()`. [next/site.md](next/site.md#site-search) has a full search block, which runs in this setup with the changes of [Write a block](#write-a-block). Turn the search on in the site settings of the admin. [core/delivery/head-and-search.md](core/delivery/head-and-search.md#site-search) describes the answer.
 
 To verify: `curl "http://127.0.0.1:3000/_vitrant/search?q=<a word of a page>"`.
 
@@ -2521,11 +2521,11 @@ An editor can publish a file at an address of the site. `requestDecisionOf()` an
 
 ### Redirects
 
-The server needs no code for a redirect of an editor. The route tables hold them. The tables live 30 seconds, and the webhook clears them. [core/delivery.md](core/delivery.md#redirects) says who creates them.
+The server needs no code for a redirect of an editor. The route tables hold them. The tables live 30 seconds, and the webhook clears them. [core/delivery/pages.md](core/delivery/pages.md#redirects) says who creates them.
 
 ### The head
 
-`meta()` in `app/routes/page.tsx` turns `page.state.head` into the title, the meta tags, the canonical link, the alternate links, and structured data. Add the fields for search engines to your page template, see [core/delivery.md](core/delivery.md#the-fields-an-editor-fills).
+`meta()` in `app/routes/page.tsx` turns `page.state.head` into the title, the meta tags, the canonical link, the alternate links, and structured data. Add the fields for search engines to your page template, see [core/delivery/head-and-search.md](core/delivery/head-and-search.md#the-fields-an-editor-fills).
 
 Pages that are not published pages carry `noindex`.
 
@@ -2567,13 +2567,13 @@ function escapeXml(value: string): string {
 
 The sitemap is empty until the site has an address: **Site address** in the admin, or `VITRANT_SITE_URL` for local development.
 
-`sitemapOf()` lists pages that are hidden from search engines too, and an entry holds no robots value. To leave such pages out, filter `entries`: by `path` for pages that you know, or with `indexableEntries(source, entries)` of [core/delivery.md](core/delivery.md#the-sitemap) to follow the **Robots** field.
+`sitemapOf()` lists pages that are hidden from search engines too, and an entry holds no robots value. To leave such pages out, filter `entries`: by `path` for pages that you know, or with `indexableEntries(source, entries)` of [core/delivery/pages.md](core/delivery/pages.md#the-sitemap) to follow the **Robots** field.
 
 To verify: open `/sitemap.xml` and `/robots.txt`.
 
 ## Record sources
 
-Read this when an editor must pick a record of your own system, for example a product, in a `record` field. The page shows the current values of the record on each request, and no publish is needed when they change. [core/delivery.md](core/delivery.md#record-sources) holds the model. The server is your own, so you wire the parts.
+Read this when an editor must pick a record of your own system, for example a product, in a `record` field. The page shows the current values of the record on each request, and no publish is needed when they change. [core/delivery/records.md](core/delivery/records.md#record-sources) holds the model. The server is your own, so you wire the parts.
 
 Do the steps in this order.
 
@@ -2581,7 +2581,7 @@ Do the steps in this order.
 
 ```ts file=server/sources.ts step
 import { defineSource } from '@vitrant/react/server'
-...
+// ... your own product store with findProducts and loadProducts
 export const products = defineSource<{ name: string; price: { amount: number; currency: string } }>({
   label: { one: 'product', other: 'products' },
   search: (text, context) => findProducts(text, context.limit),
@@ -2589,7 +2589,7 @@ export const products = defineSource<{ name: string; price: { amount: number; cu
 })
 ```
 
-The `...` line stands for your own product store. `findProducts` and `loadProducts` read it. Do not copy it.
+The gap comment stands for your own product store. `findProducts` and `loadProducts` read it. Do not copy it.
 
 `search` returns `{ id, title, subtitle?, image? }` rows for the picker. `get` returns `{ items }`, an object that holds the values of each id it knows. An id it does not know is left out. Add `maxAge` (whole seconds) to the answer of `get` when a page may keep its values only for that time. Add `previews`, a map of id to `{ title, subtitle?, image? }`, so a picked record shows its picture and second line in the admin after a reload. The render of a page ignores `previews`.
 
@@ -2611,7 +2611,7 @@ export const sources = recordSourcesOf(exported, (line) => console.warn(`[vitran
 import { extensionHandler } from '@vitrant/react/server'
 
 let extension: ((request: Request) => Promise<Response>) | undefined
-...
+// ... the start of handleVitrantRoute() and its segments
   if (segments[0] === 'extension') {
     extension ??= extensionHandler({ sources, secret: settings.extensionSecret ?? crypto.randomUUID(), name: 'my-site' })
     return extension(request)
@@ -2664,7 +2664,7 @@ A page with a record field must render for each request, or follow a cache windo
 
 ## Form destinations
 
-Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery.md](core/delivery.md#a-form-destination-of-the-frontend) holds the model.
+Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery/records.md](core/delivery/records.md#a-form-destination-of-the-frontend) holds the model.
 
 Do the steps in this order.
 
@@ -2743,13 +2743,13 @@ The server follows the delivery settings of the site in the admin.
 
 1. In the admin, open **Webhooks** in the settings of the site and choose **Add webhook**.
 2. Enter `https://<your site>/_vitrant/revalidate`.
-3. Choose the events `entry.published`, `entry.unpublished`, `site.languages-changed`, and `site.redirects-changed`. Add `site.records-changed` when the server serves record sources.
+3. Choose the events `entry.published`, `entry.unpublished`, `site.languages-changed`, `site.redirects-changed`, and `site.republished`. Add `site.records-changed` when the server serves record sources.
 4. Copy the secret, set it as `VITRANT_WEBHOOK_SECRET`, and restart the server.
 5. Choose **Send test**. The server logs `[vitrant] webhook.test: no page address`.
 
 A secret with fewer than 16 characters works, and the server warns at start. Use the secret of the admin, which is long and random.
 
-Vitrant sends only to public addresses. For a frontend on a private network, see [core/delivery.md](core/delivery.md#set-up-the-webhook).
+Vitrant sends only to public addresses. For a frontend on a private network, see [core/delivery/modes-and-caching.md](core/delivery/modes-and-caching.md#set-up-the-webhook).
 
 The `revalidate` handler clears the tables of this process and logs the paths. Add the purge of your cache there. With several server processes, one call reaches one process. The other processes renew their tables after 30 seconds.
 
@@ -2857,7 +2857,7 @@ export function previewedMenus(menus: Menus, viewAs?: ViewAs): Menus {
 | A draft | Decided with **View as** of the editor, and no cookie |
 | An experiment without `VITRANT_ASSIGNMENT_SECRET`, without `VITRANT_ASSIGNMENT_CONSENT_COOKIE`, or without a yes in that cookie | Each visitor sees the first part, and the server sets no experiment cookie |
 
-`scripts/vitrant.ts` declares with `withRequestRules()` that this frontend decides rules. Keep that line only while the server runs this file. [core/delivery.md](core/delivery.md#rules-about-the-visitor) lists the signals and the cookie.
+`scripts/vitrant.ts` declares with `withRequestRules()` that this frontend decides rules. Keep that line only while the server runs this file. [core/delivery/visitor-rules.md](core/delivery/visitor-rules.md#rules-about-the-visitor) lists the signals and the cookie.
 
 For country and segment rules, set the header names and `VITRANT_TRUST_SIGNAL_HEADERS`.
 
@@ -2865,7 +2865,7 @@ For country and segment rules, set the header names and `VITRANT_TRUST_SIGNAL_HE
 
 A visitor goes into a part only with consent, and the default is no. Without it the visitor sees the first part and gets no `vitrant_assignment` cookie. Build all four steps. Ask the user for the look and the words of the banner, or for the consent tool that the site has. The cookie `site_consent` is an example.
 
-1. The store. Save the module of [core/delivery.md](core/delivery.md#consent) as `app/vitrant/consent.ts`. Import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/react` in it.
+1. The store. Save the module of [core/delivery/visitor-rules.md](core/delivery/visitor-rules.md#consent) as `app/vitrant/consent.ts`. Import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/react` in it.
 2. The banner. It has no look of its own. `App` in `app/root.tsx` draws it. Give it words in the language of the page. Save as `app/vitrant/CookieBanner.tsx`:
 
 ```tsx file=app/vitrant/CookieBanner.tsx
@@ -3090,7 +3090,7 @@ Read this when you put the site on a server.
 
 `server.ts` loads TypeScript directly, which needs Node 24.24.0 or later.
 
-[core/delivery.md](core/delivery.md#running-in-production) has the checklist for all frontends.
+[core/delivery/production.md](core/delivery/production.md#running-in-production) has the checklist for all frontends.
 
 ## Verify your frontend
 
@@ -3351,7 +3351,7 @@ This entry is for tests of the binding itself with `@vitrant/devkit/conformance`
 
 ### Names for the server
 
-The server of your project uses these names. `@vitrant/react/server` exports all of them, and you import it in server code only. `@vitrant/react` exports all of them but `verifyRevalidateCall`, `WEBHOOK_HEADERS`, `revalidatedPathsOf`, `revalidatedLocalesOf`, `visitorPageOf`, `visitorPreviewOf`, `viewAsPreviewOf`, and `visitorSeedFromBytes`, which need Node. [core/delivery.md](core/delivery.md#content-sources) and [core/integration.md](core/integration.md#the-routes-of-an-integration) describe the behaviour.
+The server of your project uses these names. `@vitrant/react/server` exports all of them, and you import it in server code only. `@vitrant/react` exports all of them but `verifyRevalidateCall`, `WEBHOOK_HEADERS`, `revalidatedPathsOf`, `revalidatedLocalesOf`, `visitorPageOf`, `visitorPreviewOf`, `viewAsPreviewOf`, and `visitorSeedFromBytes`, which need Node. [core/delivery/sources.md](core/delivery/sources.md#content-sources) and [core/integration.md](core/integration.md#the-routes-of-an-integration) describe the behaviour.
 
 Configuration.
 

@@ -78,7 +78,7 @@ A snapshot is the rendered form of one entry. Your frontend renders it and needs
 | `file` | object, optional | Set for a file route. |
 | `tags` | `string[]` | The cache tags of the page. |
 | `renderedAt`, `validUntil` | ISO 8601 string | `validUntil` is set when a date rule or a relative date list changes the page later. |
-| `requestPhase`, `deferred` | optional | Set when the page has rules about the visitor. See [delivery.md](./delivery.md#rules-about-the-visitor). |
+| `requestPhase`, `deferred` | optional | Set when the page has rules about the visitor. See [delivery/visitor-rules.md](./delivery/visitor-rules.md#rules-about-the-visitor). |
 | `designTokens` | optional | Theme values of the theme library. A publish for a custom frontend writes none. |
 | `records` | `{ occurrenceId?, path }[]`, optional | Where the record values of the page sit. Set when the page has a `record` field. See [record](#record). |
 
@@ -263,7 +263,7 @@ Every field value can be missing. `required` stops publish, but a draft and a pr
 | `validators` | list of keys | none | Extra checks. The stock image has one: `embed-url`. |
 | `example` | string, 200 or less (a `number` field also takes a number) | none | An example the admin shows. |
 | `semantics` | `{ role, level?, levelField? }` | none | What the value means. See below. |
-| `searchable` | boolean or `{ weight }` from 0.1 to 10 | `text` and `richtext` are indexed with weight 1 | Controls site search. Set `false` on a text that is no content: a hint, a button text, a text for no result, a thank-you text, and a form name. Else the search page is a hit for the words of its own hint. A change applies at the next publish in each language, see [delivery.md](delivery.md#site-search). |
+| `searchable` | boolean or `{ weight }` from 0.1 to 10 | `text` and `richtext` are indexed with weight 1 | Controls site search. Set `false` on a text that is no content: a hint, a button text, a text for no result, a thank-you text, and a form name. Else the search page is a hit for the words of its own hint. A change applies at the next publish in each language, see [delivery/head-and-search.md](./delivery/head-and-search.md#site-search). |
 | `design` | boolean | `false` | Marks a field that changes only the look. The admin treats it as a design setting of the block. |
 | `presentation` | see [Presentations](#presentations) | plain control | A richer control. |
 | `formerName` | a field key | none | The key this field had in the previous schema version. Raise `schemaVersion` with it, and Vitrant moves each stored value from that key to this field. See [Rename a field](#rename-a-field). |
@@ -280,14 +280,14 @@ Every field value can be missing. `required` stops publish, but a draft and a pr
 | `asset` | `AssetRef` | missing | The image helper or `context.assetUrl`. |
 | `link` | `LinkRef` | missing | `context.resolveLink`. Draw no link for `undefined`. |
 | `reference` | `ListingItem` or `null` | missing or `null` | From the item properties. |
-| `date` | ISO 8601 string | missing | Format it with the language and time zone of the page. See [delivery.md](delivery.md#dates-numbers-and-zones). |
+| `date` | ISO 8601 string | missing | Format it with the language and time zone of the page. See [delivery/languages-countries.md](./delivery/languages-countries.md#dates-numbers-and-zones). |
 | `query` | `ResolvedListing` | missing, or `items: []` | One element for each item. |
 | `repeater` | list of objects | missing or `[]` | One element for each object. |
 | `table` | table value | missing, or no rows | The table helper. |
 | `record` | `RecordValue<T>` or `null`, or a list of them with `max` | `null`, or `[]` | Your own text for `null`, and the values for the rest. See [record](#record). |
 | `form-input` | `FormInputValue` | missing, or a value that fails its check | The form input helper of your adapter. See [Typed form inputs](#typed-form-inputs). |
 
-The helpers are in [delivery.md](./delivery.md#rendering-helpers) and in the files of your stack.
+The helpers are in [delivery/rendering.md](./delivery/rendering.md#rendering-helpers) and in the files of your stack.
 
 ### text
 
@@ -394,7 +394,7 @@ See [Collections, listings, and references](#collections-listings-and-references
 
 ### record
 
-A `record` field holds a record of a system outside Vitrant, for example a product. An extension offers the records. The extension is a service that an administrator connects, or the sources file of your own frontend. See [delivery.md](delivery.md#record-sources).
+A `record` field holds a record of a system outside Vitrant, for example a product. An extension offers the records. The extension is a service that an administrator connects, or the sources file of your own frontend. See [delivery/records.md](./delivery/records.md#record-sources).
 
 | Name | Type | Default | Effect |
 | --- | --- | --- | --- |
@@ -419,7 +419,7 @@ A repeater is a list of small objects inside one block. Use a slot instead when 
 | `fieldOrder` | list of keys | declared order | The order in the form. |
 | `itemLabel` | key of a `text` item field | none | The title of an item row. |
 | `addLabel` | string, 60 or less | a default | The add button. |
-| `min`, `max` | 0 to 50 | 0 and 50 | The item count. |
+| `min`, `max` | whole number, 0 or more | none | The item count. A list without `max` has no maximum. |
 
 ```ts
 import type { BlockSchema } from '@vitrant/core'
@@ -451,8 +451,8 @@ export default schema
 
 | Key | Type | Limit |
 | --- | --- | --- |
-| `columns` | `{ key, label, align?, format? }[]`, `align` is `start`, `center`, `end` | 50 columns |
-| `rows` | `Record<columnKey, { type: 'text', text, marks? }[]>[]` | 500 rows |
+| `columns` | `{ key, label, align?, format? }[]`, `align` is `start`, `center`, `end` | none |
+| `rows` | `Record<columnKey, { type: 'text', text, marks? }[]>[]` | none |
 | `caption` | string, optional | 300 characters |
 
 A column `format` is `{ style: 'number' | 'percent' | 'currency', decimals?, currency?, compact?, unit? }`. `formatTableNumber(value, format, locale)` writes a number that way. `isTableValue(value)` tests a value.
@@ -493,7 +493,7 @@ The type `site-design` belongs to the theme library. Never declare it: the manif
 
 ### Form fields
 
-`{ type: 'form-destination' }` lets the editor choose where a form sends its data. The site manager defines destinations in **Settings**, under the **Forms** section of the site. A destination can be an extension, and the sources file of your own frontend can export one (see [delivery.md](delivery.md#a-form-destination-of-the-frontend)). The value is the destination name. Never put an address or a secret into a block field.
+`{ type: 'form-destination' }` lets the editor choose where a form sends its data. The site manager defines destinations in **Settings**, under the **Forms** section of the site. A destination can be an extension, and the sources file of your own frontend can export one (see [delivery/records.md](./delivery/records.md#a-form-destination-of-the-frontend)). The value is the destination name. Never put an address or a secret into a block field.
 
 Vitrant recognizes a form by these block types and keys. Use them exactly, or a submission fails.
 
@@ -506,9 +506,23 @@ Vitrant recognizes a form by these block types and keys. Use them exactly, or a 
 
 A question is a block with one field of type `form-input`. Build a new form from such blocks, one block for each input type. The field type holds the label, the name, and the answer settings. See [Typed form inputs](#typed-form-inputs). The form slot `fields` can also hold other blocks, such as a block that lays out two questions in a row. See [Layout blocks in a form](#layout-blocks-in-a-form).
 
+Give the slot `fields` a `start`, so that a new form comes with its questions. See [Starting blocks](#starting-blocks).
+
+```ts
+fields: {
+  allow: ['form-text', 'form-email', 'form-textarea'],
+  addLabel: 'Add field',
+  start: [
+    { type: 'form-text', props: { answer: { label: 'Your name', name: 'name', input: 'text', required: true } } },
+    { type: 'form-email', props: { answer: { label: 'Your email', name: 'email', input: 'email', required: true } } },
+    { type: 'form-textarea', props: { answer: { label: 'Your message', name: 'message', input: 'textarea', required: true } } },
+  ],
+},
+```
+
 The block `form-field` is the old way to build a form. It keeps working for content that uses it, and a form can mix it with typed blocks. Do not use it for a new form. Its `kind` is `text`, `email`, `tel`, `textarea`, `select`, or `checkbox`.
 
-A form name matches `^[a-z][a-z0-9-]{0,63}$`. A field name matches `^(?!website$)[a-z][a-z0-9_-]{0,63}$`, because `website` is the hidden spam field. The constants are `FORM_NAME_PATTERN`, `FORM_FIELD_NAME_SCHEMA_PATTERN`, and `HONEYPOT_FIELD`. Submission is in [delivery.md](./delivery.md#forms).
+A form name matches `^[a-z][a-z0-9-]{0,63}$`. A field name matches `^(?!website$)[a-z][a-z0-9_-]{0,63}$`, because `website` is the hidden spam field. The constants are `FORM_NAME_PATTERN`, `FORM_FIELD_NAME_SCHEMA_PATTERN`, and `HONEYPOT_FIELD`. Submission is in [delivery/forms.md](./delivery/forms.md#forms).
 
 ### Embeds
 
@@ -576,7 +590,8 @@ Read this when a block or a template holds other blocks.
 | `min`, `max` | number | none | The child count. |
 | `require` | `{ type, min, max? }[]` | none | A count for one type. |
 | `addLabel` | string | `Add to <label>`; without a `label`, `Add <block>` when one block type fits, else `Add block` | The add button of a repeatable list. |
-| `defaultItem` | `{ type, props? }` | `itemType` | The block that the add button creates. |
+| `defaultItem` | `{ type, props?, slots? }` | `itemType` | The block that the add button creates. `slots` works as in `start`. |
+| `start` | `{ type, props?, slots? }[]` | none | The blocks the slot holds when its entry or its block is new. See [Starting blocks](#starting-blocks). |
 
 A slot needs `allow` or `itemType`. Types in `require` and `defaultItem` must be allowed. The sum of the required minimums must fit `max`. A placed variant counts as an allowed block when its block is allowed.
 
@@ -605,6 +620,27 @@ Render a slot with the slot component of your adapter, and mark its container el
 - Always render a slot container in edit mode, also when it is empty, because the editor cannot add into a missing element.
 - Always test your layout with each count from zero to `max` children, see [editing.md](./editing.md#look-and-layout).
 - Never read the markup of a child. Read its `props` only to arrange it.
+
+### Starting blocks
+
+`start` gives a new entry or a new block its first blocks. Put it on a template `root` or on a slot of a block. The editor can change or remove these blocks.
+
+- `props` go over the field defaults. A `query` field that has no value gets a new list, see [A list block](#a-list-block).
+- `slots` gives the blocks of each slot of a starting block. A slot that you leave out starts with its own `start`. `slots: { key: [] }` keeps that slot empty.
+- Each new block gets a new id.
+- A start can hold fewer blocks than `min`. A required field without a value stays empty, and the editor fills it before publish.
+
+The build refuses a start, and the message names the template or the block, the slot, and the problem, when:
+
+- a block type, a slot, or a field is unknown, or the slot does not allow the type;
+- the start holds more blocks than `max` or than the `max` of a `require` count;
+- a form field is outside a form, or two form fields have the same name;
+- a value does not fit its field, or the value is an asset, a reference, a record, or a link of the kind `internal` or `asset`, because these belong to one site;
+- a start holds its own block again without end.
+
+A manifest with a `start` or with `slots` in a `defaultItem` has format 1.9. Upgrade the Vitrant install before you deploy such a frontend. See [overview.md](./overview.md).
+
+A new entry gets the start of its template root in the admin and through the write API when the call sends no `root`. See [import.md](./import.md).
 
 ## Inline fields
 
@@ -680,7 +716,7 @@ Vitrant has its own template for variants. A template of kind `variant` is ignor
 }
 ```
 
-The head helpers read these property names. A name that the template does not declare adds nothing to the head. See [delivery.md](./delivery.md#the-head-of-a-page).
+The head helpers read these property names. A name that the template does not declare adds nothing to the head. See [delivery/head-and-search.md](./delivery/head-and-search.md#the-head-of-a-page).
 
 | Property | Field type |
 | --- | --- |
@@ -712,7 +748,7 @@ const schema: TemplateSchema = {
 export default schema
 ```
 
-Serving the file is in [delivery.md](./delivery.md#file-routes).
+Serving the file is in [delivery/pages.md](./delivery/pages.md#file-routes).
 
 ## Collections, listings, and references
 
@@ -759,6 +795,8 @@ const schema: BlockSchema = {
 
 export default schema
 ```
+
+A new list block gets its `query` value: the `default` of the field, else what the field fixes and at most 10 entries. A block that the template root requires or starts with gets it too, in the admin and through the write API.
 
 The published value of `query` is a `ResolvedListing`: `{ query: ListingQuery, items: ListingItem[] }`. `isResolvedListing(value)` tests it. In edit mode the value can be the stored query for a short time, so always test it.
 
@@ -945,7 +983,7 @@ A footer holds these parts.
 - The footer menu, read by its key.
 - Legal links, such as the imprint and the privacy page. Make them items of the footer menu, so that an editor changes them.
 - The footer line, read from the settings.
-- A link to the privacy choices, when the site asks for consent. See [Consent](./delivery.md#consent).
+- A link to the privacy choices, when the site asks for consent. See [Consent](./delivery/visitor-rules.md#consent).
 
 ### Rules
 
@@ -1138,12 +1176,12 @@ The manifest is the JSON description of your frontend: blocks, templates, collec
 
 | Key | Content |
 | --- | --- |
-| `manifestVersion` | The manifest format: `1.7`, or `1.8` when a field declares `formerName`. |
+| `manifestVersion` | The manifest format: `1.7`, `1.8` when a field declares `formerName`, or `1.9` when a slot declares `start` or a `defaultItem` declares `slots`. |
 | `frontendId` | Must equal the **Frontend id** of each site that uses the frontend. |
 | `deploymentId` | The id of this build. |
 | `requires` | `{ fieldTypes, conditionTypes, querySources, embedProviders }`: what Vitrant must provide. |
 | `blocks`, `templates`, `collections` | Your declarations. |
-| `frontend` | `canvasWidth`, `sectionStyles`, `delivery`, `search`, `languages`, `siteUrl`, `deliverySupport`, `requestRules`. |
+| `frontend` | `canvasWidth`, `sectionStyles`, `delivery`, `search`, `languages`, `siteUrl`, `deliverySupport`, `requestRules`, `longTables`. |
 
 Your integration builds the manifest from the schema files. It fills `requires.fieldTypes` from the field types and validators you use. Add `requires.embedProviders` only when your frontend cannot work without those providers: a site that does not allow one then refuses the manifest.
 
@@ -1393,7 +1431,7 @@ The `budget` key of a block raises its script, style, or render time allowance. 
 
 ## Typed form inputs
 
-Read this when a block holds one question of a form. A question is a block with a field of type `form-input`. Build one block for each input type. A form block holds these blocks in its slot `fields`. For the form block, see [Form fields](#form-fields). For the submission, see [delivery.md](./delivery.md#forms).
+Read this when a block holds one question of a form. A question is a block with a field of type `form-input`. Build one block for each input type. A form block holds these blocks in its slot `fields`. For the form block, see [Form fields](#form-fields). For the submission, see [delivery/forms.md](./delivery/forms.md#forms).
 
 ### Declare a question
 
@@ -1453,7 +1491,7 @@ Publish walks the whole tree below the form. A question in a layout block belong
 
 ### What publish does with a form
 
-This section is the view of the content model. For what your frontend reads from `_form`, see [delivery.md](./delivery.md#what-publish-writes-into-a-form). For the message that a destination receives, see [delivery.md](./delivery.md#the-message-of-a-destination).
+This section is the view of the content model. For what your frontend reads from `_form`, see [delivery/forms.md](./delivery/forms.md#what-publish-writes-into-a-form). For the message that a destination receives, see [delivery/forms.md](./delivery/forms.md#the-message-of-a-destination).
 
 At render, Vitrant writes `_form` on every `form` node: `{ version: 1, fields, repeats }`. `_form` and `_formRepeated` are reserved prop keys. Never declare a field with one of them.
 

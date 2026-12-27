@@ -17,7 +17,7 @@ This file is one of the topic files of the Nuxt docs. Read [setup.md](setup.md) 
 
 Read this when the site has more than one language or country.
 
-Vitrant owns the languages. The build reads them from the site record. After an administrator changes **Languages** or **Countries**, build and deploy the frontend again. A restart is not enough. See [core/delivery.md](../core/delivery.md#languages) and [core/delivery.md](../core/delivery.md#countries).
+Vitrant owns the languages. The build reads them from the site record. After an administrator changes **Languages** or **Countries**, build and deploy the frontend again. A restart is not enough. See [core/delivery/languages-countries.md](../core/delivery/languages-countries.md#languages) and [core/delivery/languages-countries.md](../core/delivery/languages-countries.md#countries).
 
 ### Addresses
 
@@ -55,7 +55,7 @@ English alone is a built-in last resort of the package. It is not a default to k
 
 ### Dates, numbers, and money
 
-The languages and countries of the site decide every format. Never write a fixed locale, currency, or time zone into your code. [core/delivery.md](../core/delivery.md#dates-numbers-and-zones) has the rules.
+The languages and countries of the site decide every format. Never write a fixed locale, currency, or time zone into your code. [core/delivery/languages-countries.md](../core/delivery/languages-countries.md#dates-numbers-and-zones) has the rules.
 
 - `context.locale` and `snapshot.locale` are the locale for `Intl`.
 - `useRuntimeConfig().public['vitrant']` has `countries` and `timeZone`. Give the whole object to `localeTimeZone(site, locale)` for a time, and to `currencyOfLocale(site, locale)` for money.
@@ -171,7 +171,7 @@ const own = computed(() => (current.value && live ? address(sitePathUrl(site, pr
 const href = computed(() => versions.find((version) => version.locale === locale.value)?.href ?? own.value ?? link.value?.href)
 </script>
 
-...
+<!-- ... the style block of the language link -->
 ```
 
 File `app/blocks/country-links.ts`:
@@ -427,7 +427,7 @@ File `app/blocks/SearchBlock.vue`:
           :placeholder="textOf('placeholder')"
           enterkeyhint="search"
         >
-...
+<!-- ... the search button of the form -->
       </div>
     </form>
     <p v-if="editing" class="search__note">{{ schema.placeholder }}</p>
@@ -513,7 +513,7 @@ onMounted(() => {
 })
 </script>
 
-...
+<!-- ... the style block of the search -->
 ```
 
 The first gap in the component is the button. Put this there, after the `input`:
@@ -689,7 +689,7 @@ File `app/templates/search.schema.json`:
     }
   ],
   "root": {
-    ...
+    // ... the allow list of the block types of the search page
     "require": [
       {
         "type": "search",
@@ -922,7 +922,7 @@ const pages = (await vitrantSitemapEntries(event)).filter((page) => page.path !=
 
 `VitrantPublicConfig` is a type of `@vitrant/vue`.
 
-To follow the **Robots** field that an editor sets, make a source with `createApiContentSource({ baseUrl, siteId })` of `@vitrant/vue`, and pass the entries through `indexableEntries()` of [core/delivery.md](../core/delivery.md#the-sitemap). For a static generation, add both routes to the prerender routes:
+To follow the **Robots** field that an editor sets, make a source with `createApiContentSource({ baseUrl, siteId })` of `@vitrant/vue`, and pass the entries through `indexableEntries()` of [core/delivery/pages.md](../core/delivery/pages.md#the-sitemap). For a static generation, add both routes to the prerender routes:
 
 ```ts file=nuxt.config.ts step
 hooks: {
@@ -989,13 +989,13 @@ export const products = defineSource<{ name: string; price: { amount: number; cu
 6. Format money and dates with the language and the country of the site (`formatTagOf()`), not with a fixed language or currency. The test block reads the currency from the record.
 7. In the editor, the prop holds the stored value `{ source, id, label }` until the values arrive, and keeps it when a source fails. Read `values` only when it is there, and show `label` until then.
 
-The module reads the sources file through the alias `#vitrant/sources`. The dev connection runs in a child process of `nuxt dev`, because Node loads the sources file without the Nuxt build. The child restarts on each save below the folder of the sources file. The shared parts are in `@vitrant/core/server` and `@vitrant/devkit`. [core/delivery.md](../core/delivery.md#record-sources) holds the model.
+The module reads the sources file through the alias `#vitrant/sources`. The dev connection runs in a child process of `nuxt dev`, because Node loads the sources file without the Nuxt build. The child restarts on each save below the folder of the sources file. The shared parts are in `@vitrant/core/server` and `@vitrant/devkit`. [core/delivery/records.md](../core/delivery/records.md#record-sources) holds the model.
 
 A page with a record field must render on request or follow a cache window. A prerendered page keeps the values of the build time. A route cache (`swr`) keeps the render for its window, even when a source has a shorter `maxAge`.
 
 ## Form destinations
 
-Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery.md](../core/delivery.md#a-form-destination-of-the-frontend) holds the model.
+Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery/records.md](../core/delivery/records.md#a-form-destination-of-the-frontend) holds the model.
 
 Do the steps in this order.
 
@@ -1069,7 +1069,7 @@ For `server-rendered` and `on-demand`, connect the webhook so a publish shows at
 
 1. In the admin, open **Sites**, the site, then **Webhooks**.
 2. Add a webhook with the address `https://<your-site>/_vitrant/revalidate`. For a site below a path, the address holds the path, such as `https://<your-site>/shop/_vitrant/revalidate`.
-3. Subscribe to `entry.published`, `entry.unpublished`, `site.languages-changed`, and `site.redirects-changed`. Add `site.records-changed` when the frontend serves record sources.
+3. Subscribe to `entry.published`, `entry.unpublished`, `site.languages-changed`, `site.redirects-changed`, and `site.republished`. Add `site.records-changed` when the frontend serves record sources.
 4. Copy the secret that the admin shows. The admin makes it and shows it once.
 5. Set it as `VITRANT_WEBHOOK_SECRET` in the environment of the frontend server, and restart the server. The build does not keep it, and a build with the variable set warns.
 
@@ -1087,7 +1087,7 @@ nitro: {
 
 ### When Vitrant is down
 
-The deadline, the pause, and the recovery are the same for every frontend: see [core/delivery.md](../core/delivery.md#behaviour-when-vitrant-is-down). On Nuxt:
+The deadline, the pause, and the recovery are the same for every frontend: see [core/delivery/production.md](../core/delivery/production.md#behaviour-when-vitrant-is-down). On Nuxt:
 
 - `/_vitrant/resolve` and `/_vitrant/menus` answer 503 with `Retry-After: 5` and `Cache-Control: no-store`. The catch-all page then shows `app/error.vue` with status 503. The module gives every 503 page without a `Retry-After` the same two headers.
 - Each request reads in its own scope, with the internal requests of its render and its error page. A read without an answer fails the other reads of that request at once, and the requests of other visitors go on.
@@ -1101,7 +1101,7 @@ Verify: stop Vitrant, start the frontend, and run `curl -sI -H 'accept: text/htm
 
 ### Cache headers
 
-The resolve answer carries `public, max-age=0, must-revalidate` with `s-maxage` and `stale-while-revalidate` by mode, and `surrogate-key` and `cache-tag` headers for a CDN. See [core/delivery.md](../core/delivery.md#cache-headers-and-revalidation). A CDN in front of the site must pass these headers and must not keep redirects longer than they say.
+The resolve answer carries `public, max-age=0, must-revalidate` with `s-maxage` and `stale-while-revalidate` by mode, and `surrogate-key` and `cache-tag` headers for a CDN. See [core/delivery/modes-and-caching.md](../core/delivery/modes-and-caching.md#cache-headers-and-revalidation). A CDN in front of the site must pass these headers and must not keep redirects longer than they say.
 
 ### Static generation
 
@@ -1132,14 +1132,19 @@ The module reads the language, the device, the referrer, and `utm_source`, `utm_
 
 A visitor goes into a part of an experiment only with consent, and the default is no. Without it the visitor sees the first part and gets no `vitrant_assignment` cookie. Build all four steps. Set `VITRANT_ASSIGNMENT_CONSENT_COOKIE` when the site asks visitors for consent before it puts them into a part of an experiment. The cookie banner shows only then. Ask the user for the look and the words of the banner, or for the consent tool that the site has. The cookie `site_consent` with the value `yes` is an example.
 
-1. The store. Save the module of [core/delivery.md](../core/delivery.md#consent) as `app/vitrant/consent.ts`, and import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/vue` in it.
-2. The banner. Render it once in `SiteShell.vue`, after the footer slot: `<CookieBanner :locale="locale" />`. It reads its words from `app/copy/site-copy.ts` in the language of the page. It shows only in the browser, only until the visitor answers, and never on a page below `/_vitrant/`. It also shows only when `VITRANT_ASSIGNMENT_CONSENT_COOKIE` is set where the page renders: at the build for a prerendered page, and at the start of the server for every other page. The module does not read this variable. It is the switch of your project, so a site without experiments shows no banner. The sample has no look.
+1. The store. Save the module of [core/delivery/visitor-rules.md](../core/delivery/visitor-rules.md#consent) as `app/vitrant/consent.ts`, and import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/vue` in it.
+2. The banner. Render it once in `SiteShell.vue`, after the footer slot: `<CookieBanner :locale="locale" />`. It reads its words from `app/copy/site-copy.ts` in the language of the page. It shows only in the browser, only until the visitor answers, and never on a page below `/_vitrant/`. It also shows only when `VITRANT_ASSIGNMENT_CONSENT_COOKIE` is set where the page renders: at the build for a prerendered page, and at the start of the server for every other page. The module does not read this variable. It is the switch of your project, so a site without experiments shows no banner. The sample has no look, and its style block is not shown. Two rules of the banner are not look: give it `position: sticky` and `inset-block-end: 0`, as the last child of the shell, so it stays at the bottom of the window and leaves room at the end of the page, and give both answers the same weight. A sticky banner can cover the control that has the focus, so the sample keeps the height of the banner in `--cookie-banner-height` on `html` while it shows. Give `html` the rule `scroll-padding-block-end: calc(var(--cookie-banner-height, -0.5rem) + 0.5rem)`. The 0.5rem keeps the focus ring of the control clear of the banner, and without a banner the sum is 0. The padding applies to the two answers of the banner too, so give them `scroll-margin-block-end: calc(-0.5rem - var(--cookie-banner-height, 0px))`. Without this rule, a focus on an answer scrolls the page. The question names everything that a yes allows: the other version of an offer and the embeds. After an answer the focus moves to `main`, so a keyboard user does not start again at the top. The banner sets `tabindex="-1"` on `main`, so give `main[tabindex='-1']:focus` the rule `outline: none`, or the focus ring stays around the whole page. Keep the outline of every control.
 
 File `app/components/CookieBanner.vue`:
 
 ```vue file=app/components/CookieBanner.vue
 <template>
-  <aside v-if="shown" class="cookie-banner">
+  <aside
+    v-if="shown"
+    ref="banner"
+    class="cookie-banner"
+    :aria-label="copy.consentLabel"
+  >
     <div class="cookie-banner__inner">
       <p class="cookie-banner__question">{{ copy.consentQuestion }}</p>
       <button type="button" class="cookie-banner__yes" @click="answer(true)">{{ copy.consentYes }}</button>
@@ -1149,7 +1154,7 @@ File `app/components/CookieBanner.vue`:
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { siteCopy } from '../copy/site-copy.ts'
 import { asksForConsent, storeConsent } from '../vitrant/consent.ts'
 
@@ -1157,16 +1162,44 @@ const props = defineProps<{ locale: string }>()
 const copy = computed(() => siteCopy(props.locale))
 const asked = useState('consent-banner', () => import.meta.server && process.env['VITRANT_ASSIGNMENT_CONSENT_COOKIE'] !== undefined)
 const shown = ref(false)
+const banner = ref<HTMLElement | null>(null)
+let observer: ResizeObserver | undefined
 onMounted(() => {
   shown.value = asked.value && asksForConsent()
 })
+watch(banner, (element) => (element ? reserveRoom(element) : releaseRoom()), { flush: 'post' })
+onBeforeUnmount(releaseRoom)
 
 /**
- * Stores the answer of the visitor and closes the banner.
+ * Keeps the height of the banner in `--cookie-banner-height` of the page, so the page scrolls a focused control above the banner.
+ */
+function reserveRoom(element: HTMLElement): void {
+  releaseRoom()
+  const root = document.documentElement
+  const measure = (): void => root.style.setProperty('--cookie-banner-height', `${element.getBoundingClientRect().height}px`)
+  measure()
+  observer = new ResizeObserver(measure)
+  observer.observe(element)
+}
+
+/**
+ * Stops the measure and removes `--cookie-banner-height` from the page.
+ */
+function releaseRoom(): void {
+  observer?.disconnect()
+  observer = undefined
+  document.documentElement.style.removeProperty('--cookie-banner-height')
+}
+
+/**
+ * Stores the answer of the visitor, closes the banner, and moves the focus to the content without a scroll.
  */
 function answer(given: boolean): void {
   storeConsent(given)
   shown.value = false
+  const content = document.getElementById('content')
+  content?.setAttribute('tabindex', '-1')
+  content?.focus({ preventScroll: true })
 }
 </script>
 ```
@@ -1219,7 +1252,7 @@ Or build with `VITRANT_SITES=by-address`. Then:
 - Map a test host with `VITRANT_SITE_OVERRIDES='{"staging.example.com":"shop"}'`.
 - `prerendered` routes render on request. Static generation takes one site.
 - All sites share the blocks and the manifest. The webhook names its site in the signed body.
-- The server reads one `VITRANT_WEBHOOK_SECRET`, and the admin makes a different secret for each webhook. So today only the calls of one webhook pass, and the calls of the others answer 401. This is a limit of the product. See [core/delivery.md](../core/delivery.md#one-webhook-secret-for-several-sites).
+- The server reads one `VITRANT_WEBHOOK_SECRET`, and the admin makes a different secret for each webhook. So today only the calls of one webhook pass, and the calls of the others answer 401. This is a limit of the product. See [core/delivery/several-sites.md](../core/delivery/several-sites.md#one-webhook-secret-for-several-sites).
 - A site at an IP address or `localhost` gets `noindex`.
 - `/_vitrant/extension` and the paths below it belong to no site. They answer at any host, before the step that finds the site. See [Record sources](#record-sources).
 - In a server route read the site from `useRuntimeConfig(event).vitrant.siteId`, never from the host.

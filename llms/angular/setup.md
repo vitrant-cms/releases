@@ -73,7 +73,7 @@ This guide describes these package versions. Read the versions that you installe
 
 | Package | Version | Add it to `dependencies` when |
 | --- | --- | --- |
-| `@vitrant/angular` | 0.37.0 | `dependencies`, always. `ng add` does it. |
+| `@vitrant/angular` | 0.38.0 | `dependencies`, always. `ng add` does it. |
 | `@vitrant/devkit` | The version of `@vitrant/angular` | `devDependencies`, only for the checks in CI. |
 
 Your code imports no other Vitrant package. The main entry of `@vitrant/angular` also exports every name of `@vitrant/core`, and `@vitrant/angular/server` every name of `@vitrant/core/server`.
@@ -232,11 +232,11 @@ my-site/
       blocks/
         heading.schema.ts
         heading.ts
-        ...
+        ... the files of the other blocks
       templates/
         landing.schema.json
         menu.schema.json
-        ...
+        ... the files of the other templates
 ```
 
 ### TypeScript settings
@@ -723,7 +723,7 @@ The options sit in `angular.json` under `projects.<name>.architect.build.options
 | --- | --- | --- | --- | --- |
 | `siteId` | string | `site` | The site this frontend serves | `VITRANT_SITE_ID` |
 | `frontendId` | string | `web` | The name of this frontend in the manifest. Keep it stable: Vitrant keeps one active manifest per frontend id. | `VITRANT_FRONTEND_ID` |
-| `source` | `api` or `snapshot` | `api` | Where the server reads content. See [Content sources](../core/delivery.md#content-sources). | `VITRANT_SOURCE` |
+| `source` | `api` or `snapshot` | `api` | Where the server reads content. See [Content sources](../core/delivery/sources.md#content-sources). | `VITRANT_SOURCE` |
 | `apiUrl` | string | `http://127.0.0.1:4400` | The Vitrant API, as the build and the server reach it | `VITRANT_API_URL` |
 | `assetBaseUrl` | string | `<apiUrl>/assets` | Where the browser loads images and files | `VITRANT_ASSET_BASE_URL` |
 | `siteUrl` | string (origin) | The address in the site record | The public origin of the site for canonical and alternate links | `VITRANT_SITE_URL` |

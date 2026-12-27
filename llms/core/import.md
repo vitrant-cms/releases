@@ -98,7 +98,7 @@ The body takes these fields and no other:
 | `path` | for a page and a file route | The address of the entry, starting with `/` |
 | `properties` | no | The values of the template fields, by field key. Every key must be a field of the template. A field that you leave out gets the default of the template, or stays empty |
 | `title` | no | The title, as a plain text. It goes into the title field of the template |
-| `root` | no | The top-level blocks, as a list of nodes. See [content-model.md](./content-model.md#entries-nodes-and-snapshots). A page whose template requires blocks gets them added |
+| `root` | no | The top-level blocks, as a list of nodes. See [content-model.md](./content-model.md#entries-nodes-and-snapshots). A page whose template requires blocks gets them added. Without `root`, the entry starts with the `start` of the template root, see [content-model.md](./content-model.md#starting-blocks). Send `"root": []` for an entry without these blocks |
 
 Send the title in `title` or in `properties`. When both hold a title, the two values must be the same, else the call is refused with 422 `title-conflict`.
 
@@ -114,13 +114,13 @@ Read this when the script updates an entry that an earlier run created.
 
 `GET <address>/api/v1/write/entries/<id>` reads one entry. The answer is 200 with `{ "entry": { ... } }` and more fields. `entry.properties` holds the field values, `entry.root` holds the blocks, and `entry.version` is the current version.
 
-Read the entry just before the update, and send its `version` as `baseVersion`. Then an update never overwrites a change that an editor made since the last run.
+Read the entry just before the update, and send its `version` as `baseVersion`. The update then changes only what differs from that version, and what an editor typed and did not save yet stays. When a newer version was saved after the read, the call answers 409 `version-conflict`.
 
 ## Update an entry
 
 Read this when the script changes an entry that it created before. Read the entry first, see [Find and read an entry](#find-and-read-an-entry).
 
-`PUT <address>/api/v1/write/entries/<id>/draft` replaces the draft of one entry. **Example only.**
+`PUT <address>/api/v1/write/entries/<id>/draft` writes the draft of one entry. **Example only.**
 
 ```json
 {
@@ -137,11 +137,19 @@ Read this when the script changes an entry that it created before. Read the entr
 | --- | --- | --- |
 | `properties` | `properties`, `root`, or both | The whole set of field values. A key that you leave out is cleared |
 | `root` | `properties`, `root`, or both | The whole list of top-level blocks |
-| `baseVersion` | no | The `version` of the entry that the script read last. Send it, so a change of an editor is never lost |
+| `baseVersion` | no | The `version` of the entry that the script read last. Send it. Without it, the call replaces the whole draft, also what an editor did not save yet |
 
 A part that the body leaves out stays as it is. `properties` follows the rules of the create call. A key that the template does not declare is refused, unless the entry holds it already. A value that the entry holds already and that does not change passes as it is.
 
-The answer is 200 with `{ entry, version, changed, operations }`. `version` is the new version. Send it as `baseVersion` in the next update. An editor who has the entry open sees the change at once.
+The answer is 200 with `{ entry, version, changed, operations }`. `version` is the new version. An editor who has the entry open sees the change at once.
+
+Read the entry again before the next update. The draft can hold changes of an editor that the script did not send.
+
+The script and an editor can change the same value while the change of the editor is not saved. A text then keeps the letters of both. For a value that cannot merge, such as a choice, the value of the script wins. The answer then has `replaced`, the places where a change of the editor is gone because of the script. The value of the script won there, or the script removed a list item, a table row, or a table column with that change in it. A list item or a table row that the script only moves keeps the change at its new place. One that the script changes in every field while it adds or removes one beside it can be replaced, and `replaced` names it. The same is true for one that the script moves and changes at the same time, and for a moved one that is empty or equal to another one. A format of the editor, such as a link or a heading, is also gone when the script changes it or removes its text. The answer has `lost`, the places where a change of the script did not go in, because the editor removed the list item, table row, or column that holds it, or because a table caption would get longer than 300 characters. Both are lists of `{ nodeId, key? }`, and each is there only when it is not empty. `nodeId` is a block, or `$entry` for `properties`. Tell the user which places these are.
+
+A block that the editor moved and did not save stays where the editor put it, also when the script adds, removes, or changes other blocks. The move of the editor is gone when the script moves the same block, or changes the order of the blocks around it. It is also gone when the script removes that block or the block that the editor moved it into, or when the two moves together would put a block into itself. `replaced` then names the block that the editor moved.
+
+A block that the script removes goes, also with what the editor typed in it. A block that the editor removed comes back when the script changed it. `replaced` names both.
 
 ## Publish an entry
 
@@ -174,12 +182,14 @@ Every error answers `{ "error": { "code": "<code>", "message": "<sentence>" } }`
 | 409 `path-taken` | Another entry of the site uses the path in this language | Choose another path, or update the entry that holds it |
 | 409 `version-conflict` | The entry changed since the `baseVersion`, for example because an editor saved it | Do not send the update again. Tell the user which entry an editor changed |
 | 409 `entry-locked` | A publish of the entry is still running | Wait, then publish again |
+| 409 `being-changed` | A bulk change, a folder move, or a launch changes the page now. The sentence says who and how far it is | Wait, then call again |
 | 422 `unknown-template` | The site has no template of that name | Use a template of the site |
 | 422 `unknown-locale` | The site has no such language | Use a language of the site |
 | 422 `unknown-property` | `properties` holds a key that the template does not declare. The sentence lists the field keys | Use the field keys of the template |
 | 422 `invalid-property` | A value does not fit its field. The sentence names the key | Send a value of the type of the field |
 | 422 `title-conflict` | `title` and the title field in `properties` hold two values | Send the title once |
 | 422 `entry-invalid`, `publish-blocked`, `quality-blocked` | The publish checks refuse the draft | Fix each problem that the sentence names, update the entry, then publish again |
+| 502 `draft-partial`, or another code whose sentence ends with "The draft can hold a part of the change." | The update stopped after a part of it went in, and that part could not be taken back | Read the entry. Fix what the sentence names, then send the update again with the `version` you read as `baseVersion` |
 
 ## Example
 

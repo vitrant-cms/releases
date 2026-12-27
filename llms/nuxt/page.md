@@ -68,7 +68,7 @@ File `app/vitrant/EntryPage.vue`:
       <p v-if="preview.issues.length > 0" class="page__issues" role="alert">
         {{ copy.draftIssues }} {{ reasons }}
       </p>
-      ...
+      <!-- ... the article head, which shows for an article only -->
       <VitrantSnapshotView
         v-if="region === 'page'"
         :snapshot="snapshot"
@@ -169,7 +169,7 @@ File `app/vitrant/EditFrame.vue`:
       </SiteFooter>
     </template>
     <main id="content" class="page page--editing">
-      ...
+      <!-- ... the article head, which shows for an article only -->
       <slot v-if="region === 'page'" />
     </main>
   </SiteShell>
@@ -232,20 +232,20 @@ File `app/components/SiteShell.vue`:
     <slot name="footer">
       <SiteFooter :menu="menus[FOOTER_MENU_KEY]" :locale="locale" :route="route" />
     </slot>
-  ...
+  <!-- ... the cookie banner -->
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { siteCopy } from '../copy/site-copy.ts'
-...
+// ... the import of the site design
 import { FOOTER_MENU_KEY, HEADER_MENU_KEY } from '../vitrant/regions.ts'
 
 const props = defineProps<{ locale: string; route: string }>()
 const copy = computed(() => siteCopy(props.locale))
 const menus = await useVitrantMenus(() => props.locale)
-...
+// ... the settings and the site design call
 </script>
 ```
 
@@ -294,7 +294,7 @@ const text = computed(() =>
   position: sticky;
   z-index: 30;
   inset-block-end: 1rem;
-  ...
+  /* ... the other rules of the notice */
 ```
 
 The style keeps the notice in view at the bottom of the window. The gap holds its look.
@@ -345,6 +345,7 @@ export interface SiteCopy {
   readonly backHome: string
   readonly backToLiveSite: string
   readonly searchSite: string
+  readonly consentLabel: string
   readonly consentQuestion: string
   readonly consentYes: string
   readonly consentNo: string
@@ -401,7 +402,9 @@ const ENGLISH: SiteCopy = {
   backHome: 'Back to the start',
   backToLiveSite: 'Open the live site',
   searchSite: 'Search the site',
-  consentQuestion: 'This site shows some visitors another version of an offer. It needs a cookie for that. Do you allow it?',
+  consentLabel: 'Cookies',
+  consentQuestion:
+    'This site needs a cookie to show you another version of an offer and to load embedded content, such as videos and maps. Do you allow it?',
   consentYes: 'Allow',
   consentNo: 'Refuse',
 }
@@ -409,7 +412,7 @@ const ENGLISH: SiteCopy = {
 const GERMAN: SiteCopy = {
   brand: 'Test site',
   skipToContent: 'Zum Inhalt springen',
-...
+// ... the other texts of the German copy
 }
 
 const COPY: Readonly<Record<string, SiteCopy>> = { en: ENGLISH, de: GERMAN }
@@ -438,7 +441,7 @@ export function siteCopy(locale: string): SiteCopy {
 
 ### Styles
 
-The adapter ships no style sheet. The edit page loads your styles, so the canvas looks like the site. The samples of these files ship no look. Their CSS holds what a function needs. `--site-measure` and `--site-gutter` stand for the page width and the side padding of your design. The `...` stands for the rest of the style sheet, which is the look. When the user gave no design, ask the user before you write styles, see [core/editing.md](../core/editing.md#who-decides-the-look).
+The adapter ships no style sheet. The edit page loads your styles, so the canvas looks like the site. The samples of these files ship no look. Their CSS holds what a function needs. `--site-measure` and `--site-gutter` stand for the page width and the side padding of your design. The gap comment stands for the rest of the style sheet, which is the look. When the user gave no design, ask the user before you write styles, see [core/editing.md](../core/editing.md#who-decides-the-look).
 
 File `app/assets/site.css`:
 
@@ -454,7 +457,7 @@ File `app/assets/site.css`:
   white-space: nowrap;
   border: 0;
 }
-...
+/* ... the rules of the skip link and the shell */
 .page {
   flex: 1;
   box-sizing: border-box;
@@ -462,6 +465,10 @@ File `app/assets/site.css`:
   max-inline-size: var(--site-measure);
   margin-inline: auto;
   padding: clamp(1rem, 3vw, 2.5rem) var(--site-gutter) 4rem;
+
+  &[tabindex="-1"]:focus {
+    outline: none;
+  }
 }
 ```
 

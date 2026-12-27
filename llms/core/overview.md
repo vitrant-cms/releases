@@ -30,7 +30,7 @@ Your work has this order:
 2. Declare blocks and templates. See [content-model.md](./content-model.md).
 3. Write one component for each block, and the page, menu, and not-found views.
 4. Create a site in the admin, then push the manifest from your build.
-5. Configure delivery: caching, languages, redirects, search, and forms. See [delivery.md](./delivery.md).
+5. Configure delivery: caching, languages, redirects, search, and forms. See [modes-and-caching.md](./delivery/modes-and-caching.md), [languages-countries.md](./delivery/languages-countries.md), [pages.md](./delivery/pages.md), [head-and-search.md](./delivery/head-and-search.md), and [forms.md](./delivery/forms.md).
 6. Make editing work, then verify it. See [editing.md](./editing.md).
 
 ## The parts and who owns what
@@ -52,7 +52,7 @@ The adapter renders no markup that a visitor sees. Every element, class, and sen
 | A text, an image, a menu, a redirect | The admin |
 | Which fields a block has, how it looks, which blocks a page allows | Your project |
 | Languages, countries, form destinations, the address of the site | The site settings in the admin |
-| Delivery modes and cache rules | Your project, and the site settings. See [delivery.md](./delivery.md#delivery-modes). |
+| Delivery modes and cache rules | Your project, and the site settings. See [delivery/modes-and-caching.md](./delivery/modes-and-caching.md#delivery-modes). |
 | A value for the whole site, such as a logo or a phone number | A settings template in your project, then values in the admin |
 
 The install exists in two profiles. The standalone profile is one process with a SQLite database and a data directory, and it is the default. The distributed profile runs several instances over Postgres and object storage. Your frontend code is the same for both.
@@ -199,9 +199,9 @@ Read this when you connect routes, caching, or previews.
 | `not-found` | No page | Renders the not-found page of the site, or your own view when none is published. |
 | `site-not-found` | The configured site does not exist | Shows the error with the site id and the API address. |
 
-The API source calls `GET /api/v1/read/resolve`, `/menus`, and `/settings`, without a credential. The snapshot source reads files that publish wrote, from a disk or from object storage, and it serves while the API is down. The choice is in [delivery.md](./delivery.md#content-sources).
+The API source calls `GET /api/v1/read/resolve`, `/menus`, and `/settings`, without a credential. The snapshot source reads files that publish wrote, from a disk or from object storage, and it serves while the API is down. The choice is in [delivery/sources.md](./delivery/sources.md#content-sources).
 
-When a snapshot has rules about the visitor, your server decides them for each request. See [delivery.md](./delivery.md#rules-about-the-visitor).
+When a snapshot has rules about the visitor, your server decides them for each request. See [delivery/visitor-rules.md](./delivery/visitor-rules.md#rules-about-the-visitor).
 
 ### A draft
 
@@ -222,7 +222,7 @@ A draft can be incomplete: required fields can be empty, a link can have no targ
 | **On demand** | After the revalidation time, or after the publish webhook |
 | **Server rendered** | At once, or after the revalidation time if your server keeps pages |
 
-See [delivery.md](./delivery.md#cache-headers-and-revalidation).
+See [delivery/modes-and-caching.md](./delivery/modes-and-caching.md#cache-headers-and-revalidation).
 
 ## How the admin edits your page
 
@@ -290,7 +290,7 @@ Generate the token once. Run the frontend in the same shell.
 
 ```sh
 export VITRANT_MANIFEST_TOKEN="$(openssl rand -hex 32)"
-docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.37
+docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.38
 docker logs vitrant-dev
 export VITRANT_API_URL=http://localhost:4400
 export VITRANT_ADMIN_ORIGINS=http://localhost:4400
@@ -311,7 +311,7 @@ The previous manifest stays active.
 
 The manifest token can replace the manifest of your frontend. Give it to builds only, not to visitors or to the running browser code.
 
-For the publish webhook, the address is `https://<your site>/_vitrant/revalidate`. The API sends webhooks to public addresses only, unless the operator allows a private target. See [delivery.md](./delivery.md#cache-headers-and-revalidation). All variables of a frontend are in [delivery.md](./delivery.md#environment-variables-and-runtime-options).
+For the publish webhook, the address is `https://<your site>/_vitrant/revalidate`. The API sends webhooks to public addresses only, unless the operator allows a private target. See [delivery/modes-and-caching.md](./delivery/modes-and-caching.md#cache-headers-and-revalidation). All variables of a frontend are in [delivery/production.md](./delivery/production.md#environment-variables-and-runtime-options).
 
 ## Versions and compatibility
 
@@ -321,7 +321,7 @@ The Vitrant install and the packages have their own version numbers. Compatibili
 
 | Format | The packages | The install |
 | --- | --- | --- |
-| Manifest format | `MANIFEST_FORMAT_VERSION` of `@vitrant/core`, now `1.8`, the newest format an install reads. A frontend emits `1.7`, or `1.8` when a field declares `formerName` | **Settings**, **Installation**, **Manifest format** |
+| Manifest format | `MANIFEST_FORMAT_VERSION` of `@vitrant/core`, now `1.9`, the newest format an install reads. A frontend emits `1.7`, `1.8` when a field declares `formerName`, or `1.9` when a slot declares `start` or a `defaultItem` declares `slots` | **Settings**, **Installation**, **Manifest format** |
 | Editing protocol | `PROTOCOL_VERSION` of `@vitrant/core`, now `2` | **Settings**, **Installation**, **Editing protocol** |
 
 | Rule | Reason |
@@ -350,7 +350,7 @@ Read this when you know your task.
 | Set up the project of your framework | The files of your stack, which `llms.txt` in the folder above this one lists. Start with the first one |
 | Declare blocks, fields, slots, templates, menus, and settings | [content-model.md](./content-model.md) |
 | Change a schema of a site with content | [content-model.md](./content-model.md#schema-changes) |
-| Routes, languages, countries, caching, sitemap, search, forms, redirects, head, images | [delivery.md](./delivery.md) |
+| Routes, languages, countries, caching, sitemap, search, forms, redirects, head, images | [addresses.md](./delivery/addresses.md), [languages-countries.md](./delivery/languages-countries.md), [modes-and-caching.md](./delivery/modes-and-caching.md), [pages.md](./delivery/pages.md), [head-and-search.md](./delivery/head-and-search.md), [forms.md](./delivery/forms.md), [rendering.md](./delivery/rendering.md) |
 | Edit mode, inline editing, drag and drop, previews | [editing.md](./editing.md) |
 | Write or understand an integration for a router or meta framework | [integration.md](./integration.md) |
 | Import content from another system with a script | [import.md](./import.md) |
@@ -358,4 +358,4 @@ Read this when you know your task.
 
 The file `llms.txt` in the folder above lists every file that your package ships.
 
-Read order for a new site: this file, the files of your stack in the order of `llms.txt`, [content-model.md](./content-model.md), [delivery.md](./delivery.md), then [editing.md](./editing.md).
+Read order for a new site: this file, the files of your stack in the order of `llms.txt`, [content-model.md](./content-model.md), the files of `core/delivery/` that your task needs, starting with [sources.md](./delivery/sources.md), then [editing.md](./editing.md).

@@ -17,7 +17,7 @@ This file is one of the topic files of the Next docs. Read [setup.md](setup.md) 
 
 Read this when the site has more than one language or country.
 
-[core/delivery.md](../core/delivery.md#languages) and [core/delivery.md](../core/delivery.md#countries) give the model.
+[core/delivery/languages-countries.md](../core/delivery/languages-countries.md#languages) and [core/delivery/languages-countries.md](../core/delivery/languages-countries.md#countries) give the model.
 
 ### Where the languages come from
 
@@ -195,7 +195,7 @@ import { blockCopy } from '../copy/block-copy.ts'
 import styles from './LocaleSwitch.module.css'
 import { languageHrefFor } from './switch-links.ts'
 import { textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 /**
  * Draws the list of languages. Each language is a block of its own that finds the address of the page in that language.
@@ -282,7 +282,7 @@ import SiteLink from '../components/SiteLink.tsx'
 import styles from './LocaleLink.module.css'
 import { isCurrentLanguage, languageHrefFor } from './switch-links.ts'
 import { textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 /**
  * Draws one language of the switch. The address is the page in that language when it exists and the page the editor
@@ -427,7 +427,7 @@ import styles from './CountrySwitch.module.css'
 import { useDisclosure } from './disclosure.ts'
 import { countryHrefFor } from './switch-links.ts'
 import { textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 /**
  * Draws the button and the list of countries. The list opens and closes with the state of the block. A site with no
@@ -520,7 +520,7 @@ import SiteLink from '../components/SiteLink.tsx'
 import styles from './CountryLink.module.css'
 import { countryHrefFor, currentCountryOf } from './switch-links.ts'
 import { textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 /**
  * Draws one country of the switch. The address is the page in that country. A country where the page does not show
@@ -621,7 +621,7 @@ Turn it on with `search: { mode, resultsPath }` in `withVitrant()`. Add `search`
 | `published` | An index of the published pages | The API at request time |
 | `server` | The search of the API | The API at request time |
 
-[core/delivery.md](../core/delivery.md#site-search) compares them. `resultsPath` is the content path of your search page, such as `/search`. Create that page in the admin and place the search block on it. The template of that page, `Search.schema.ts`, is below.
+[core/delivery/head-and-search.md](../core/delivery/head-and-search.md#site-search) compares them. `resultsPath` is the content path of your search page, such as `/search`. Create that page in the admin and place the search block on it. The template of that page, `Search.schema.ts`, is below.
 
 ```ts
 function useVitrantSearch(locale?: string, write?: (address: string) => string): VitrantSearch
@@ -763,7 +763,7 @@ import { blockCopy } from '../copy/block-copy.ts'
 import styles from './SearchBlock.module.css'
 import { searchQueryOf, searchTextOf, searchViewOf } from './search-view.ts'
 import { domIdOf, textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 /**
  * Draws the search box and the pages that match. The words come from the `q` part of the address when the visitor
@@ -885,7 +885,7 @@ const schema: TemplateSchema = {
       'heading',
       'text',
       'search',
-      ...
+      // ... the blocks 'quarantine' and the other blocks the page allows
     ],
     require: [{ type: 'search', min: 1, max: 1 }],
     min: 1,
@@ -902,7 +902,7 @@ Text and rich text fields are in the index with weight 1. `searchable` in a temp
 
 ### File addresses
 
-An editor can give a file of the media library a fixed address, under **Files**. Your frontend needs no code. The proxy redirects or streams the file. [core/delivery.md](../core/delivery.md#file-routes) gives the rules.
+An editor can give a file of the media library a fixed address, under **Files**. Your frontend needs no code. The proxy redirects or streams the file. [core/delivery/pages.md](../core/delivery/pages.md#file-routes) gives the rules.
 
 ### Redirects
 
@@ -912,7 +912,7 @@ The proxy answers the redirects of **Redirects** and the redirects that Vitrant 
 
 The integration writes the title, the description, the robots rule, the canonical link, the language alternates, and the Open Graph tags from the entry. You write only `state.head.script` (structured data) with `StructuredData`.
 
-- To change what appears, change the template fields. [core/delivery.md](../core/delivery.md#the-head-of-a-page) names them.
+- To change what appears, change the template fields. [core/delivery/head-and-search.md](../core/delivery/head-and-search.md#the-head-of-a-page) names them.
 - Canonical links, alternate language links, and the sitemap need the site address. Set **Site address** in the admin. Use `VITRANT_SITE_URL` only for a staging or local host.
 - Do not write a second `title` or canonical link in a block.
 - Keep `src/app/favicon.ico` for the icon.
@@ -1010,13 +1010,13 @@ function vitrantSiteOriginOf(request: Request): Promise<string | undefined>
 
 Always use `vitrantSiteOriginOf()`. It works with one site and several sites.
 
-`vitrantSitemapEntries()` lists pages that are hidden from search engines too, and an entry holds no robots value. Leave such pages out in your route. For pages that you know, filter by `path`. For the results page of the search, take the path from the configuration: `(await vitrantSitemapEntries(request)).filter((entry) => entry.path !== vitrantPublicConfig().search.resultsPath)`. To follow the **Robots** field that an editor sets, make a source with `createApiContentSource({ baseUrl, siteId })` of `@vitrant/react`, and pass the entries through `indexableEntries()` of [core/delivery.md](../core/delivery.md#the-sitemap).
+`vitrantSitemapEntries()` lists pages that are hidden from search engines too, and an entry holds no robots value. Leave such pages out in your route. For pages that you know, filter by `path`. For the results page of the search, take the path from the configuration: `(await vitrantSitemapEntries(request)).filter((entry) => entry.path !== vitrantPublicConfig().search.resultsPath)`. To follow the **Robots** field that an editor sets, make a source with `createApiContentSource({ baseUrl, siteId })` of `@vitrant/react`, and pass the entries through `indexableEntries()` of [core/delivery/pages.md](../core/delivery/pages.md#the-sitemap).
 
 Check: open `/sitemap.xml` and `/robots.txt`.
 
 ## Record sources
 
-Read this when an editor must pick a record of your own system, for example a product, in a `record` field. The page shows the current values of the record on each request, and no publish is needed when they change. The example project has a worked example: `src/vitrant/sources.ts`, `src/blocks/ProductBlock.*` for one record, and `src/blocks/ProductRow.*` for a list with `max`. [core/delivery.md](../core/delivery.md#record-sources) holds the model.
+Read this when an editor must pick a record of your own system, for example a product, in a `record` field. The page shows the current values of the record on each request, and no publish is needed when they change. The example project has a worked example: `src/vitrant/sources.ts`, `src/blocks/ProductBlock.*` for one record, and `src/blocks/ProductRow.*` for a list with `max`. [core/delivery/records.md](../core/delivery/records.md#record-sources) holds the model.
 
 Do the steps in this order.
 
@@ -1025,13 +1025,13 @@ Do the steps in this order.
 ```ts file=src/vitrant/sources.ts
 import { defineSource } from '@vitrant/react/server'
 import { type ProductValues, productsFileOf, readProducts } from './products-file.ts'
-...
+// ... the constant that sets the default search limit
 export const products = defineSource<ProductValues>({
   label: { one: 'product', other: 'products' },
-...
+// ... the search function that finds products for the picker
   get: (ids) => {
     const found = readProducts(productsFileOf(process.env, process.cwd())).filter((product) => ids.includes(product.id))
-...
+// ... the previews of the found products
 })
 ```
 
@@ -1047,7 +1047,7 @@ export const products = defineSource<ProductValues>({
       type: 'record',
       source: 'products',
       required: true,
-...
+// ... the label and the description of the field
     },
 ```
 
@@ -1074,7 +1074,7 @@ A page with a record field renders for each request, so the values are never old
 
 ## Form destinations
 
-Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery.md](../core/delivery.md#a-form-destination-of-the-frontend) holds the model. The example project also has a destination `testbench` and a page `/test-bench`, which testers use. It is a test bench, so do not copy it as a pattern.
+Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery/records.md](../core/delivery/records.md#a-form-destination-of-the-frontend) holds the model. The example project also has a destination `testbench` and a page `/test-bench`, which testers use. It is a test bench, so do not copy it as a pattern.
 
 Do the steps in this order.
 
@@ -1113,7 +1113,7 @@ A static export (`output: 'export'`) has no server, so it has no endpoint and no
 
 Read this when you choose how pages are cached, set up the webhook, or run several servers.
 
-[core/delivery.md](../core/delivery.md#delivery-modes) explains the three modes.
+[core/delivery/modes-and-caching.md](../core/delivery/modes-and-caching.md#delivery-modes) explains the three modes.
 
 | Content | Mode |
 | --- | --- |
@@ -1161,7 +1161,7 @@ A page with rules about the visitor is decided on each request, whatever its mod
 6. Press **Send test**, then **Show deliveries**. The delivery succeeds.
 7. Publish a change and reload the page. The change shows.
 
-The API calls only public addresses. For a local or private frontend, the operator of Vitrant must allow it. [core/delivery.md](../core/delivery.md#cache-headers-and-revalidation) tells how.
+The API calls only public addresses. For a local or private frontend, the operator of Vitrant must allow it. [core/delivery/modes-and-caching.md](../core/delivery/modes-and-caching.md#cache-headers-and-revalidation) tells how.
 
 ### Several servers
 
@@ -1177,7 +1177,7 @@ A CDN in front must respect `Cache-Control`, and must pass requests with the coo
 
 ### When Vitrant is down
 
-The deadline, the pause, and the recovery are the same for every frontend: see [core/delivery.md](../core/delivery.md#behaviour-when-vitrant-is-down). On Next:
+The deadline, the pause, and the recovery are the same for every frontend: see [core/delivery/production.md](../core/delivery/production.md#behaviour-when-vitrant-is-down). On Next:
 
 - The proxy reads the route tables of a language before a page renders. Tables it read before stay in use. Without them it answers 503 with `Retry-After: 5` and `Cache-Control: no-store`, and the text `The content service does not answer. Try again in a moment.`
 - The last good copy of a page is its entry in the cache of `'use cache'`. Next serves the entry while it renders again in the background, and keeps it when that render fails.
@@ -1238,7 +1238,7 @@ The folder `out/` is the site. With the default `trailingSlash`, Next writes `co
 
 Read this when editors show blocks to an audience or run experiments.
 
-[core/delivery.md](../core/delivery.md#rules-about-the-visitor) describes the rules and the signals. In Next you write no code for them. The integration decides in the proxy and the page.
+[core/delivery/visitor-rules.md](../core/delivery/visitor-rules.md#rules-about-the-visitor) describes the rules and the signals. In Next you write no code for them. The integration decides in the proxy and the page.
 
 | Step | Who does it |
 | --- | --- |
@@ -1260,37 +1260,64 @@ Do these:
 
 A visitor goes into a part only with consent, and the default is no. Without it the visitor sees the first part and gets no `vitrant_assignment` cookie. Set `VITRANT_ASSIGNMENT_CONSENT_COOKIE` when the site asks visitors for consent before it puts them into a part of an experiment. The cookie banner shows only then. Ask the user for the look and the words of the banner, or for the consent tool that the site has. The cookie `site_consent` is an example.
 
-1. The store. Save the module of [core/delivery.md](../core/delivery.md#consent) as `src/components/consent.ts`, with `'use client'` as its first line. Import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/react` in it.
-2. The banner. It has no look of its own. `RootLayout` of [The page and the edit frame](page.md#the-page-and-the-edit-frame) draws it after `SiteProviders`, and `SiteCopy` holds its three sentences in each language. Save as `src/components/CookieBanner.tsx`:
+1. The store. Save the module of [core/delivery/visitor-rules.md](../core/delivery/visitor-rules.md#consent) as `src/components/consent.ts`, with `'use client'` as its first line. Import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/react` in it.
+2. The banner. The style file `CookieBanner.module.css` is not shown, because it holds the look. Two rules of the banner are not look: give `banner` the rules `position: sticky` and `inset-block-end: 0`, so it stays at the bottom of the window and leaves room at the end of the page, and give both answers the same weight. A sticky banner can cover the control that has the focus, so the sample keeps the height of the banner in `--cookie-banner-height` on `html` while it shows. Give `html` the rule `scroll-padding-block-end: calc(var(--cookie-banner-height, -0.5rem) + 0.5rem)`. The 0.5rem keeps the focus ring of the control clear of the banner, and without a banner the sum is 0. The padding applies to the two answers of the banner too, so give them `scroll-margin-block-end: calc(-0.5rem - var(--cookie-banner-height, 0px))`. Without this rule, a focus on an answer scrolls the page. The question names everything that a yes allows: the other version of an offer and the embeds. After an answer the focus moves to `main`. `RootLayout` of [The page and the edit frame](page.md#the-page-and-the-edit-frame) draws it after `SiteProviders`, and `SiteCopy` holds its three sentences in each language. Save as `src/components/CookieBanner.tsx`:
 
 ```tsx file=src/components/CookieBanner.tsx
 'use client'
 
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import styles from './CookieBanner.module.css'
 import { asksForConsent, storeConsent } from './consent.ts'
 
 /**
- * Asks the visitor once for consent and keeps the answer. It draws nothing after an answer.
+ * Keeps the height of the banner in `--cookie-banner-height` of the page, so the page scrolls a focused control above the banner.
+ * The returned function stops the measure and removes the property.
  */
-export default function CookieBanner(props: { readonly question: string; readonly yes: string; readonly no: string }): ReactNode {
+function reserveRoom(element: HTMLElement): () => void {
+  const root = document.documentElement
+  const measure = (): void => root.style.setProperty('--cookie-banner-height', `${element.getBoundingClientRect().height}px`)
+  measure()
+  const observer = new ResizeObserver(measure)
+  observer.observe(element)
+  return () => {
+    observer.disconnect()
+    root.style.removeProperty('--cookie-banner-height')
+  }
+}
+
+/**
+ * Asks the visitor once for consent and keeps the answer. It draws nothing after an answer, and moves the focus to the content.
+ */
+export default function CookieBanner(props: {
+  readonly label: string
+  readonly question: string
+  readonly yes: string
+  readonly no: string
+}): ReactNode {
   const [shown, setShown] = useState(false)
+  const banner = useRef<HTMLElement>(null)
   useEffect(() => setShown(asksForConsent()), [])
+  useEffect(() => (shown && banner.current ? reserveRoom(banner.current) : undefined), [shown])
   if (!shown) {
     return null
   }
   const answer = (given: boolean) => (): void => {
     storeConsent(given)
     setShown(false)
+    document.getElementById('main')?.focus({ preventScroll: true })
   }
   return (
-    <aside>
-      <p>{props.question}</p>
-      <button type="button" onClick={answer(true)}>
-        {props.yes}
-      </button>
-      <button type="button" onClick={answer(false)}>
-        {props.no}
-      </button>
+    <aside ref={banner} aria-label={props.label} className={styles['banner']}>
+      <div className={styles['inner']}>
+        <p className={styles['question']}>{props.question}</p>
+        <button type="button" className={styles['answer']} onClick={answer(true)}>
+          {props.yes}
+        </button>
+        <button type="button" className={styles['answer']} onClick={answer(false)}>
+          {props.no}
+        </button>
+      </div>
     </aside>
   )
 }
@@ -1312,7 +1339,7 @@ Check: show a block to one audience, publish, and request the page with and with
 
 Read this when one organization runs more than one site on your code.
 
-[core/delivery.md](../core/delivery.md#several-sites) compares the two ways.
+[core/delivery/several-sites.md](../core/delivery/several-sites.md#several-sites) compares the two ways.
 
 | Way | Choose it when |
 | --- | --- |
@@ -1326,7 +1353,7 @@ In the mode `by-address`:
 - Remove `basePath`. A static export cannot use this mode.
 - Behind a proxy, set `VITRANT_TRUST_PROXY=true` and forward the host.
 - Add one webhook in each site, all to the same server.
-- The server reads one `VITRANT_WEBHOOK_SECRET`, and the admin makes a different secret for each webhook. So today only the calls of one webhook pass, and the calls of the others answer 401. This is a limit of the product. See [core/delivery.md](../core/delivery.md#one-webhook-secret-for-several-sites).
+- The server reads one `VITRANT_WEBHOOK_SECRET`, and the admin makes a different secret for each webhook. So today only the calls of one webhook pass, and the calls of the others answer 401. This is a limit of the product. See [core/delivery/several-sites.md](../core/delivery/several-sites.md#one-webhook-secret-for-several-sites).
 
 Your code must follow these rules:
 

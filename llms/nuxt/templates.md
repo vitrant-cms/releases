@@ -16,6 +16,8 @@ To fill a template with content of another system, a script uses the import call
 
 A template is a schema file in `app/templates`. It declares the properties of an entry and the blocks of its root. See [core/content-model.md](../core/content-model.md#templates) for every key.
 
+A root can also declare `start`: the blocks that a new entry of the template holds at first, such as a heading, a text, and a form for a contact page. The editor can change or remove them. The form block in render.md uses `start` on its slot `fields`, so that a new form comes with its questions. See [core/content-model.md](../core/content-model.md#starting-blocks).
+
 A template field is never typed on the page, also not with `inline: true`. The editor changes the title, the description, a date, and every other template field in the panel at the right side, while no block is selected.
 
 #### A headline and a date for an article
@@ -161,7 +163,7 @@ File `app/templates/landing.schema.json`:
   "root": {
     "allow": [
       "hero",
-      ...
+      // ... the block type of the table of contents
       "heading",
       "text",
       "quote",
@@ -169,10 +171,10 @@ File `app/templates/landing.schema.json`:
       "featured-entry",
       "table",
       "article-list",
-      ...
+      // ... the product and the product row block types
       "form",
       "embed",
-    ...
+    // ... the arranged, ticker, and quarantine block types
     ],
     "require": [
       {
@@ -185,7 +187,7 @@ File `app/templates/landing.schema.json`:
 }
 ```
 
-In the `allow` lists of these samples, `...` stands for block types that this example does not teach. In the samples after this one, a `...` under `root` stands for the whole `allow` line. Write the list of your site: `"allow": ["hero", "heading", "text"]` is the form. Each type in it needs a block schema, see [Write a block](blocks.md#write-a-block).
+In the `allow` lists of these samples, a gap comment stands for block types that this example does not teach. In the samples after this one, a gap under `root` stands for the whole `allow` line. Write the list of your site: `"allow": ["hero", "heading", "text"]` is the form. Each type in it needs a block schema, see [Write a block](blocks.md#write-a-block).
 
 File `app/templates/article.schema.json`:
 
@@ -284,7 +286,7 @@ File `app/templates/article.schema.json`:
     }
   ],
   "root": {
-  ...
+  // ... the allow list of the block types of an article
   }
 }
 ```
@@ -341,7 +343,7 @@ File `app/templates/site-header.schema.json`:
   },
   "root": {
     "itemType": "menu-item",
-    ...
+    // ... the allow list of the block types of a menu
     "addLabel": "Add link",
     "min": 1,
     "max": 12
@@ -357,7 +359,7 @@ File `app/components/SiteHeader.vue`:
 
 ```vue file=app/components/SiteHeader.vue
 <template>
-  ...
+  <!-- ... the sheet header, which has its own component -->
   <header
     class="site-header"
     :class="{ 'site-header--open': expanded }"
@@ -404,7 +406,7 @@ File `app/components/SiteHeader.vue`:
       </nav>
     </div>
   </header>
-  ...
+  <!-- ... the end of the branch for the other header style -->
 </template>
 
 <script setup lang="ts">
@@ -417,9 +419,9 @@ import {
   vitrantSettingsAssetUrl,
 } from '@vitrant/vue'
 import { computed, ref, useSlots } from 'vue'
-...
+// ... the import of the menu bar helper
 import { siteCopy } from '../copy/site-copy.ts'
-...
+// ... the import of the header style helper
 
 const props = defineProps<{ menu?: EntrySnapshot | undefined; locale: string; route: string; editing?: boolean }>()
 const slots = useSlots()
@@ -433,7 +435,7 @@ const home = computed(() => address(sitePathUrl(site, props.locale, '/')))
 const navigable = computed(() => props.menu !== undefined || slots.default !== undefined)
 const open = ref(false)
 const expanded = computed(() => open.value || props.editing === true)
-...
+// ... the sheet check and the menu bar setup
 </script>
 ```
 
@@ -449,7 +451,7 @@ File `app/components/SiteFooter.vue`:
 <template>
   <footer class="site-footer">
     <div class="site-footer__inner">
-      ...
+      <!-- ... the brand name of the site -->
       <nav v-if="navigable" class="site-footer__nav" :aria-label="copy.footerNavigation">
         <ul class="site-footer__list">
           <slot>
@@ -463,7 +465,7 @@ File `app/components/SiteFooter.vue`:
         </ul>
       </nav>
     </div>
-    ...
+    <!-- ... the facts of the site, such as hours and address -->
   </footer>
 </template>
 
@@ -471,14 +473,14 @@ File `app/components/SiteFooter.vue`:
 import { type EntrySnapshot, type VitrantPublicConfig, VitrantSnapshotView } from '@vitrant/vue'
 import { computed, useSlots } from 'vue'
 import { siteCopy } from '../copy/site-copy.ts'
-...
+// ... the import of the brand helpers
 
 const props = defineProps<{ menu?: EntrySnapshot | undefined; locale: string; route: string }>()
 const slots = useSlots()
 const site = useRuntimeConfig().public['vitrant'] as VitrantPublicConfig
 const copy = computed(() => siteCopy(props.locale))
 const navigable = computed(() => props.menu !== undefined || slots.default !== undefined)
-...
+// ... the settings, the brand, and the facts
 </script>
 ```
 
@@ -551,7 +553,7 @@ const nested = computed(() => slotList(props.node.slots, 'items').length > 0)
 const editing = computed(() => isEditMode(props.context))
 </script>
 
-...
+<!-- ... the style block of the menu item -->
 ```
 
 File `app/blocks/current-link.ts`:
@@ -606,7 +608,7 @@ File `app/templates/site-settings.schema.ts`:
 
 ```ts file=app/templates/site-settings.schema.ts
 import type { TemplateSchema } from '@vitrant/vue'
-...
+// ... the imports of the design helpers
 const schema: TemplateSchema = {
   name: 'site-settings',
   label: 'Site settings',
@@ -698,7 +700,7 @@ const schema: TemplateSchema = {
 }
 ```
 
-The file ends with `export default schema`, like every schema file. The `...` stands for code that only a theme library needs. Add the fields your site needs, such as the contact facts above.
+The file ends with `export default schema`, like every schema file. The gap comment stands for code that only a theme library needs. Add the fields your site needs, such as the contact facts above.
 
 Never give a settings field a `default` with a name, an address, or a text of one business. Vitrant stores the default as the value of the site. The `example` above is an example for the editor and never reaches the website.
 
@@ -860,7 +862,7 @@ function titleOf(item: { readonly entryId: string; readonly properties: unknown 
 }
 </script>
 
-...
+<!-- ... the style block of the article list -->
 ```
 
 The value is a `ResolvedListing`. Each item of `items` has `entryId`, `locale`, `kind`, `template`, `path` (missing for a record without a page), `version`, `properties`, and `draft` (true for an unpublished item in a preview).
@@ -901,7 +903,7 @@ export const SECTION_STYLES: readonly SectionStyleDeclaration[] = [
     phoneMap: 'feature-then-list',
     fallback: STACK_STYLE,
   },
-  ...
+  // ... the split screen style
   {
     id: 'bento',
     label: 'Feature and tiles',
@@ -914,7 +916,7 @@ export const SECTION_STYLES: readonly SectionStyleDeclaration[] = [
     phoneMap: 'lead-then-pairs',
     fallback: 'feature-list',
   },
-  ...
+  // ... the zig zag, timeline, and scroller styles
   {
     id: GRID_STYLE,
     label: 'Grid',
@@ -936,7 +938,7 @@ export const SECTION_STYLES: readonly SectionStyleDeclaration[] = [
 ]
 ```
 
-Each `...` stands for the styles that this list leaves out. Declare the styles that your site draws. A style names the style it falls back to when the number of items is outside its `min` and `max`. `STACK_STYLE` has `fallback: null` and takes 1 to 24 items, so each number of items has a style to draw.
+Each gap comment stands for the styles that this list leaves out. Declare the styles that your site draws. A style names the style it falls back to when the number of items is outside its `min` and `max`. `STACK_STYLE` has `fallback: null` and takes 1 to 24 items, so each number of items has a style to draw.
 
 File `app/blocks/CardGrid.schema.ts`:
 
@@ -1037,7 +1039,7 @@ const rest = computed(() => {
 </script>
 
 <style>
-...
+/* ... the rules of the card grid and its title */
 .card-grid__items {
   display: grid;
   gap: 1rem;

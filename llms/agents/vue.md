@@ -14,7 +14,7 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 - A new block: `node_modules/@vitrant/vue/llms/vue.md#write-a-block`, `node_modules/@vitrant/vue/llms/core/content-model.md#block-schemas`
 - Each field type: `node_modules/@vitrant/vue/llms/core/content-model.md#field-types`
 - Slots, inline fields: `node_modules/@vitrant/vue/llms/vue.md#a-block-with-a-slot`, `node_modules/@vitrant/vue/llms/core/editing.md#inline-editing`, `node_modules/@vitrant/vue/llms/core/editing.md#slots-in-edit-mode`
-- Rich text, images, links: `node_modules/@vitrant/vue/llms/vue.md#a-block-with-rich-text`, `node_modules/@vitrant/vue/llms/vue.md#a-block-with-text-an-image-and-a-link`, `node_modules/@vitrant/vue/llms/core/delivery.md#rendering-helpers`
+- Rich text, images, links: `node_modules/@vitrant/vue/llms/vue.md#a-block-with-rich-text`, `node_modules/@vitrant/vue/llms/vue.md#a-block-with-text-an-image-and-a-link`, `node_modules/@vitrant/vue/llms/core/delivery/rendering.md#rendering-helpers`
 - Tables, embeds, forms: `node_modules/@vitrant/vue/llms/vue.md#tables`, `node_modules/@vitrant/vue/llms/vue.md#embeds`, `node_modules/@vitrant/vue/llms/vue.md#forms`
 - Templates, collections, lists: `node_modules/@vitrant/vue/llms/vue.md#templates-menus-settings-and-collections`, `node_modules/@vitrant/vue/llms/core/content-model.md#templates`
 - Menus, settings, header, footer: `node_modules/@vitrant/vue/llms/vue.md#menus`, `node_modules/@vitrant/vue/llms/vue.md#settings`, `node_modules/@vitrant/vue/llms/vue.md#header-and-footer`

@@ -16,6 +16,8 @@ To fill a template with content of another system, a script uses the import call
 
 A template says what an entry holds: its fields and the blocks at its top. A template is a `<name>.schema.json` or `<name>.schema.ts` file in the folder of the option `templates`. It needs no component.
 
+A root can also declare `start`: the blocks that a new entry of the template holds at first, such as a heading, a text, and a form for a contact page. The editor can change or remove them. The form block in render.md uses `start` on its slot `fields`, so that a new form comes with its questions. See [core/content-model.md](../core/content-model.md#starting-blocks).
+
 | `kind` | Entry | Has a page address |
 | --- | --- | --- |
 | `page` | A page of the site | Yes |
@@ -145,16 +147,16 @@ A page template:
   "root": {
     "allow": [
       "hero",
-...
+// ... the table of contents block
       "heading",
       "text",
-...
+// ... the table block
       "article-list",
-...
+// ... the product and product row blocks
       "promo-tile",
       "form",
       "embed",
-...
+// ... the quarantine and boom blocks
     ],
     "require": [
       {
@@ -210,7 +212,7 @@ A data template with its own page:
       "example": "2026-03-14"
     },
     "description": {
-...
+// ... the rest of the summary field and the other fields
 ```
 
 A file template, for downloads with their own address:
@@ -376,7 +378,7 @@ import { isEditing, textProp } from './lib/props.ts'
     </div>
   `,
   styles: `
-    ...
+    /* ... the styles of the menu panel */
   `,
 })
 export class MenuPanel implements BlockInputs {
@@ -687,7 +689,7 @@ function addressOf(item: ListingItem): ResolvedLink | undefined {
       <p class="empty">{{ emptyText() }}</p>
     }
   `,
-  ...
+  // ... the styles of the article list
 })
 export class ArticleList implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()

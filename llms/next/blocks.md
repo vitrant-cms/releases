@@ -166,7 +166,7 @@ export function anchorOf(context: Pick<BlockContext, 'headings' | 'occurrenceId'
 
 [core/content-model.md](../core/content-model.md#field-types) lists every option of each type. Never write a fixed currency into a block. Take it from the content, else from the country of the page, see [Words, dates, and numbers](site.md#words-dates-and-numbers).
 
-A repeater holds at most 50 items of at most 12 fields. An item field cannot be `repeater`, `richtext`, `query`, `reference`, `table`, or `form-destination`. `itemLabel` is the key of a text item field. `RepeaterItem` is the type of one item.
+An item of a repeater has at most 12 fields. A repeater has no maximum of items unless the field declares `max`. An item field cannot be `repeater`, `richtext`, `query`, `reference`, `table`, or `form-destination`. `itemLabel` is the key of a text item field. `RepeaterItem` is the type of one item.
 
 ### A block with text, a link, and an image
 
@@ -289,7 +289,7 @@ export function shownImage<Image extends DrawnImage>(image: Image | undefined, e
   }
   return editing || image.attributes.width !== undefined || image.placeholder !== undefined ? image : undefined
 }
-...
+// ... the helper that makes a CSS url from an address
 ```
 
 `focalStyle()` and `placeholderStyle()` give custom properties, so your style sheet decides how the picture is cropped and what shows behind it. `shownImage()` drops a picture whose file the media library does not hold. In edit mode it keeps every picture.
@@ -305,7 +305,7 @@ import { anchorOf } from './anchors.ts'
 import styles from './Hero.module.css'
 import { focalStyle, placeholderStyle, shownImage } from './image-style.ts'
 import { linkAttributesOf, linkOf, textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 const HERO_SIZES = '(min-width: 64rem) 40vw, 100vw'
 
@@ -331,7 +331,7 @@ export default function Hero(props: BlockProps): ReactNode {
   }
   return (
     <section className={styles['hero']} {...annotate()}>
-      ...
+      // ... the words column that holds the headline, the intro, and the action
         {headline === undefined && !editing ? null : (
           <h1 id={anchorOf(context)} {...annotate('headline')}>
             {headline}
@@ -347,7 +347,7 @@ export default function Hero(props: BlockProps): ReactNode {
             {actionLabel ?? blockCopy(context.locale).learnMore}
           </SiteLink>
         )}
-      ...
+      // ... the end of the words column
       {image === undefined ? null : (
         <div className={styles['picture']} style={placeholderStyle(image.placeholder)}>
           <img
@@ -419,7 +419,7 @@ import type { ReactNode } from 'react'
 import { anchorOf } from './anchors.ts'
 import styles from './Heading.module.css'
 import { textOf } from './values.ts'
-...
+// ... the import of the shared token styles
 
 const ELEMENTS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const
 

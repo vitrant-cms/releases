@@ -1,6 +1,6 @@
 # Connected extensions
 
-This file tells you how to build a connected extension: a service in any language that Vitrant calls over HTTP. It is the same for every framework. Read [overview.md](./overview.md) first. It needs no other file, but [delivery.md](./delivery.md) explains the record sources and forms that an extension serves.
+This file tells you how to build a connected extension: a service in any language that Vitrant calls over HTTP. It is the same for every framework. Read [overview.md](./overview.md) first. It needs no other file, but [records.md](./delivery/records.md) and [forms.md](./delivery/forms.md) explain the record sources and forms that an extension serves.
 
 ## Contents
 
@@ -42,7 +42,7 @@ An extension can have these capabilities:
 Decide first whether you need a standalone service:
 
 - Build a **standalone extension** when the system is outside the frontend, when several frontends or sites use the same system, when you need events or writes, or when the service is not written in the language of the frontend. A frontend with a server can also take form submissions in its own code. See [A frontend as an extension](#a-frontend-as-an-extension).
-- Use the **own sources of the frontend** when only one frontend needs the records and the frontend can read the system directly. The frontend then defines its sources with `defineSource()` and calls them in its own process. See [Record sources](./delivery.md#record-sources). The adapter of the frontend also serves them as an extension.
+- Use the **own sources of the frontend** when only one frontend needs the records and the frontend can read the system directly. The frontend then defines its sources with `defineSource()` and calls them in its own process. See [Record sources](./delivery/records.md#record-sources). The adapter of the frontend also serves them as an extension.
 
 Contract 1 is the contract in this file. It grows only by additions. A change that breaks an extension is contract 2. Vitrant then speaks contract 1 and contract 2 side by side for a stated time.
 
@@ -347,7 +347,7 @@ A published page holds `{ source, id, label }` for each record and no value. The
 A frontend reads the values of a standalone extension in one of two ways:
 
 - **A JavaScript frontend** lists the source in its sources file with `httpSource({ url, secret, source })` of `@vitrant/core/server`. `url` is the address of the extension. `secret` is its signing secret. `source` is the id of the source in the extension. The name of the export is the id that the page stores, and it may differ from `source`. `httpSource()` signs each call as Vitrant does, sends it only to `url`, and follows no redirect. It ends `search` after 3 seconds and `get` after 2 seconds, unless the option `deadlineMs` is set. It splits a `get` of more than 200 ids into more calls. A call that fails gives a missing record. A source of `httpSource()` serves only the render of pages. The endpoint of the frontend does not list it and does not answer `search` or `get` for it, so the standalone extension stays the one that serves it in the admin. See [Which extension answers a source](#which-extension-answers-a-source).
-- **A frontend that is not JavaScript** sends the call itself: `POST <address>/record-source/get` with the body of [`get`](#get). It signs the call with the signing secret of the extension, by the rules of [The signature](#the-signature) and [The call signature](#the-call-signature), and sends the five headers of [Calls and signatures](#calls-and-signatures). It reads `items` and `maxAge` from the answer. [delivery.md](./delivery.md#the-record-step) holds the rules of the render step, and the file `custom-adapter.md` of the package `@vitrant/devkit` says what an adapter wires.
+- **A frontend that is not JavaScript** sends the call itself: `POST <address>/record-source/get` with the body of [`get`](#get). It signs the call with the signing secret of the extension, by the rules of [The signature](#the-signature) and [The call signature](#the-call-signature), and sends the five headers of [Calls and signatures](#calls-and-signatures). It reads `items` and `maxAge` from the answer. [delivery/records.md](./delivery/records.md#the-record-step) holds the rules of the render step, and the file `custom-adapter.md` of the package `@vitrant/devkit` says what an adapter wires.
 
 The render step asks all sources of a page at the same time, 200 ids at most in one call. It waits the deadline of the frontend, 2000 milliseconds by default. A source that fails or is late gives a missing record. A page shows nothing for a missing record. The step caps how long the page may be cached: the smallest `maxAge` of the page, and 30 seconds when a source failed. A page that renders on request shows a new value at once. A prerendered page keeps the values of its build.
 
@@ -424,7 +424,7 @@ curl -X POST "<address>/form-destination/submit" \
   -d '{"siteId":"<site>","locale":"<locale>","destination":"<destination-id>","form":{"id":"<form id>","name":"<form name>"},"entry":"<entry id>","path":"<path>","submittedAt":"<time>","test":true,"values":{},"fields":[]}'
 ```
 
-How a frontend shows the sentence is in [Forms](./delivery.md#forms).
+How a frontend shows the sentence is in [Forms](./delivery/forms.md#forms).
 
 ## Events
 
@@ -436,7 +436,7 @@ The payload and the headers are those of a webhook delivery: `x-vitrant-event`, 
 
 Vitrant signs each delivery with the signing secret of the extension. It is the same secret as for a call, not a secret of a webhook that someone made. The timestamp is ISO 8601, as in a call. The signature is `sha256=` and the hex HMAC-SHA256 over the timestamp, a dot, and the raw body. A delivery carries one signature, also during the ten minutes of a new secret. Verify it as you verify a call, with the delivery headers. Answer 200 to 299. A delivery that fails is tried again as for any webhook. Use `x-vitrant-delivery` to recognise a delivery that you already handled.
 
-The body is JSON. Every body has `event`, `deliveryId`, `siteId`, and `occurredAt`. A body may have `correlationId`. An event that names pages has `paths`, a list of `{ path, locale? }`, and may have `locales`. [delivery.md](./delivery.md#what-vitrant-sends) lists them for each event. A body can have other keys. Ignore each key that you do not know.
+The body is JSON. Every body has `event`, `deliveryId`, `siteId`, and `occurredAt`. A body may have `correlationId`. An event that names pages has `paths`, a list of `{ path, locale? }`, and may have `locales`. [delivery/modes-and-caching.md](./delivery/modes-and-caching.md#what-vitrant-sends) lists them for each event. A body can have other keys. Ignore each key that you do not know.
 
 `entry.published` and `entry.unpublished` name the page with these keys:
 
@@ -449,7 +449,7 @@ The body is JSON. Every body has `event`, `deliveryId`, `siteId`, and `occurredA
 | `requestedBy` | Left out when nobody asked for the publish, as for a republish after a new version of a file | Always | The id of the person who asked. A scheduled change has the value `scheduler`. |
 | `launchId` | Only from a launch | Only from a launch | The id of the launch. |
 
-The event `site.republished` names no page and has no `entryId`. A background job sends it once for each site, when it has published pages again after a model change. An extension gets it only when its description lists it. The name `entry.published` does not bring it.
+The event `site.republished` names no page and has no `entryId`. A background job sends it once for each site, when it has published pages again after a model change. It holds `stopped: true` when a person stopped that job. An extension gets it only when its description lists it, and a plain webhook gets it only when it lists it too. The name `entry.published` does not bring it.
 
 Vitrant subscribes only to names that it sends. The outcome of the check lists the other names as skipped. It does not subscribe to `webhook.test`. A switched-off extension, an extension with no secret, and an extension in development get no subscription. An extension that drops a name from its description loses the subscription at the next check. An administrator changes the subscription under **Settings**, **Extensions**, never as a plain webhook.
 
@@ -473,10 +473,10 @@ The token acts as an account with its role and its scopes. A viewer reads. An au
 
 1. Find the page. `GET /api/v1/write/sites/<site-id>/entries` answers `{ "entries": [...] }`. Each entry has `id`, `title`, `locale`, `template`, and `version`, and `path` when the entry has one. The query `locale` and the query `kind` narrow the list.
 2. Read the page. `GET /api/v1/write/entries/<id>` answers `{ "entry": { ... } }` and more. Keep `entry.version`.
-3. Save a draft. `PUT /api/v1/write/entries/<id>/draft` takes `{ "root": [...], "properties": { ... }, "baseVersion": "<version>" }`. `root` is the whole list of top-level blocks, and `properties` is the whole set of entry properties. Send one of them or both. A part that you leave out stays as it is. `baseVersion` is the `version` that you read. The answer is 200 with `{ entry, version, changed, operations }`.
+3. Save a draft. `PUT /api/v1/write/entries/<id>/draft` takes `{ "root": [...], "properties": { ... }, "baseVersion": "<version>" }`. `root` is the whole list of top-level blocks, and `properties` is the whole set of entry properties. Send one of them or both. A part that you leave out stays as it is. `baseVersion` is the `version` that you read. The answer is 200 with `{ entry, version, changed, operations }`. It also has `replaced` or `lost` when your change and an unsaved change of an editor could not both stay. See [import.md](./import.md#update-an-entry).
 4. Publish the draft. `POST /api/v1/write/entries/<id>/publish` takes a body of `{}`. The answer is 202. The publish runs as a job, so the page is not live yet when the answer comes. The answer holds `entry` and `job`.
 
-A `baseVersion` that is not the version of the draft gets 409 `version-conflict`. Read the page again, apply your change to what you read, and send it again. A body with no `root` and no `properties`, and a `root` that does not parse, get 400 `invalid-body`. A save replaces the whole part that it names. Build `root` and `properties` from what you read in step 2.
+A `baseVersion` that is not the version of the draft gets 409 `version-conflict`. Read the page again, apply your change to what you read, and send it again. A body with no `root` and no `properties`, and a `root` that does not parse, get 400 `invalid-body`. A block or a property that you leave out of a part is removed, so build `root` and `properties` from what you read in step 2. With `baseVersion`, what an editor typed and did not save yet stays. Without it, the call replaces the whole draft.
 
 A body field that a call does not take gets 400 `unknown-field`. A property that the template does not declare and the page does not hold gets 422 `unknown-property`, and a value that does not fit its field gets 422 `invalid-property`. To create entries with all their fields, read [import.md](./import.md).
 
@@ -506,16 +506,16 @@ Read this when you explain to a user what an administrator sees.
 | State | Meaning |
 | --- | --- |
 | Connected | The last call worked. |
-| Unreachable since a time | A call got no answer, or got the status 502, 503, or 504. The body of the answer does not change this, so an own sentence of the extension does not either. A call that gets any other answer clears it, a failed one too, because the extension answered. A call that Vitrant did not send, such as a `busy` call, changes nothing. |
+| Unreachable since a time | A call got no answer, or got the status 502, 503, or 504. Vitrant keeps the time of the first such call, and the status of the newest one. The body of the answer does not change this, so an own sentence of the extension does not either. A call that gets any other answer clears it, a failed one too, because the extension answered. A call that Vitrant did not send, such as a `busy` call, changes nothing. |
 | Switched off | A person switched it off. Vitrant makes no call to it. |
 | In development, running | A process holds the development connection. |
 | In development, not running | No process held the connection for 35 seconds. A call fails at once. |
 
 A failed call that is not a failure of transport, for example a 500 status, counts in the failed calls of the hour and gets a row. It does not mark the extension as unreachable.
 
-The admin follows the state. For the state unreachable, the list shows "Unreachable since" and a time, also when the extension wrote its own sentence. When the last check was made at or after that time and got the status 502, 503, or 504, the list shows "Answered with status 503", with no time, because the time comes from the calls and the status from the check. The details show the result "Not reached" for the outcome `unreachable` with no status, and "Answered with status 503" with one, and show the own sentence of the extension under its name. For the outcome `error`, the list and the details show "Answered with an error". The two marks have different icons. When the last check passed or is missing, the details start with the same "Unreachable since" mark and one sentence: the first failed call since that time, such as "Search films failed. Film catalog answered with status 503.", or "Vitrant could not reach Film catalog." when no failed call is held. The advice of an unreachable check follows.
+The admin follows the state. For the state unreachable, the list shows "Unreachable since" and a time, also when the extension wrote its own sentence. When the last check was made at or after that time and got the status 502, 503, or 504, the list shows "Answered with status 503", with no time, because the time comes from the calls and the status from the check. Otherwise, when the newest failed call got a status, the list shows "Answered with status 503 since a time". A newest call that got no answer has no status, and keeps "Unreachable since". The details show the result "Not reached" for the outcome `unreachable` with no status, and "Answered with status 503" with one, and show the own sentence of the extension under its name. For the outcome `error`, the list and the details show "Answered with an error". The two marks have different icons. When the last check passed or is missing, the details start with the same "Unreachable since" mark and one sentence: the newest failed call since that time, such as "Search films failed. Film catalog answered with status 503.", or "Vitrant could not reach Film catalog." when no failed call is held. The advice of an unreachable check follows.
 
-Vitrant keeps the newest 20 failed calls of each extension for two days. An administrator reads them in the extension. A row holds the time, the call, the source id, the failure, and a sentence. The sentence is the sentence of Vitrant, or the own words of the extension. The row of a failed form call never holds your sentence, because it may quote a submission. It reads `<name> answered with status <n>.` A row never holds the technical cause, a signature, or a part of the request body but the source id. Removing the extension removes the rows.
+Vitrant keeps the newest 20 failed calls of each extension for two days. An administrator reads them in the extension. A row holds the time, the call, the source id, the status of the answer (none when no answer came), the failure, and a sentence. The sentence is the sentence of Vitrant, or the own words of the extension. The row of a failed form call never holds your sentence, because it may quote a submission. It reads `<name> answered with status <n>.` A row never holds the technical cause, a signature, or a part of the request body but the source id. Removing the extension removes the rows.
 
 A secret and a token are shown one time and never again. An extension that came in with an import has no secret, and Vitrant makes no call to it until an administrator makes a new one.
 
@@ -601,7 +601,7 @@ Read this when a user asks for something that the contract does not give.
 
 ### A frontend as an extension
 
-A frontend that defines sources with `defineSource()` or form destinations with `defineFormDestination()` is an extension. Its adapter mounts one endpoint, `/_vitrant/extension`, with `extensionHandler({ sources, formDestinations, secret, name })`. Both kinds come from the sources file of the frontend. The name of an export is the id. An administrator connects its address like any other extension. The same sources feed the render step in the same process, so a page makes no HTTP call to read its own sources. See [Record sources](./delivery.md#record-sources) and [A form destination of the frontend](./delivery.md#a-form-destination-of-the-frontend).
+A frontend that defines sources with `defineSource()` or form destinations with `defineFormDestination()` is an extension. Its adapter mounts one endpoint, `/_vitrant/extension`, with `extensionHandler({ sources, formDestinations, secret, name })`. Both kinds come from the sources file of the frontend. The name of an export is the id. An administrator connects its address like any other extension. The same sources feed the render step in the same process, so a page makes no HTTP call to read its own sources. See [Record sources](./delivery/records.md#record-sources) and [A form destination of the frontend](./delivery/records.md#a-form-destination-of-the-frontend).
 
 - `GET /_vitrant/extension` answers the description with one record source for each key of `sources` and one form destination for each key of `formDestinations`.
 - `extensionHandler()` refuses a source key or a destination key that breaks the id rule when it starts. It also throws at start for an empty secret, so never pass it one. A server with no secret never builds the handler. `VITRANT_EXTENSION_SECRET` is then unset or empty, as `extensionSecretOf()` reads it. Every request to `/_vitrant/extension` and the paths below it gets 404 with an empty body and `cache-control: no-store`. The server writes one log line, once for the process, that names `VITRANT_EXTENSION_SECRET`.

@@ -1,6 +1,6 @@
 # Integration
 
-This file is the contract of an integration. It lists all that a frontend does around the code that draws blocks, so that Vitrant can control it. Use it to build an integration with any server and any router. Read [overview.md](./overview.md), then [content-model.md](./content-model.md), then [delivery.md](./delivery.md), then this file. [editing.md](./editing.md) tells you what the editor sees.
+This file is the contract of an integration. It lists all that a frontend does around the code that draws blocks, so that Vitrant can control it. Use it to build an integration with any server and any router. Read [overview.md](./overview.md), then [content-model.md](./content-model.md), then the files of `core/delivery/` that your task needs, starting with [sources.md](./delivery/sources.md), then this file. [editing.md](./editing.md) tells you what the editor sees.
 
 ## Contents
 
@@ -48,7 +48,7 @@ A binding is the code that draws a snapshot with your components: blocks, slots,
 | Serve file routes and original files | `fileAnswerOf`, `assetFileUpstreamOf` | [File routes](#file-routes-and-the-file-base) |
 | Serve menus, settings, files, search, and forms to the browser | `menusRequestOf`, `settingsRequestOf`, `searchRequestOf`, `formRelayOf` | [The handlers](#the-handlers-below-_vitrant) |
 | Drop caches after a publish | `verifyRevalidateCall` | [The revalidation route](#the-revalidation-route) |
-| Serve the sitemap and `robots.txt` | `sitemapOf`, `siteOriginOf` | [delivery.md](./delivery.md#the-sitemap) |
+| Serve the sitemap and `robots.txt` | `sitemapOf`, `siteOriginOf` | [delivery/pages.md](./delivery/pages.md#the-sitemap) |
 | Write files for a static host | `generationRoutesOf` | [Static output](#static-output) |
 | Serve several sites | `resolveSite` | [Several sites](#several-sites-in-one-deployment) |
 | Build and push the manifest | `discoverFrontend`, `buildFrontendManifest`, `pushManifest` of `@vitrant/devkit` | [The build](#the-build-discover-collect-and-push) |
@@ -115,7 +115,7 @@ VITRANT_PUSH_MANIFEST=true
 | `VITRANT_DEPLOYMENT_ID` | No | `local-<time>` | The id of the build | `build-412` |
 | `PORT` | No | `3000` | The port of `server/main.ts` | `8080` |
 
-All variables of the Vitrant integrations are in [delivery.md](./delivery.md#environment-variables-and-runtime-options).
+All variables of the Vitrant integrations are in [delivery/production.md](./delivery/production.md#environment-variables-and-runtime-options).
 
 In the admin, set the **Frontend URL** of the site to the address of this server. Set the **Frontend id** to the `frontendId` of your build. See [overview.md](./overview.md#how-the-admin-edits-your-page).
 
@@ -248,7 +248,7 @@ export interface Binding {
 | `previewEnded(end)` | The HTML for a preview that ended. `end` is `preview-ended` or `launch-closed`. |
 | `editPage()` | The HTML shell of the edit page. |
 
-`view.state` is a `VitrantPageState`: `status`, `snapshot`, `renderMode`, `framed`, `sitePreview`, `launch`, `viewedAs`, `draftIssues`, `head`, `assetBaseUrl`, `languageVersions`, and `countryVersions`. See [delivery.md](./delivery.md#the-decisions-of-a-page). `view.experiments` goes into the context of your blocks.
+`view.state` is a `VitrantPageState`: `status`, `snapshot`, `renderMode`, `framed`, `sitePreview`, `launch`, `viewedAs`, `draftIssues`, `head`, `assetBaseUrl`, `languageVersions`, and `countryVersions`. See [delivery/pages.md](./delivery/pages.md#the-decisions-of-a-page). `view.experiments` goes into the context of your blocks.
 
 - Always escape each value of Vitrant before it goes into HTML, an attribute, or a script element, because editors write these values.
 
@@ -280,7 +280,7 @@ export function headHtml(head: VitrantHead): string {
 }
 ```
 
-The file `server/project-binding.ts` is a minimal binding. It draws the title only. Replace `page()` with a render of `view.state.snapshot.root` by your blocks, and add your preview notice, header, and footer. Its English words are examples. Write your own words in each language of the site, as [delivery.md](./delivery.md#the-words-your-own-code-writes) tells.
+The file `server/project-binding.ts` is a minimal binding. It draws the title only. Replace `page()` with a render of `view.state.snapshot.root` by your blocks, and add your preview notice, header, and footer. Its English words are examples. Write your own words in each language of the site, as [delivery/languages-countries.md](./delivery/languages-countries.md#the-words-your-own-code-writes) tells.
 
 ```ts
 import type { Binding } from './binding.ts'
@@ -370,7 +370,7 @@ createServer(async (incoming, outgoing) => {
 }).listen(Number(process.env['PORT'] ?? 3000))
 ```
 
-Answer your own files and server routes before you call the handler, as `ownFile()` does. The handler treats each other address as content and answers 404 for it. The admin loads example images from `/_vitrant/examples/` of your frontend, so serve that folder. Serve `/sitemap.xml` and `/robots.txt` here too, with the sample of [delivery.md](./delivery.md#the-sitemap).
+Answer your own files and server routes before you call the handler, as `ownFile()` does. The handler treats each other address as content and answers 404 for it. The admin loads example images from `/_vitrant/examples/` of your frontend, so serve that folder. Serve `/sitemap.xml` and `/robots.txt` here too, with the sample of [delivery/pages.md](./delivery/pages.md#the-sitemap).
 
 Never put `incoming.url` into a file path without a check, because a visitor writes it. The pattern in `ownFile()` accepts one plain file name only.
 
@@ -392,7 +392,7 @@ Read this when you set up the router, a proxy, or a firewall.
 | `GET /_vitrant/leave-preview?to=` | 303, and the cookie is removed | `no-store` | Link of your preview notice |
 | `GET /_vitrant/site-preview/<address>` | The page of a launch, 404, 403, 410, or a redirect | `no-store`, `noindex, nofollow`, `frame-ancestors 'none'` | Person who previews a launch |
 | `POST /_vitrant/revalidate` | `{ ok, event, paths, locales }`, 400, 401, 413, or 503 | `no-store` | Webhook of Vitrant |
-| `GET /_vitrant/extension`, `POST /_vitrant/extension/record-source/search`, `POST /_vitrant/extension/record-source/get`, `POST /_vitrant/extension/form-destination/submit` | The description of the record sources and form destinations, or their answers. 401 for every refused call. Only for a frontend that serves record sources or form destinations. See [Record sources](delivery.md#record-sources) and [A form destination of the frontend](delivery.md#a-form-destination-of-the-frontend) | `no-store` | The Vitrant API |
+| `GET /_vitrant/extension`, `POST /_vitrant/extension/record-source/search`, `POST /_vitrant/extension/record-source/get`, `POST /_vitrant/extension/form-destination/submit` | The description of the record sources and form destinations, or their answers. 401 for every refused call. Only for a frontend that serves record sources or form destinations. See [Record sources](./delivery/records.md#record-sources) and [A form destination of the frontend](./delivery/records.md#a-form-destination-of-the-frontend) | `no-store` | The Vitrant API |
 | `GET /_vitrant/menus?locale=&edit=1&sitePreview=1` | `{ menus }` | `no-store`, or `private` with rules | Browser |
 | `GET /_vitrant/settings?locale=&edit=1` | `{ settings }` | `no-store` | Browser |
 | `GET /_vitrant/files?locale=` | The file route table of a language | `no-store` | Browser or your own code |
@@ -409,7 +409,7 @@ The paths below `/_vitrant/` are fixed. The admin, the webhook, and the browser 
 
 The paths `/_vitrant/board` and `/_vitrant/samples/` belong to the theme library. A frontend of your own does not serve them.
 
-A deployment below a base path serves all routes below it. The value comes from the Vitrant field **Path after the domain** of the site, such as `/shop` (an example). Set `basePath` of the request site to it, put it into the **Frontend URL**, give it to `revalidatedPathsOf()`, and compare it at build, see [The base path](./delivery.md#the-base-path).
+A deployment below a base path serves all routes below it. The value comes from the Vitrant field **Path after the domain** of the site, such as `/shop` (an example). Set `basePath` of the request site to it, put it into the **Frontend URL**, give it to `revalidatedPathsOf()`, and compare it at build, see [The base path](./delivery/addresses.md#the-base-path).
 
 ### Reserved paths
 
@@ -671,7 +671,7 @@ An empty site, with no published page, answers 404 on each address. That is corr
 
 ### The order of the rules about the visitor
 
-Decide the rules after the resolution and before the page state, the render, and each data payload. [delivery.md](./delivery.md#rules-about-the-visitor) has the options and the result.
+Decide the rules after the resolution and before the page state, the render, and each data payload. [delivery/visitor-rules.md](./delivery/visitor-rules.md#rules-about-the-visitor) has the options and the result.
 
 - Always put `decided.snapshot` into the HTML and into each hydration payload, and never the snapshot of the source, because the source holds all blocks.
 - Always decide the menus too, with a `drawSeed` that returns an empty text, and send no cookie for a menu.
@@ -745,7 +745,7 @@ export function previewStep<Page extends EntrySnapshot>(snapshot: Page, viewAs: 
 }
 ```
 
-The `consent` line is the answer of the visitor. Without it, no visitor goes into a part of an experiment. The cookie `site_consent` is an example: your cookie banner writes it, see [Consent](./delivery.md#consent).
+The `consent` line is the answer of the visitor. Without it, no visitor goes into a part of an experiment. The cookie `site_consent` is an example: your cookie banner writes it, see [Consent](./delivery/visitor-rules.md#consent).
 
 ### server/pages.ts
 
@@ -939,11 +939,11 @@ export async function sitePreviewPage(context: PageContext, status: number, head
 
 The page state of a published page needs the origin of the deployment. `deploymentOriginOf()` takes the site URL, then the domain of the country, then the site address, and then the host of the request. A render that has no host, such as a cached or a static render, writes a canonical link without an origin. Set the site address in the admin.
 
-`state.head` holds the title, the meta tags, the links, and the JSON-LD script. Write all of it, and write `state.head.htmlAttrs.lang` into the `html` element. See [delivery.md](./delivery.md#the-head-of-a-page).
+`state.head` holds the title, the meta tags, the links, and the JSON-LD script. Write all of it, and write `state.head.htmlAttrs.lang` into the `html` element. See [delivery/head-and-search.md](./delivery/head-and-search.md#the-head-of-a-page).
 
 ### Pages that your project answers
 
-A published page at an address wins over your page. In the reference server, `ownPage()` runs only when the decision is a 404, so a stored redirect also wins. A server route that you answer before the handler never asks Vitrant, and an editor cannot publish a page there. See [delivery.md](./delivery.md#own-pages).
+A published page at an address wins over your page. In the reference server, `ownPage()` runs only when the decision is a 404, so a stored redirect also wins. A server route that you answer before the handler never asks Vitrant, and an editor cannot publish a page there. See [delivery/addresses.md](./delivery/addresses.md#own-pages).
 
 ### Navigation in the browser
 
@@ -1234,7 +1234,7 @@ To verify: in a launch, select **Preview the site**. Follow a link and see that 
 
 Read this when editors publish files at an address of the site.
 
-A file route is an entry that puts a file at a path. `requestDecisionOf()` answers it before the page, through `fileRoute()` of the lookups. [delivery.md](./delivery.md#file-routes) lists all functions and what the editor sets.
+A file route is an entry that puts a file at a path. `requestDecisionOf()` answers it before the page, through `fileRoute()` of the lookups. [delivery/pages.md](./delivery/pages.md#file-routes) lists all functions and what the editor sets.
 
 | Delivery of the route | Decision | You do this |
 | --- | --- | --- |
@@ -1280,7 +1280,7 @@ Read this when you write the routes for menus, settings, files, forms, assets, a
 
 A missing `locale` means the default language. A language that the deployment does not serve answers 404 with `The locale "<language>" is not served.`
 
-The forms relay replaces the site of the body with your site. It forwards `x-forwarded-for` only when you trust your proxy, because Vitrant limits submissions by address. See [delivery.md](./delivery.md#forms). The relay passes the answer and its status on as they are, so `message` of a success and the refusal `destination-refused` reach the browser.
+The forms relay replaces the site of the body with your site. It forwards `x-forwarded-for` only when you trust your proxy, because Vitrant limits submissions by address. See [delivery/forms.md](./delivery/forms.md#forms). The relay passes the answer and its status on as they are, so `message` of a success and the refusal `destination-refused` reach the browser.
 
 - Always give the browser these routes. Never let the browser call Vitrant for content, because the Vitrant address can be private.
 
@@ -1592,7 +1592,7 @@ Read this when your site has a search box.
 | Off | `{ "available": false, "mode": "off", "reason": "search-off", "hits": [] }` |
 | On | `{ available, mode, query, hits }` |
 
-The browser helpers of the adapter packages call this path. See [delivery.md](./delivery.md#site-search) for the hits and the results page. A static host cannot serve this route.
+The browser helpers of the adapter packages call this path. See [delivery/head-and-search.md](./delivery/head-and-search.md#site-search) for the hits and the results page. A static host cannot serve this route.
 
 To verify: `curl 'http://localhost:3000/_vitrant/search?q=about'`.
 
@@ -1600,7 +1600,7 @@ To verify: `curl 'http://localhost:3000/_vitrant/search?q=about'`.
 
 Read this when a publish must show on a site that keeps pages.
 
-Vitrant calls `POST /_vitrant/revalidate` after a publish. [delivery.md](./delivery.md#cache-headers-and-revalidation) has the events, the headers, and the setup in the admin.
+Vitrant calls `POST /_vitrant/revalidate` after a publish. [delivery/modes-and-caching.md](./delivery/modes-and-caching.md#cache-headers-and-revalidation) has the events, the headers, and the setup in the admin.
 
 1. Accept `POST` only.
 2. Read the raw body, and stop at 256 KiB with 413.
@@ -1654,7 +1654,7 @@ A render cache must follow these rules.
 
 ## Static output
 
-Read this when a build writes files for a static host. [delivery.md](./delivery.md#static-generation) says what cannot be static.
+Read this when a build writes files for a static host. [delivery/modes-and-caching.md](./delivery/modes-and-caching.md#static-generation) says what cannot be static.
 
 A static build serves no draft, no preview, no search, no forms, no revalidation, and no rules for single visitors. The edit page needs drafts, so the sample build does not write it. The **Frontend URL** of the site must then point at a server, so that editors can work. A static host also sends no redirect of Vitrant, unless you write its redirect rules from `source.redirects(locale)`.
 
@@ -1720,9 +1720,9 @@ Run it with `node --env-file=.env scripts/static.ts`. Copy `public/_vitrant/exam
 
 ## Several sites in one deployment
 
-Read this when one server answers more than one site. The default is one deployment for each site. [delivery.md](./delivery.md#several-sites) has the rules of the resolution.
+Read this when one server answers more than one site. The default is one deployment for each site. [delivery/several-sites.md](./delivery/several-sites.md#several-sites) has the rules of the resolution.
 
-A server of several sites puts one step in front of `requestDecisionOf()`. The server reads one `VITRANT_WEBHOOK_SECRET`, and the admin makes a different secret for each webhook. So today only the calls of one webhook pass, and the calls of the others answer 401. This is a limit of the product. See [delivery.md](./delivery.md#one-webhook-secret-for-several-sites).
+A server of several sites puts one step in front of `requestDecisionOf()`. The server reads one `VITRANT_WEBHOOK_SECRET`, and the admin makes a different secret for each webhook. So today only the calls of one webhook pass, and the calls of the others answer 401. This is a limit of the product. See [delivery/several-sites.md](./delivery/several-sites.md#one-webhook-secret-for-several-sites).
 
 1. Read the host with `requestHostOf(headers, { trustForwardedHost })`.
 2. Resolve with `resolveSite(index, { host, path })`. Keep the index with `createSiteIndexCache()`.
@@ -1843,11 +1843,11 @@ if (process.env['VITRANT_PUSH_MANIFEST'] === 'true') {
 }
 ```
 
-Change `frontendId` and the languages to the values of your site. `notFoundPath` is a required field of the options, and the manifest does not hold it: your server takes the path from `describeSite()`. `en` in this script is an example, not a default. Name every language of your site, or read them from the API with `withSiteLanguages()` of `@vitrant/core` and its mode `must`, as [delivery.md](./delivery.md#the-languages-of-a-build) tells.
+Change `frontendId` and the languages to the values of your site. `notFoundPath` is a required field of the options, and the manifest does not hold it: your server takes the path from `describeSite()`. `en` in this script is an example, not a default. Name every language of your site, or read them from the API with `withSiteLanguages()` of `@vitrant/core` and its mode `must`, as [delivery/languages-countries.md](./delivery/languages-countries.md#the-languages-of-a-build) tells.
 
 `componentSuffixes: ['.ts']` also names the files that hold your components. Do not put a helper file with the name of a block next to its schema unless it is the component.
 
-Give your image helper the widths with `createImageWidthPolicy(table, warn)`. The API refuses other widths with 400. See [delivery.md](./delivery.md#rendering-helpers).
+Give your image helper the widths with `createImageWidthPolicy(table, warn)`. The API refuses other widths with 400. See [delivery/rendering.md](./delivery/rendering.md#rendering-helpers).
 
 ### Development
 

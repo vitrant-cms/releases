@@ -349,7 +349,7 @@ const label = computed(() => {
 })
 </script>
 
-...
+<!-- ... the style block of the language switch -->
 ```
 
 Rules for slots:
@@ -500,7 +500,7 @@ const tag = computed(() => `h${headingLevelIn({ field: 'text', level: DEFAULT_HE
 const anchor = computed(() => anchorOf(props.context))
 </script>
 
-...
+<!-- ... the style block of the heading -->
 ```
 
 ### The block registry

@@ -100,7 +100,7 @@ const LEVELS = ['2', '3', '4'] as const
     h2,
     h3,
     h4 {
-      ...
+      /* ... the margin and line height of the headings */
     }
   `,
 })
@@ -211,7 +211,7 @@ export interface BlockCopy {
   readonly searchUnavailable: string
   readonly noResults: (text: string) => string
   readonly draft: string
-  ...
+  // ... the word for a missing product
   readonly currentLanguage: string
   readonly currentCountry: string
   readonly unavailableHere: string
@@ -242,14 +242,14 @@ const ENGLISH: BlockCopy = {
   searchUnavailable: 'The search is not available now.',
   noResults: (text) => `Nothing found for "${text}".`,
   draft: 'Draft',
-  ...
+  // ... the word for a missing product
   currentLanguage: 'Current language',
   currentCountry: 'Country',
   unavailableHere: 'Not available here',
   legacy: 'Old content that needs a new block',
 }
 
-...
+// ... the German words of the blocks
 
 const COPY: Readonly<Record<string, BlockCopy>> = { en: ENGLISH, de: GERMAN }
 
@@ -321,7 +321,7 @@ import { textProp } from './props.ts'
       <p class="error" role="alert" [id]="id">{{ message }}</p>
     }
   `,
-  ...
+  // ... the styles of the field error
 })
 export class FieldError {
   private readonly state = inject(FormIssuesState, { optional: true })
@@ -389,7 +389,7 @@ This table maps each primitive field type to the value in `node.props` and to th
 | `form-destination` | The destination that the editor chose | Draw nothing. The API reads it when a form is sent. |
 | Design field types (`color`, `scheme`, `background`, and others) | see core | [Field types](../core/content-model.md#field-types) |
 
-The languages and countries of the site decide every format. Never write a fixed locale, currency, or time zone into your code. [Dates, numbers, and zones](../core/delivery.md#dates-numbers-and-zones) has the rules.
+The languages and countries of the site decide every format. Never write a fixed locale, currency, or time zone into your code. [Dates, numbers, and zones](../core/delivery/languages-countries.md#dates-numbers-and-zones) has the rules.
 
 - Give `Intl` the whole `context.locale`. A tag such as `de-ch` then formats for that country.
 - Format a date on the server and in the browser with the same time zone, or hydration finds two texts.
@@ -501,7 +501,7 @@ import { SiteLink } from './lib/site-link.ts'
       </div>
     }
   `,
-  ...
+  // ... the styles of the menu item
 })
 export class MenuItem implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
@@ -658,7 +658,7 @@ import { isEditing, textProp } from './lib/props.ts'
       <ng-container *appSlot="'items'; annotated: true" />
     </div>
   `,
-  ...
+  // ... the styles of the menu column
 })
 export class MenuColumn implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
@@ -733,7 +733,7 @@ import { isEditing, textProp } from './lib/props.ts'
       <p class="origin">{{ origin() }} ({{ context().nodeId }})</p>
     }
   `,
-  ...
+  // ... the styles of the quarantine block
 })
 export class Quarantine implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()

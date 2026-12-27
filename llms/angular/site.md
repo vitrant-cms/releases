@@ -33,7 +33,7 @@ English (`en`) and German (`de`) in the table are examples.
 | `non-default` | `/about` | `/de/ueber` |
 | `never` | `/about` | One language per origin |
 
-With `localeParameter` set, the address is `/about?lang=de`. Rules: [Languages](../core/delivery.md#languages).
+With `localeParameter` set, the address is `/about?lang=de`. Rules: [Languages](../core/delivery/languages-countries.md#languages).
 
 Your code needs the language in three places:
 
@@ -97,7 +97,7 @@ import { textProp } from './lib/props.ts'
       <ng-container *appSlot="'locales'; annotated: true" />
     </ul>
   `,
-  ...
+  // ... the styles of the locale switch
 })
 export class LocaleSwitch implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
@@ -189,7 +189,7 @@ type Place = 'current' | 'link' | 'unavailable'
       >
     }
   `,
-  ...
+  // ... the styles of the locale link
 })
 export class LocaleLink implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
@@ -374,7 +374,7 @@ type Place = 'current' | 'link' | 'unavailable'
       >
     }
   `,
-  ...
+  // ... the styles of the country link
 })
 export class CountryLink implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
@@ -400,7 +400,7 @@ export class CountryLink implements BlockInputs {
 }
 ```
 
-A deployment that serves the domain of one country sets the option `country` or `VITRANT_COUNTRY`. The build stops when the country is not listed or has no domain. A build without it serves the address of the site and the countries below paths. See [Countries](../core/delivery.md#countries).
+A deployment that serves the domain of one country sets the option `country` or `VITRANT_COUNTRY`. The build stops when the country is not listed or has no domain. A build without it serves the address of the site and the countries below paths. See [Countries](../core/delivery/languages-countries.md#countries).
 
 Format dates, numbers, and currencies by the language and country of the page, with `Intl`.
 
@@ -461,7 +461,7 @@ import { noticeSentencesOf } from './preview-notice-text.ts'
       </aside>
     }
   `,
-  ...
+  // ... the styles of the preview notice
 })
 export class PreviewNotice {
   readonly place: InputSignal<NotFoundPlace | undefined> = input<NotFoundPlace | undefined>(undefined)
@@ -788,7 +788,7 @@ import { injectSiteSearch, SITE_SEARCH_QUERY } from './lib/site-search.ts'
     </div>
   `,
   styles: `
-    ...
+    /* ... the styles of the search block */
   `,
 })
 export class SearchBlock implements BlockInputs {
@@ -911,7 +911,7 @@ import { injectSiteAddress } from './lib/site-link.ts'
     <input type="search" name="q" autocomplete="off" [id]="boxId()" [attr.placeholder]="placeholder()" />
     <button type="submit">{{ buttonLabel() }}</button>
   `,
-  ...
+  // ... the styles of the search field
 })
 export class SearchField implements BlockInputs {
   readonly node: InputSignal<ProjectedNode> = input.required<ProjectedNode>()
@@ -956,26 +956,26 @@ export class SearchField implements BlockInputs {
         "role": "none"
       }
     },
-...
+// ... the other fields, sections, and block rules of the search page
 ```
 
-See [Site search](../core/delivery.md#site-search).
+See [Site search](../core/delivery/head-and-search.md#site-search).
 
 ### Files
 
-A file entry has its own address, such as `/files/price-list.pdf`. The request handler answers it: it redirects to the asset, or streams it. You write nothing. A large file or a file with the delivery `proxy` streams through `/_vitrant/assets/...`. See [File routes](../core/delivery.md#file-routes). A static output serves no file routes.
+A file entry has its own address, such as `/files/price-list.pdf`. The request handler answers it: it redirects to the asset, or streams it. You write nothing. A large file or a file with the delivery `proxy` streams through `/_vitrant/assets/...`. See [File routes](../core/delivery/pages.md#file-routes). A static output serves no file routes.
 
 An asset link field is different: `context().resolveLink()` gives the asset address, and the browser loads it from `assetBaseUrl`.
 
 ### Redirects
 
-Redirects that Vitrant stores, redirects after a path change, case and trailing slash normalisation, and former language parameters all happen in the request handler. You write nothing. Test them against the built server, not with the client router. See [Redirects](../core/delivery.md#redirects).
+Redirects that Vitrant stores, redirects after a path change, case and trailing slash normalisation, and former language parameters all happen in the request handler. You write nothing. Test them against the built server, not with the client router. See [Redirects](../core/delivery/pages.md#redirects).
 
 ### Sitemap and robots
 
-The handler answers `GET /sitemap.xml` and `GET /robots.txt`. Both use the origin of the site settings (`siteUrl`, or the site record), never the host of the request. `robots.txt` disallows `<base>/_vitrant/` and names the sitemap when the origin is known. To serve your own files, put them in `public/`: static files are served first. See [The sitemap](../core/delivery.md#the-sitemap).
+The handler answers `GET /sitemap.xml` and `GET /robots.txt`. Both use the origin of the site settings (`siteUrl`, or the site record), never the host of the request. `robots.txt` disallows `<base>/_vitrant/` and names the sitemap when the origin is known. To serve your own files, put them in `public/`: static files are served first. See [The sitemap](../core/delivery/pages.md#the-sitemap).
 
-The sitemap of the handler lists pages that are hidden from search engines too. To leave them out, answer `/sitemap.xml` in `src/server.ts` before the handler. Read the entries with `sitemapOf(server.source, server.settings, siteOriginOf(server.settings), server.settings.basePath)` of `@vitrant/angular/server`, filter them, and write the file with `sitemapXmlOf()` of `@vitrant/angular/server`. Filter by `path` for pages that you know, or pass the entries through `indexableEntries()` of [The sitemap](../core/delivery.md#the-sitemap) with `server.source`. This needs `server` of `sharedVitrantServer()` in a constant of its own.
+The sitemap of the handler lists pages that are hidden from search engines too. To leave them out, answer `/sitemap.xml` in `src/server.ts` before the handler. Read the entries with `sitemapOf(server.source, server.settings, siteOriginOf(server.settings), server.settings.basePath)` of `@vitrant/angular/server`, filter them, and write the file with `sitemapXmlOf()` of `@vitrant/angular/server`. Filter by `path` for pages that you know, or pass the entries through `indexableEntries()` of [The sitemap](../core/delivery/pages.md#the-sitemap) with `server.source`. This needs `server` of `sharedVitrantServer()` in a constant of its own.
 
 ### The head
 
@@ -990,13 +990,13 @@ The sitemap of the handler lists pages that are hidden from search engines too. 
 | `ogTitle`, `ogDescription`, `ogImage` | Open Graph tags |
 | `structuredData` | JSON-LD script |
 
-Alternate language links and `x-default` come from the versions of the page. The alternate links, the origin of the canonical link, and the sitemap need the address of the site: **Public address** under **Site address** in the admin, or `VITRANT_SITE_URL`. Without an address the pages have no alternate links, and the sitemap is empty. The build reads **Public address**, so build again after you change it. A draft page gets `noindex, nofollow`. See [The head of a page](../core/delivery.md#the-head-of-a-page).
+Alternate language links and `x-default` come from the versions of the page. The alternate links, the origin of the canonical link, and the sitemap need the address of the site: **Public address** under **Site address** in the admin, or `VITRANT_SITE_URL`. Without an address the pages have no alternate links, and the sitemap is empty. The build reads **Public address**, so build again after you change it. A draft page gets `noindex, nofollow`. See [The head of a page](../core/delivery/head-and-search.md#the-head-of-a-page).
 
 To verify: view the source of a published page. You find the title, the description, the canonical link, and one alternate link per language.
 
 ## Record sources
 
-Read this when an editor must pick a record of your own system, for example a product, in a `record` field. The page shows the current values of the record on each request, and no publish is needed when they change. The example project has a worked example. [core/delivery.md](../core/delivery.md#record-sources) holds the model.
+Read this when an editor must pick a record of your own system, for example a product, in a `record` field. The page shows the current values of the record on each request, and no publish is needed when they change. The example project has a worked example. [core/delivery/records.md](../core/delivery/records.md#record-sources) holds the model.
 
 Do the steps in this order.
 
@@ -1098,7 +1098,7 @@ How it works:
 
 ## Form destinations
 
-Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery.md](../core/delivery.md#a-form-destination-of-the-frontend) holds the model. The example project also has a destination `testbench` and a page `/test-bench`, which testers use. It is a test bench, so do not copy it as a pattern.
+Read this when a form must send its submissions to code of your own frontend, for example to save a reservation in your own system. Your frontend is an extension already when it serves record sources, and it serves form destinations from the same sources file, at the same endpoint, with the same secret. [core/delivery/records.md](../core/delivery/records.md#a-form-destination-of-the-frontend) holds the model. The example project also has a destination `testbench` and a page `/test-bench`, which testers use. It is a test bench, so do not copy it as a pattern.
 
 Do the steps in this order.
 
@@ -1186,11 +1186,11 @@ The manifest declares this support: `prerendered` full, `server-rendered` full, 
 | Publishes show at once, or the page differs per visitor | `server-rendered` |
 | No server at all | Static output |
 
-With `defaultMode: "prerendered"`, a change in Vitrant shows only after a new build. Choose `server-rendered` or `on-demand` when editors expect a publish to show at once. See [Delivery modes](../core/delivery.md#delivery-modes) and [Cache headers and revalidation](../core/delivery.md#cache-headers-and-revalidation).
+With `defaultMode: "prerendered"`, a change in Vitrant shows only after a new build. Choose `server-rendered` or `on-demand` when editors expect a publish to show at once. See [Delivery modes](../core/delivery/modes-and-caching.md#delivery-modes) and [Cache headers and revalidation](../core/delivery/modes-and-caching.md#cache-headers-and-revalidation).
 
 ### The publish webhook and your cache
 
-In the admin, under **Settings, Webhooks**, add a webhook to `https://<your site>/_vitrant/revalidate` with the events `entry.published`, `entry.unpublished`, and `site.redirects-changed`. Add `site.records-changed` when the frontend serves record sources. The admin makes the secret and shows it once. Set it as `VITRANT_WEBHOOK_SECRET` of your server and restart it. A secret with fewer than 16 characters works, and the server warns at start. The server checks the signature and the time, then drops its redirect and route tables for the languages of the call.
+In the admin, under **Settings, Webhooks**, add a webhook to `https://<your site>/_vitrant/revalidate` with the events `entry.published`, `entry.unpublished`, `site.redirects-changed`, and `site.republished`. Add `site.records-changed` when the frontend serves record sources. The admin makes the secret and shows it once. Set it as `VITRANT_WEBHOOK_SECRET` of your server and restart it. A secret with fewer than 16 characters works, and the server warns at start. The server checks the signature and the time, then drops its redirect and route tables for the languages of the call.
 
 For a cache in front, give the handler a `purge` hook. The hook receives the URL paths that changed, with the base path. Never add the base path in the hook.
 
@@ -1212,7 +1212,7 @@ export function createHandler(server: VitrantServer, render: (request: Request) 
 
 `CDN_TOKEN` and the purge address are examples of your CDN. With several server processes, each has its own table cache and a webhook reaches one process. The others read again after `VITRANT_TABLE_TTL_MS`. Your purge hook must reach the cache that all of them share.
 
-The responses carry cache headers and surrogate keys of the content. See [Cache headers and revalidation](../core/delivery.md#cache-headers-and-revalidation).
+The responses carry cache headers and surrogate keys of the content. See [Cache headers and revalidation](../core/delivery/modes-and-caching.md#cache-headers-and-revalidation).
 
 | Answer | Cache rule |
 | --- | --- |
@@ -1253,7 +1253,7 @@ server {
 }
 ```
 
-Set `VITRANT_ASSET_BASE_URL` at build: the static files keep that address. See [Static generation](../core/delivery.md#static-generation).
+Set `VITRANT_ASSET_BASE_URL` at build: the static files keep that address. See [Static generation](../core/delivery/modes-and-caching.md#static-generation).
 
 ### The not-found pages
 
@@ -1266,7 +1266,7 @@ Set `VITRANT_ASSET_BASE_URL` at build: the static files keep that address. See [
 
 A prerendered page is still served while the content source is down.
 
-The deadline, the pause, and the recovery are the same for every frontend: see [core/delivery.md](../core/delivery.md#behaviour-when-vitrant-is-down). On Angular, the last good copy is a prerendered page, and the redirect and route tables the server read before. The tables live in the memory of the process. After a restart, every page that is not prerendered answers 503 until Vitrant answers. Menus and settings that cannot be read give no menu and the defaults. During the outage the log names the outage once, and it does not warn about the menus and the settings of each page.
+The deadline, the pause, and the recovery are the same for every frontend: see [core/delivery/production.md](../core/delivery/production.md#behaviour-when-vitrant-is-down). On Angular, the last good copy is a prerendered page, and the redirect and route tables the server read before. The tables live in the memory of the process. After a restart, every page that is not prerendered answers 503 until Vitrant answers. Menus and settings that cannot be read give no menu and the defaults. During the outage the log names the outage once, and it does not warn about the menus and the settings of each page.
 
 Each request reads in its own scope: the request handler and the server render of the page share one. A read without an answer fails the other reads of that request at once, and the requests of other visitors go on. `VITRANT_READ_DEADLINE_MS` sets the deadline. The Vitrant builder sets `VITRANT_ANGULAR_BUILD=1` while it builds and prerenders, so those reads wait 30 seconds.
 
@@ -1281,7 +1281,7 @@ curl -sI http://localhost:4000/articles/first | grep -i cache-control
 
 Read this when editors show blocks to some visitors only, or run an experiment.
 
-Editors set audiences and experiments in the admin. The published page then holds a table of rules. Your server decides the page for each request. Your blocks get a normal page: a hidden block is not in it. See [Rules about the visitor](../core/delivery.md#rules-about-the-visitor).
+Editors set audiences and experiments in the admin. The published page then holds a table of rules. Your server decides the page for each request. Your blocks get a normal page: a hidden block is not in it. See [Rules about the visitor](../core/delivery/visitor-rules.md#rules-about-the-visitor).
 
 | Where | What is decided |
 | --- | --- |
@@ -1325,7 +1325,7 @@ To verify: set the secret, publish a page with an experiment, and load it in a p
 
 A visitor goes into a part only with consent, and the default is no. `ng add` writes `visitorOptions` as `{}`, so no visitor goes into a part until you do these four steps. Set `VITRANT_ASSIGNMENT_CONSENT_COOKIE` when the site asks visitors for consent before it puts them into a part of an experiment. The cookie banner shows only then. Ask the user for the look and the words of the banner, or for the consent tool that the site has. The cookie `site_consent` with the value `yes` is an example.
 
-1. The store. Save the module of [core/delivery.md](../core/delivery.md#consent) as `src/app/vitrant/consent-cookie.ts`, and import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/angular` in place of `@vitrant/core`.
+1. The store. Save the module of [core/delivery/visitor-rules.md](../core/delivery/visitor-rules.md#consent) as `src/app/vitrant/consent-cookie.ts`, and import `createSessionConsent` and `VitrantConsentHook` from `@vitrant/angular` in place of `@vitrant/core`.
 2. The banner. It shows only when `VITRANT_ASSIGNMENT_CONSENT_COOKIE` is set where the page renders: at the build for a prerendered page, and at the start of the server for every other page. The adapter does not read this variable. It is the switch of your project, so a site without experiments shows no banner. The server hands its answer to the browser in the transfer state. Save as `src/app/vitrant/consent-banner.ts`:
 
 ```ts file=src/app/vitrant/consent-banner.ts
@@ -1351,10 +1351,23 @@ export function injectAsksForConsent(): boolean {
 }
 ```
 
-   Add `provideConsentBanner(process.env)` to the providers of `app.config.server.ts`, see [The application providers](setup.md#the-application-providers). The banner has no look of its own. Save as `src/app/components/cookie-banner.ts`:
+   Add `provideConsentBanner(process.env)` to the providers of `app.config.server.ts`, see [The application providers](setup.md#the-application-providers). The sample has no look. Two rules of the banner are not look: give the host element `app-cookie-banner` `display: block`, `position: sticky` and `inset-block-end: 0`, with `display: flex`, `flex-direction: column` and `min-block-size: 100dvh` on `app-root` and `margin-block-start: auto` on the banner, so it stays at the bottom of the window, also on a short page, and leaves room at the end of the page, and give both answers the same weight. A sticky banner can cover the control that has the focus, so the sample keeps the height of the banner in `--cookie-banner-height` on `html` while it shows. Give `:root` the rule `scroll-padding-block-end: calc(var(--cookie-banner-height, -0.5rem) + 0.5rem)`. The 0.5rem keeps the focus ring of the control clear of the banner, and without a banner the sum is 0. The padding applies to the two answers of the banner too, so give them `scroll-margin-block-end: calc(-0.5rem - var(--cookie-banner-height, 0px))`. Without this rule, a focus on an answer scrolls the page. The question names everything that a yes allows: the other version of an offer and the embeds. After an answer the focus moves to `main`. Save as `src/app/components/cookie-banner.ts`:
 
 ```ts file=src/app/components/cookie-banner.ts
-import { afterNextRender, Component, type InputSignal, input, signal, type WritableSignal } from '@angular/core'
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  type ElementRef,
+  effect,
+  type InputSignal,
+  inject,
+  input,
+  type Signal,
+  signal,
+  viewChild,
+  type WritableSignal,
+} from '@angular/core'
 import { injectAsksForConsent } from '../vitrant/consent-banner.ts'
 import { asksForConsent, storeConsent } from '../vitrant/consent-cookie.ts'
 
@@ -1362,7 +1375,7 @@ import { asksForConsent, storeConsent } from '../vitrant/consent-cookie.ts'
   selector: 'app-cookie-banner',
   template: `
     @if (shown()) {
-      <aside>
+      <aside #banner [attr.aria-label]="label()">
         <p>{{ question() }}</p>
         <button type="button" (click)="answer(true)">{{ yes() }}</button>
         <button type="button" (click)="answer(false)">{{ no() }}</button>
@@ -1371,46 +1384,95 @@ import { asksForConsent, storeConsent } from '../vitrant/consent-cookie.ts'
   `,
 })
 export class CookieBanner {
+  readonly label: InputSignal<string> = input.required<string>()
   readonly question: InputSignal<string> = input.required<string>()
   readonly yes: InputSignal<string> = input.required<string>()
   readonly no: InputSignal<string> = input.required<string>()
   protected readonly shown: WritableSignal<boolean> = signal(false)
+  private readonly banner: Signal<ElementRef<HTMLElement> | undefined> = viewChild<ElementRef<HTMLElement>>('banner')
   private readonly asked = injectAsksForConsent()
+  private observer: ResizeObserver | undefined
 
   constructor() {
     afterNextRender(() => this.shown.set(this.asked && asksForConsent()))
+    effect(() => {
+      const element = this.banner()?.nativeElement
+      if (element) {
+        this.reserveRoom(element)
+      } else {
+        this.releaseRoom()
+      }
+    })
+    inject(DestroyRef).onDestroy(() => this.releaseRoom())
   }
 
   /**
-   * Stores the answer of the visitor and closes the banner.
+   * Keeps the height of the banner in `--cookie-banner-height` of the page, so the page scrolls a focused control above the banner.
+   */
+  private reserveRoom(element: HTMLElement): void {
+    this.releaseRoom()
+    const measure = (): void =>
+      document.documentElement.style.setProperty('--cookie-banner-height', `${element.getBoundingClientRect().height}px`)
+    measure()
+    this.observer = new ResizeObserver(measure)
+    this.observer.observe(element)
+  }
+
+  /**
+   * Stops the measure and removes `--cookie-banner-height` from the page.
+   */
+  private releaseRoom(): void {
+    if (!this.observer) {
+      return
+    }
+    this.observer.disconnect()
+    this.observer = undefined
+    document.documentElement.style.removeProperty('--cookie-banner-height')
+  }
+
+  /**
+   * Stores the answer of the visitor, closes the banner, and moves the focus to the content without a scroll.
    */
   protected answer(given: boolean): void {
     storeConsent(given)
     this.shown.set(false)
+    document.getElementById('main')?.focus({ preventScroll: true })
   }
 }
 ```
 
-   Add `CookieBanner` to the `imports` of `App`, and write it after `<router-outlet />`. These words are examples. Take them from your words in the language of the page. File `src/app/app.ts`:
+   Add `CookieBanner` to the `imports` of `App`, and write it after `<router-outlet />`. `App` reads the words from `SiteCopy` of [The layout](page.md#the-layout) in the language of the page, so the banner of a German page asks in German. Add `cookieLabel`, `cookieQuestion`, `cookieYes` and `cookieNo` to `SiteCopy`. The words are examples: write them in your own words. File `src/app/app.ts`:
 
 ```ts file=src/app/app.ts
-import { Component } from '@angular/core'
+import { Component, computed, type Signal } from '@angular/core'
 import { RouterOutlet } from '@angular/router'
 import { CookieBanner } from './components/cookie-banner.ts'
+import { injectPageLocale } from './components/page-locale.ts'
+import { injectDefaultLanguage } from './copy/default-language.ts'
+import { type SiteCopy, siteCopy } from './copy/site-copy.ts'
 
 @Component({
   imports: [RouterOutlet, CookieBanner],
   selector: 'app-root',
   templateUrl: './app.html',
 })
-export class App {}
+export class App {
+  private readonly locale: Signal<string> = injectPageLocale()
+  private readonly defaultLanguage = injectDefaultLanguage()
+  protected readonly copy: Signal<SiteCopy> = computed(() => siteCopy(this.locale(), this.defaultLanguage))
+}
 ```
 
    File `src/app/app.html`:
 
 ```html file=src/app/app.html
 <router-outlet />
-<app-cookie-banner question="May we set cookies for videos, maps, and page tests?" yes="Yes" no="No" />
+<app-cookie-banner
+  [label]="copy().cookieLabel"
+  [question]="copy().cookieQuestion"
+  [yes]="copy().cookieYes"
+  [no]="copy().cookieNo"
+/>
 ```
 
 3. The server. File `src/app/vitrant/visitor-options.ts`:
@@ -1474,9 +1536,9 @@ server.settings.sites === undefined ? provideVitrantServer(server) : provideVitr
 
 `VITRANT_SITE_OVERRIDES` maps a host that is not in a record, such as a staging host: `{"staging.example.com":"my-site"}` or `{"staging.example.com":{"siteId":"my-site","country":"at"}}`.
 
-The webhook of a site can call an internal address, such as `http://site:4000/_vitrant/revalidate`. Use the root path, not the prefix of a site. The server reads one `VITRANT_WEBHOOK_SECRET`, and the admin makes a different secret for each webhook. So today only the calls of one webhook pass, and the calls of the others answer 401. This is a limit of the product. See [core/delivery.md](../core/delivery.md#one-webhook-secret-for-several-sites). The server reads the site from the signed body. An unknown site answers 404 `The call names no site this deployment serves.` The `purge` hook of `createVitrantSiteHandler()` gets a second argument `{ siteId, prefix, origin? }` and can be called once for each address of the site. Its paths already start with the prefix of the site, so never add it.
+The webhook of a site can call an internal address, such as `http://site:4000/_vitrant/revalidate`. Use the root path, not the prefix of a site. The server reads one `VITRANT_WEBHOOK_SECRET`, and the admin makes a different secret for each webhook. So today only the calls of one webhook pass, and the calls of the others answer 401. This is a limit of the product. See [core/delivery/several-sites.md](../core/delivery/several-sites.md#one-webhook-secret-for-several-sites). The server reads the site from the signed body. An unknown site answers 404 `The call names no site this deployment serves.` The `purge` hook of `createVitrantSiteHandler()` gets a second argument `{ siteId, prefix, origin? }` and can be called once for each address of the site. Its paths already start with the prefix of the site, so never add it.
 
-Sample sets: a path below `/_vitrant/samples/` belongs to no site. The step returns `free`. A project that serves sample content mounts its own route after the step. See [Several sites](../core/delivery.md#several-sites).
+Sample sets: a path below `/_vitrant/samples/` belongs to no site. The step returns `free`. A project that serves sample content mounts its own route after the step. See [Several sites](../core/delivery/several-sites.md#several-sites).
 
 To verify: request the same path with two `Host` headers and compare.
 

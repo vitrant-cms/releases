@@ -2,7 +2,7 @@
 
 > How to build a website frontend that Vitrant controls: blocks, templates, delivery, visual editing, and deploy. The files match the installed version of the package that ships them. Package code is minified and is not a source.
 
-These files match the version 0.37.0 of the `@vitrant` packages. A project that has a package installed reads `node_modules/@vitrant/<package>/llms/` instead, because those files match the installed version.
+These files match the version 0.38.0 of the `@vitrant` packages. A project that has a package installed reads `node_modules/@vitrant/<package>/llms/` instead, because those files match the installed version.
 
 The stacks, with their package, the file to read first, and the AGENTS.md template:
 
@@ -22,7 +22,19 @@ Read the overview first. Then read the files of your stack: the first one, and e
 ## Core
 
 - [Content model](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/content-model.md): which fields, slots, templates, collections, menus, settings, header, and footer exist, how the manifest works, and which schema changes are safe.
-- [Delivery](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery.md): where content comes from, addresses, languages, countries, caching, redirects, head, search, forms, visitor rules, several sites, and environment variables.
+- Delivery files, for every stack. Read the one your task needs:
+  - [Sources](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/sources.md): where content comes from: the content source, the snapshot, menus, settings, and the read routes.
+  - [Addresses](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/addresses.md): the base path, canonical paths, and how a request becomes a page.
+  - [Languages and countries](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/languages-countries.md): the language and country switch, redirects between address forms, dates, numbers, and zones.
+  - [Modes and caching](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/modes-and-caching.md): delivery modes, cache headers, the webhook, and static generation.
+  - [Pages](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/pages.md): the page state, not found, file routes, redirects, and the sitemap.
+  - [Head and search](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/head-and-search.md): the head of a page and site search.
+  - [Rendering](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/rendering.md): rich text, tables, images, links, embeds, and the block context.
+  - [Records](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/records.md): record sources and the development connection.
+  - [Forms](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/forms.md): block types, the relay, destinations, and messages.
+  - [Visitor rules](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/visitor-rules.md): signals, consent, experiments, and the cache rule.
+  - [Several sites](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/several-sites.md): one deployment for several sites.
+  - [Production](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/delivery/production.md): environment variables, options, logs, and upgrades.
 - [Extensions](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/extensions.md): how to build a connected extension in any language: the description, the signed calls, record sources, form destinations, events, writes, the development connection, the check command, and marked examples.
 - [Import](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/import.md): how a script creates, finds, updates, and publishes entries with all their fields over the write API, with the API key it needs.
 - [Editing](https://raw.githubusercontent.com/vitrant-cms/releases/main/llms/core/editing.md): edit mode, annotations, inline editing, previews, and what the frontend does for every Vitrant control.

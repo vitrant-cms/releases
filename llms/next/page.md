@@ -322,7 +322,7 @@ export default function HeaderMenu(props: HeaderMenuProps): ReactNode {
 
 - Hide the list behind the button in your CSS only on a narrow screen and only when scripts run, with `@media (scripting: enabled)`. Show it when `data-open` is `true`.
 
-Save as `src/components/SiteFooter.tsx`. The `...` line stands for one sentence under the menu, such as what the shop does. Ask the user for it, or leave it out.
+Save as `src/components/SiteFooter.tsx`. The gap comment stands for one sentence under the menu, such as what the shop does. Ask the user for it, or leave it out.
 
 ```tsx file=src/components/SiteFooter.tsx
 import type { ReactNode } from 'react'
@@ -348,7 +348,7 @@ export default function SiteFooter(props: SiteFooterProps): ReactNode {
             <ul className={styles['menu']}>{props.menu}</ul>
           </nav>
         )}
-        ...
+        /* ... the footer line under the menu */
       </div>
     </footer>
   )
@@ -692,7 +692,7 @@ export interface SiteCopy {
   readonly mainNavigation: string
   readonly menuButton: string
   readonly footerNavigation: string
-  ...
+  // ... the other sentences of the shell, as in the sample file
   readonly previewLabel: string
   readonly previewDraft: string
   readonly previewOf: (launch: string) => string
@@ -716,6 +716,7 @@ export interface SiteCopy {
   readonly errorText: string
   readonly errorRetry: string
   readonly homeLink: string
+  readonly cookieLabel: string
   readonly cookieQuestion: string
   readonly cookieYes: string
   readonly cookieNo: string
@@ -726,7 +727,7 @@ const ENGLISH: SiteCopy = {
   mainNavigation: 'Main',
   menuButton: 'Menu',
   footerNavigation: 'Footer',
-  ...
+  // ... the footer line and the other sentences of the shell
   previewLabel: 'Preview',
   previewDraft: 'This is a draft. Visitors do not see it yet.',
   previewOf: (launch) => `Preview of ${launch}.`,
@@ -751,9 +752,11 @@ const ENGLISH: SiteCopy = {
   errorText: 'The page did not load. Try again. If it keeps failing, come back later.',
   errorRetry: 'Try again',
   homeLink: 'Go to the home page',
-  cookieQuestion: 'May this site use cookies to test page variants and to load external content?',
-  cookieYes: 'Yes',
-  cookieNo: 'No',
+  cookieLabel: 'Cookies',
+  cookieQuestion:
+    'This site needs a cookie to show you another version of an offer and to load embedded content, such as videos and maps. Do you allow it?',
+  cookieYes: 'Allow',
+  cookieNo: 'Refuse',
 }
 
 const GERMAN: SiteCopy = {
@@ -761,7 +764,7 @@ const GERMAN: SiteCopy = {
   mainNavigation: 'Hauptmenü',
   menuButton: 'Menü',
   footerNavigation: 'Fußzeile',
-  ...
+  // ... the footer line and the other sentences of the shell
   previewLabel: 'Vorschau',
   previewDraft: 'Das ist ein Entwurf. Besucher sehen ihn noch nicht.',
   previewOf: (launch) => `Vorschau von ${launch}.`,
@@ -787,9 +790,11 @@ const GERMAN: SiteCopy = {
   errorText: 'Die Seite wurde nicht geladen. Versuch es noch einmal. Wenn es weiter nicht klappt, komm später wieder.',
   errorRetry: 'Noch einmal versuchen',
   homeLink: 'Zur Startseite',
-  cookieQuestion: 'Darf diese Website Cookies setzen, um Seitenvarianten zu testen und externe Inhalte zu laden?',
-  cookieYes: 'Ja',
-  cookieNo: 'Nein',
+  cookieLabel: 'Cookies',
+  cookieQuestion:
+    'Diese Website braucht ein Cookie, um dir eine andere Version eines Angebots zu zeigen und um eingebettete Inhalte wie Videos und Karten zu laden. Erlaubst du das?',
+  cookieYes: 'Erlauben',
+  cookieNo: 'Ablehnen',
 }
 
 const COPIES: Readonly<Record<string, SiteCopy>> = { en: ENGLISH, de: GERMAN }
@@ -803,7 +808,7 @@ export function siteCopy(locale: string): SiteCopy {
 }
 ```
 
-- The `...` lines stand for `footerLine`, the sentence under the footer menu, in the interface and in each language.
+- The gap comments stand for `footerLine`, the sentence under the footer menu, in the interface and in each language.
 - `languageOf()` takes the language of a tag, so `de-at` reads the German sentences.
 - A language without an entry gets English. When the default language of the site is not English, return the entry of that language in the last step.
 - In the mode `by-address`, write an entry for every language of every site.
@@ -1178,7 +1183,7 @@ import CookieBanner from '../components/CookieBanner.tsx'
 import SiteProviders from '../components/SiteProviders.tsx'
 import SkipLink from '../components/SkipLink.tsx'
 import { siteCopy } from '../copy/site-copy.ts'
-...
+// ... the import of the shared token styles
 import '../styles/site.css'
 
 export interface RootLayoutProps {
@@ -1198,7 +1203,7 @@ export default function RootLayout(props: RootLayoutProps): ReactNode {
         <SkipLink label={copy.skipLink} />
         <SiteProviders>{props.children}</SiteProviders>
         {process.env['VITRANT_ASSIGNMENT_CONSENT_COOKIE'] === undefined ? null : (
-          <CookieBanner question={copy.cookieQuestion} yes={copy.cookieYes} no={copy.cookieNo} />
+          <CookieBanner label={copy.cookieLabel} question={copy.cookieQuestion} yes={copy.cookieYes} no={copy.cookieNo} />
         )}
       </body>
     </html>
