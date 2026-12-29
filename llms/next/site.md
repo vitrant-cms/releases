@@ -1155,7 +1155,7 @@ A page with rules about the visitor is decided on each request, whatever its mod
 
 1. Open the site settings, then **Webhooks**.
 2. In the card **Add a webhook**, enter `https://www.example.com/_vitrant/revalidate` as **URL** and press **Add webhook**. With a `basePath`, the URL holds it, such as `https://www.example.com/shop/_vitrant/revalidate`.
-3. Keep the default events: **A page goes live**, **A page goes off the site**, **Languages change**, **Redirects change**. A frontend with record sources also needs `site.records-changed` in the events of the subscription.
+3. Keep the default events: **A page goes live**, **A page goes off the site**, **Languages change**, **Redirects change**, **Pages published again after a model change**. A frontend with record sources also needs `site.records-changed` in the events of the subscription.
 4. Copy the secret. The admin shows it once.
 5. Set it as `VITRANT_WEBHOOK_SECRET` in the environment of the server and restart it. A secret of fewer than 16 characters works, and the server warns. Use 16 or more random characters.
 6. Press **Send test**, then **Show deliveries**. The delivery succeeds.

@@ -28,7 +28,7 @@ A schema that is not valid, a block without a component, or a lint error stops t
 
 `ng serve` runs `@vitrant/angular:dev-server`. It creates a missing block or template folder, writes the same files, watches the block and template folders, and writes them again 150 ms after a change. It also pushes the manifest after a change when the sync is on: the API is on this machine, or `VITRANT_SYNC_MANIFEST=true`. Set `VITRANT_MANIFEST_TOKEN` for that.
 
-For a remote development API, set `VITRANT_SYNC_MANIFEST=true` or set `syncManifest: true` in the development builder. On save, the API activates a compatible schema immediately. The visible admin follows it at its next five-second check. The dev server reloads components in the preview frame. If the API refuses a change, the terminal lists the blockers, and the previous manifest stays active.
+For a remote development API, set `VITRANT_SYNC_MANIFEST=true` or set `syncManifest: true` in the development builder. On save, the API activates a compatible schema immediately. The visible admin follows it within a few seconds. The dev server reloads components in the preview frame. If the API refuses a change, the terminal lists the blockers, and the previous manifest stays active.
 
 The dev server excludes the `@vitrant` packages, `cookie`, and `zod` from prebundling. You do not configure this.
 

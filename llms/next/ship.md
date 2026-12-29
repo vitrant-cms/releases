@@ -26,7 +26,7 @@ The manifest is the list of your blocks and templates. The admin builds its edit
 
 A schema file must be loadable by Node alone: import only types, `@vitrant/react`, and your own plain files with their `.ts` extension. No path aliases, no CSS, no components.
 
-`next dev` sends the manifest after every schema change when `apiUrl` is a loopback address. For a remote development API, set `VITRANT_SYNC_MANIFEST=true` or set `syncManifest: true` in `withVitrant`. On save, the API activates a compatible schema immediately. The visible admin follows it at its next five-second check. The dev server reloads components in the preview frame. If the API refuses a change, the terminal lists the blockers. The previous manifest stays active.
+`next dev` sends the manifest after every schema change when `apiUrl` is a loopback address. For a remote development API, set `VITRANT_SYNC_MANIFEST=true` or set `syncManifest: true` in `withVitrant`. On save, the API activates a compatible schema immediately. The visible admin follows it within a few seconds. The dev server reloads components in the preview frame. If the API refuses a change, the terminal lists the blockers. The previous manifest stays active.
 
 ### Push the manifest
 

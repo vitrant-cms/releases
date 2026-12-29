@@ -30,7 +30,7 @@ VITRANT_PUSH_MANIFEST=true VITRANT_MANIFEST_TOKEN=<token> VITRANT_API_URL=https:
 
 To build without the API, set `locales`, `defaultLocale`, and `localePrefix` in the options.
 
-`nuxt dev` sends the manifest after every schema change when the API is on this machine. For a remote development API, set `VITRANT_SYNC_MANIFEST=true` or set `syncManifest: true` in the Nuxt module. On save, the API activates a compatible schema immediately. The visible admin follows it at its next five-second check. The dev server reloads components in the preview frame. If the API refuses a change, the terminal lists the blockers. The previous manifest stays active.
+`nuxt dev` sends the manifest after every schema change when the API is on this machine. For a remote development API, set `VITRANT_SYNC_MANIFEST=true` or set `syncManifest: true` in the Nuxt module. On save, the API activates a compatible schema immediately. The visible admin follows it within a few seconds. The dev server reloads components in the preview frame. If the API refuses a change, the terminal lists the blockers. The previous manifest stays active.
 
 ### The promotion gate
 

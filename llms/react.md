@@ -156,7 +156,7 @@ Read this when you set up the machine and Vitrant.
 | React Router | 8, framework mode with `ssr: true` |
 | Vite | 8 |
 | TypeScript | 6.0 |
-| `@vitrant/react` and `@vitrant/devkit` | 0.38.0 |
+| `@vitrant/react` and `@vitrant/devkit` | 0.39.0 |
 
 You need these values from Vitrant.
 
@@ -218,8 +218,8 @@ Create an empty folder and go into it. Write `package.json`. A gap, a comment th
 Add the packages of Vitrant at the version of the [requirements](#requirements). The list holds `isbot` because the default server entry of React Router needs it, and React Router adds it to `package.json` itself when it is missing.
 
 ```bash
-pnpm add --save-exact @vitrant/react@0.38.0
-pnpm add --save-exact --save-dev @vitrant/devkit@0.38.0
+pnpm add --save-exact @vitrant/react@0.39.0
+pnpm add --save-exact --save-dev @vitrant/devkit@0.39.0
 ```
 
 ```json file=tsconfig.json

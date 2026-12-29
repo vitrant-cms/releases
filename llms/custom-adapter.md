@@ -1808,13 +1808,12 @@ To verify, open a page in the admin, right-click a block, and press Ctrl+S or Cm
 
 Read this part when two editors work on one page.
 
-The session draws the carets and selections of colleagues. It adds a layer to `body` with its own style element. The name label hides after 2400 ms without movement.
+The session draws the carets and the selected text of colleagues. It adds a layer to `body` with its own style element. When the admin accepts the capability `caret-places`, the session sends the places of the carets, and the admin draws the names. The admin also sends how the caret looks (`vitrant.presence.bar`). The session checks these values and applies them. With an older admin the session draws the names too, and a caret 2 pixels wide. The name shows when a colleague arrives in a text, jumps, or goes on after a rest of 2400 ms. While they type on, it hides after 2400 ms.
 
 A caret shows when all of these are true:
 
 - The field is an inline field with its annotation on the page.
-- The cursor of the colleague is in the first block of the value.
-- This editor does not type in the same field.
+- The page renders the block of the value that holds the cursor of the colleague.
 
 Your adapter does nothing for it. Keep field elements stable, and call `reportRendered()` after each render, so the layer moves the carets. `session.store.state.presence` holds the participants by channel, when your edit page wants to show them itself. Each participant has `userId`, `displayName`, `colour`, `selection?`, and `state`.
 
@@ -2930,7 +2929,10 @@ You need this package for names and origin rules. The session sends and reads th
 | `vitrant.status.error` | page to admin | `code`, `message`, `occurrenceId?` |
 | `vitrant.status.unknown-block` | page to admin | `type`, `occurrenceIds` |
 | `vitrant.presence.update` | admin to page | `channel`, `participants` |
+| `vitrant.presence.carets` | page to admin | `carets`: `userId`, `occurrenceId`, `field`, `nameTurn`, `rect`. A `nameTurn` of 0 hides the name. `own` is optional: the box of the caret of the person at this page while a name shows. Only with the capability `caret-places` |
+| `vitrant.presence.bar` | admin to page | `width`, `corners`, `ringWidth`, `ringColour`, `zoom`, all optional. How the caret of a colleague looks. Only with the capability `caret-places` |
 | `vitrant.scroll.reveal` | admin to page | `occurrenceId`, `field?`, `margin?` |
+| `vitrant.scroll.to` | admin to page | `x`, `y` in CSS pixels. Only with the capability `page-scroll` |
 | `vitrant.parts.progress` | page to admin | `PartsProgress`: `revision`, `drawn`, `total`, `complete` |
 | `vitrant.parts.focus` | admin to page | `PartsFocus`: `selected`, `hold` |
 | `vitrant.inline.start` | admin to page | `occurrenceId`, `field`, `multiline?` |
@@ -2961,8 +2963,8 @@ Every message is an envelope `{ protocol, type, id, payload, replyTo? }`.
 | `parseMessage(input, { protocol? }?)` | `kind`: `message`, `unsupported-protocol`, `unknown-type`, `invalid-payload`, `not-an-envelope`. |
 | `isMessageOfType(message, type)` | Narrows the type. |
 | `negotiate(offer, { versions?, capabilities })` | The admin side of the handshake, for tests. |
-| `CAPABILITIES` | `inline-text`, `rects`, `pointer`, `presence`, `viewport-resize`, `drag`, `text-cursor`, `context-menu`, `keys`, `entry-properties`, `page-area`, `experiments`, `settings`, `board`, `placeholders`, `page-header`, `page-parts`, `list-edits`, `shared-text`. |
-| `PRESENCE_CAPABILITY`, `TEXT_CURSOR_CAPABILITY`, `CONTEXT_MENU_CAPABILITY`, `KEYS_CAPABILITY`, `ENTRY_PROPERTIES_CAPABILITY`, `PAGE_AREA_CAPABILITY`, `EXPERIMENTS_CAPABILITY`, `SETTINGS_CAPABILITY`, `BOARD_CAPABILITY`, `PLACEHOLDERS_CAPABILITY`, `PAGE_HEADER_CAPABILITY`, `PAGE_PARTS_CAPABILITY`, `LIST_EDITS_CAPABILITY`, `SHARED_TEXT_CAPABILITY` | One constant for each of these capabilities. |
+| `CAPABILITIES` | `inline-text`, `rects`, `pointer`, `presence`, `viewport-resize`, `drag`, `text-cursor`, `context-menu`, `keys`, `entry-properties`, `page-area`, `experiments`, `settings`, `board`, `placeholders`, `page-header`, `page-parts`, `list-edits`, `shared-text`, `page-scroll`, `caret-places`. |
+| `PRESENCE_CAPABILITY`, `TEXT_CURSOR_CAPABILITY`, `CONTEXT_MENU_CAPABILITY`, `KEYS_CAPABILITY`, `ENTRY_PROPERTIES_CAPABILITY`, `PAGE_AREA_CAPABILITY`, `EXPERIMENTS_CAPABILITY`, `SETTINGS_CAPABILITY`, `BOARD_CAPABILITY`, `PLACEHOLDERS_CAPABILITY`, `PAGE_HEADER_CAPABILITY`, `PAGE_PARTS_CAPABILITY`, `LIST_EDITS_CAPABILITY`, `SHARED_TEXT_CAPABILITY`, `PAGE_SCROLL_CAPABILITY`, `CARET_PLACES_CAPABILITY` | One constant for each of these capabilities. |
 | `ANNOTATION_ATTRIBUTES`, `OCCURRENCE_SELECTOR`, `annotationSelector(occurrenceId, field?)`, `slotSelector(occurrenceId, slot)`, `escapeSelectorValue(value)` | Annotation names and CSS selectors. |
 | `FORWARDED_KEYS`, `FORWARDED_ALT_CODE`, `isForwardedKey(event)`, `MAX_PASTE_LENGTH` | Key forwarding. |
 | `HANDSHAKE_REJECT_REASONS`, `INLINE_END_REASONS`, `CONTEXT_MENU_SOURCES`, `PAGE_AREAS`, `SURFACES` | Allowed values. |

@@ -139,7 +139,11 @@ Read this when the script changes an entry that it created before. Read the entr
 | `root` | `properties`, `root`, or both | The whole list of top-level blocks |
 | `baseVersion` | no | The `version` of the entry that the script read last. Send it. Without it, the call replaces the whole draft, also what an editor did not save yet |
 
-A part that the body leaves out stays as it is. `properties` follows the rules of the create call. A key that the template does not declare is refused, unless the entry holds it already. A value that the entry holds already and that does not change passes as it is.
+A part that the body leaves out stays as it is.
+
+The languages of one page hold the same blocks. When a page has more than one language, a `root` that adds, moves, removes, or hides a block changes the blocks of every language. The API key needs a role and sites that reach every language of the page, else the call answers 403 `layout-needs-every-language`. Keep the `id` and the `layoutId` of each block that you read. This is the safest way. A block without a `layoutId` takes the one of the block with the same `id`, else of the block with the same type at the same place. Thus a block with a new id at the same place keeps its link to the other languages. When you move blocks and also give them new ids, Vitrant can link the wrong blocks. A key that cannot change every language must keep the ids, because a new id answers 403.
+
+`properties` follows the rules of the create call. A key that the template does not declare is refused, unless the entry holds it already. A value that the entry holds already and that does not change passes as it is.
 
 The answer is 200 with `{ entry, version, changed, operations }`. `version` is the new version. An editor who has the entry open sees the change at once.
 
@@ -178,6 +182,7 @@ Every error answers `{ "error": { "code": "<code>", "message": "<sentence>" } }`
 | 401 `unauthenticated` | The request has no key | Send the key as `Authorization: Bearer <key>`. Do not retry in a loop |
 | 401 `api-key-invalid` | The key was removed, or it was never made. The sentence does not say which | Ask the administrator for a new key. Do not retry in a loop |
 | 403 `forbidden` | The role or the sites of the API key do not allow the call | Ask the administrator for a key with the role and the site |
+| 403 `layout-needs-every-language` | `root` changes the blocks of a page, and the key cannot change every language of it | Send the block `id` and `layoutId` that you read, or use a key that reaches every language |
 | 404 `entry-not-found` | No entry has this id, for example because someone deleted it | Check the id. List the entries of the site again |
 | 409 `path-taken` | Another entry of the site uses the path in this language | Choose another path, or update the entry that holds it |
 | 409 `version-conflict` | The entry changed since the `baseVersion`, for example because an editor saved it | Do not send the update again. Tell the user which entry an editor changed |

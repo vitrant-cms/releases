@@ -59,7 +59,7 @@ Read this when you choose versions or prepare Vitrant before you create the proj
 | pnpm | 11 or later | Any package manager works. The commands in these files use pnpm |
 | `next` | `~16.4.5` | See the reason below |
 | `react`, `react-dom` | `^19.2.0` | The version that `create-next-app` writes fits |
-| `@vitrant/react` | 0.38.0 | The version these docs describe. It ships these files |
+| `@vitrant/react` | 0.39.0 | The version these docs describe. It ships these files |
 | `@vitrant/devkit` | The version of `@vitrant/react` | Only for the lint script in CI |
 | The Vitrant install | The release that ships these packages | [core/overview.md](../core/overview.md#versions-and-compatibility) |
 

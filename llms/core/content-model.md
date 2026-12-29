@@ -48,11 +48,12 @@ Vitrant stores every piece of content as an entry. Your frontend does not read s
 
 ### The node
 
-A node is one stored block.
+A node is one stored block. The languages of one page hold the same blocks, in the same order and nesting, with the same `conditions`. Their field values are their own.
 
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `id` | string | Stays the same for the life of the block. |
+| `layoutId` | string, optional | The id the block has in every language of its page. Absent means `id`. Vitrant writes it. |
 | `type` | string | The block type of the schema, or `ref` for a placed variant. |
 | `schemaVersion` | number | The block schema version that the node was written for. |
 | `props` | object | The field values by field key. |

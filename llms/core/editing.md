@@ -92,7 +92,7 @@ Change as little as possible in edit mode. The editor must see the page that the
 
 ### The edit frame
 
-The edit frame is the part of your project that draws what surrounds the blocks on the edit page. It receives `kind`, `template`, `locale`, `route`, and `properties`. Render your site header and footer in it, and render a menu entry inside the header or the footer where it lives. Without an edit frame, the editor sees the blocks only, without the site styles around them.
+The edit frame is the part of your project that draws what surrounds the blocks on the edit page. It receives `kind`, `template`, `locale`, `route`, and `properties`. `route` is the address of the page at the moment the admin loaded it. When another person changes the address, the page does not load again. Render your site header and footer in it, and render a menu entry inside the header or the footer where it lives. Without an edit frame, the editor sees the blocks only, without the site styles around them.
 
 The frame has no annotation, so the editor cannot select it. Read the frontend settings and the menus in a reactive way, because the editor changes the draft settings while the page is open.
 
@@ -194,7 +194,7 @@ Leave a field in the panel when the page does not show its value as the text of 
 
 ### What the editor sees
 
-- The first click selects the block. The second click on a text starts to type.
+- The first click selects the block. The second click on a text starts to type, with the caret where the editor clicked. A double click also marks the word.
 - A click on an empty inline field selects the block and starts to type at once.
 - A chip shows the field label and the hint `Enter finishes, Esc cancels` or `Click outside to finish, Esc cancels`.
 - A `/` typed into an empty text opens the quick add list of blocks.
@@ -633,6 +633,8 @@ Vitrant does not offer **Site Design** for a site with its own frontend. Your co
 | --- | --- | --- | --- |
 | **Localization**, **Add translation**, **Start with**, **Create translation**, **Draft with AI** | Creates a page in another language | Take all visible words from content or settings, never from fixed text in one language | Open the translation in the canvas |
 | **Up to date**, **Out of date**, **Not translated**, **Mark as up to date**, **To check** | Follows the state of translations | Nothing more | The states show in **Localization** |
+| **Join the blocks**, **Leave out of <language>**, **Show in <language>** | Keeps the blocks the same in every language of a page, and hides a block in some languages | Nothing more | The page of each language shows its own blocks |
+| **Translate automatically** | Translates a changed text into the other languages | Nothing more | A language page shows the new text |
 | **Heading anchors**, **Rename** | Changes an anchor address | Set `id` from `context.headings` | A link to the anchor works |
 | Language and country switch on the site | Lets visitors change | Build it from `languageVersions` and `countryVersions` of the page, not from guessed addresses | A page without a translation has no dead link |
 | **Create a version for**, **Not in**, **Only some countries**, **Use the Global page again** | Varies or limits a page per country | Never build country addresses by hand | Open the page with a country in **View as** |

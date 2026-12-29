@@ -290,7 +290,7 @@ Generate the token once. Run the frontend in the same shell.
 
 ```sh
 export VITRANT_MANIFEST_TOKEN="$(openssl rand -hex 32)"
-docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.38
+docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.39
 docker logs vitrant-dev
 export VITRANT_API_URL=http://localhost:4400
 export VITRANT_ADMIN_ORIGINS=http://localhost:4400
@@ -301,7 +301,7 @@ Create a site with your frontend's site id and frontend id. Under **Preview**, s
 Use `localhost` for both browser addresses. The ports must differ.
 The container keeps the Vitrant data in the named volume. Use the cookie setting above for local HTTP only.
 
-On save, the API activates a compatible schema immediately. The visible admin follows it at its next five-second check.
+On save, the API activates a compatible schema immediately. The visible admin follows it within a few seconds.
 The dev server reloads components in the preview frame. If the API refuses a change, the terminal lists the blockers.
 The previous manifest stays active.
 

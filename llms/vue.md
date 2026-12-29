@@ -135,9 +135,9 @@ Read this when you install the tools.
 | `@unhead/vue` | 3 | The head of the page |
 | `sirv` | 3 | Serves the built client files |
 | `typescript` | `~6.0.3` | With `vue-tsc` 3 |
-| `@vitrant/vue` | 0.38 | This file describes this version |
-| `@vitrant/devkit` | 0.38 | The manifest script, and checks of served pages |
-| Vitrant API and admin | 0.38 | The install that these packages come with |
+| `@vitrant/vue` | 0.39 | This file describes this version |
+| `@vitrant/devkit` | 0.39 | The manifest script, and checks of served pages |
+| Vitrant API and admin | 0.39 | The install that these packages come with |
 
 Get these facts from the operator of Vitrant before you start. Do not guess them.
 

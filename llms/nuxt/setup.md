@@ -64,9 +64,9 @@ Read this when you install the tools.
 | `vue` | 3.5 or later | |
 | `vue-router` | 5 | The version that Nuxt 4.7 uses |
 | `typescript` | `~6.0.3` | The Vue compiler does not work with TypeScript 7 |
-| `@vitrant/vue` | 0.38 | These files describe this version. Blocks import their types and helpers from it |
-| `@vitrant/devkit` | 0.38 | Optional. The command line for lint and push, and checks of served pages for your tests |
-| Vitrant API and admin | 0.38 | The install that this adapter version comes with |
+| `@vitrant/vue` | 0.39 | These files describe this version. Blocks import their types and helpers from it |
+| `@vitrant/devkit` | 0.39 | Optional. The command line for lint and push, and checks of served pages for your tests |
+| Vitrant API and admin | 0.39 | The install that this adapter version comes with |
 
 Take these facts from the Vitrant install and its operator before you start. Do not guess them.
 
@@ -140,7 +140,7 @@ The finished `package.json` looks like this:
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@vitrant/vue": "^0.38.0",
+    "@vitrant/vue": "^0.39.0",
     "nuxt": "^4.7.0",
     "vue": "^3.5.42",
     "vue-router": "^5.3.0"
