@@ -63,6 +63,7 @@ Read this when you create the project, or when an install or a build fails with 
 | Angular: every `@angular/*` package | 22.2.1 or later in the 22 line. Pin every `@angular/*` package to the same exact version, for example `22.2.2`, because they peer-depend on each other. |
 | Angular CLI | The same 22.2.1 or later |
 | TypeScript | 6.0 |
+| npm | 11.21.3 or later. Node.js 24.24.0 comes with npm 11.21.3. Any package manager works. The commands in these files use npm. |
 | RxJS | 7.4 or later in the 7 line |
 | Express | 5 (the Angular generator writes it) |
 | zone.js | Optional. The adapter works with zone.js and without it. |
@@ -73,7 +74,7 @@ This guide describes these package versions. Read the versions that you installe
 
 | Package | Version | Add it to `dependencies` when |
 | --- | --- | --- |
-| `@vitrant/angular` | 0.39.0 | `dependencies`, always. `ng add` does it. |
+| `@vitrant/angular` | 0.40.0 | `dependencies`, always. `ng add` does it. |
 | `@vitrant/devkit` | The version of `@vitrant/angular` | `devDependencies`, only for the checks in CI. |
 
 Your code imports no other Vitrant package. The main entry of `@vitrant/angular` also exports every name of `@vitrant/core`, and `@vitrant/angular/server` every name of `@vitrant/core/server`.
@@ -113,15 +114,7 @@ cd my-site
 ng add @vitrant/angular --site-id=my-site --api-url=http://127.0.0.1:4400
 ```
 
-With pnpm 11, a clean install stops with `ERR_PNPM_IGNORED_BUILDS` until you allow or refuse every dependency that has a build script. Write this in `pnpm-workspace.yaml` of the project. `esbuild` needs its script. The other three work without theirs.
-
-```text
-allowBuilds:
-  '@parcel/watcher': false
-  esbuild: true
-  lmdb: false
-  msgpackr-extract: false
-```
+npm can warn that `@parcel/watcher`, `esbuild`, `lmdb`, and `msgpackr-extract` have install scripts that `allowScripts` does not cover. The project builds with this warning. See [Troubleshooting](ship.md#troubleshooting).
 
 3. `ng add` creates the folders `src/app/blocks` and `src/app/templates`, and sets `projects.<name>.architect.build.options.vitrant.templates` to `src/app/templates`. For a project that an earlier version of the package set up, run `mkdir -p src/app/blocks src/app/templates` and set that option yourself.
 

@@ -128,16 +128,16 @@ Read this when you install the tools.
 | Item | Version | Note |
 | --- | --- | --- |
 | Node.js | 24.24.0 or later | Older releases have security defects. Node runs the `.ts` files of the server directly |
-| pnpm | 11 or later | `corepack enable` gives it |
+| npm | 11.21.3 or later | Node.js 24.24.0 comes with npm 11.21.3. Any package manager works. The commands in this file use npm |
 | `vue` | 3.5 | |
 | `vue-router` | 5 | |
 | `vite` | 8 | With `@vitejs/plugin-vue` 6 |
 | `@unhead/vue` | 3 | The head of the page |
 | `sirv` | 3 | Serves the built client files |
 | `typescript` | `~6.0.3` | With `vue-tsc` 3 |
-| `@vitrant/vue` | 0.39 | This file describes this version |
-| `@vitrant/devkit` | 0.39 | The manifest script, and checks of served pages |
-| Vitrant API and admin | 0.39 | The install that these packages come with |
+| `@vitrant/vue` | 0.40 | This file describes this version |
+| `@vitrant/devkit` | 0.40 | The manifest script, and checks of served pages |
+| Vitrant API and admin | 0.40 | The install that these packages come with |
 
 Get these facts from the operator of Vitrant before you start. Do not guess them.
 
@@ -157,20 +157,7 @@ Read this when you create the project.
 ### Install
 
 1. Create an empty folder and go into it.
-2. Write `pnpm-workspace.yaml`. `@vitrant/vue` names `nuxt` as a peer dependency. The first two keys stop pnpm from installing Nuxt. The `allowBuilds` key answers pnpm about each dependency with a build script: without it, a clean install stops with `ERR_PNPM_IGNORED_BUILDS`.
-
-```text
-autoInstallPeers: false
-peerDependencyRules:
-  ignoreMissing:
-    - nuxt
-# ... the other keys of the workspace file
-allowBuilds:
-  esbuild: true
-  vue-demi: false
-```
-
-3. Write `package.json`. A gap, a comment that starts with `...`, stands for lines that you do not copy from this guide. The first one stands for the `name` of your project. The second one stands for the `dependencies` and `devDependencies` that step 4 adds.
+2. Write `package.json`. A gap, a comment that starts with `...`, stands for lines that you do not copy from this guide. The first one stands for the `name` of your project. The second one stands for the `dependencies` and `devDependencies` that step 3 adds.
 
 ```json file=package.json
 {
@@ -192,12 +179,12 @@ allowBuilds:
 }
 ```
 
-4. Install the packages.
+3. Install the packages. Nuxt is an optional peer dependency of `@vitrant/vue`, so npm does not install it.
 
 ```bash
-pnpm add @vitrant/vue @vitrant/devkit
-pnpm add vue@^3.5 vue-router@^5 @unhead/vue@^3 sirv@^3
-pnpm add -D vite@^8 @vitejs/plugin-vue@^6 typescript@~6.0.3 vue-tsc@^3 @types/node@^24
+npm install @vitrant/vue @vitrant/devkit
+npm install vue@^3.5 vue-router@^5 @unhead/vue@^3 sirv@^3
+npm install -D vite@^8 @vitejs/plugin-vue@^6 typescript@~6.0.3 vue-tsc@^3 @types/node@^24
 ```
 
 ### The configuration files
@@ -320,8 +307,8 @@ First add every file that this file shows with a path. The server and the templa
 5. Push the manifest and start the development server.
 
 ```bash
-pnpm manifest:push
-pnpm dev
+npm run manifest:push
+npm run dev
 ```
 
 The first command ends with `Manifest <id> is active in <API address>.` The second prints `[web] http://127.0.0.1:3000 (development)`.
@@ -379,7 +366,7 @@ All variables are read when a command starts. Only the manifest script and the s
 - Always set `VITRANT_TRUST_PROXY=true` behind a proxy that ends TLS and sets `x-forwarded-proto`. Without it the preview cookie is not `Secure`, and a browser drops it when the admin and the site are on different sites.
 - Never set it when visitors reach the server directly. They could then forge the headers.
 
-Verify: `pnpm manifest` prints `The languages of site "<id>" come from the site: ...` and `Manifest <id>: <n> blocks, <n> templates.`
+Verify: `npm run manifest` prints `The languages of site "<id>" come from the site: ...` and `Manifest <id>: <n> blocks, <n> templates.`
 
 ## The page and the edit frame
 
@@ -2003,7 +1990,7 @@ A short block between other blocks, such as a table row or a menu link, gets the
 
 Verify:
 
-1. Run `pnpm manifest:push`. Restart `pnpm dev`, because the server reads the manifest at start.
+1. Run `npm run manifest:push`. Restart `npm run dev`, because the server reads the manifest at start.
 2. In the editor, add the block. The palette shows its label, description, and category.
 3. Click each text on the canvas and type. The panel shows the new value.
 4. Add, drag, and delete a child of a slot.
@@ -2964,7 +2951,7 @@ Verify: publish a menu with the key `primary`, the settings entry, and two artic
 
 Read this when the site has more than one language, or serves countries.
 
-The languages come from the site record, unless `vitrant.config.ts` names `locales`, `defaultLocale`, and `localePrefix`. The manifest script and the server read them at start. After a change of **Languages**, **Countries**, or **Site address**, run `pnpm manifest:push`, run `pnpm build`, and restart the server.
+The languages come from the site record, unless `vitrant.config.ts` names `locales`, `defaultLocale`, and `localePrefix`. The manifest script and the server read them at start. After a change of **Languages**, **Countries**, or **Site address**, run `npm run manifest:push`, run `npm run build`, and restart the server.
 
 The server does the address work: `requestDecisionOf` redirects old language forms, and `routeSplitOf` in `content.ts` splits an address into language and path. With the default setting, the default language has no prefix, and each other language is below its tag, for example German below `/de`.
 
@@ -3498,7 +3485,7 @@ Wrap the result of `decide()` with `await withRecords(vitrant, ...)` in both fun
 ```bash
 export VITRANT_DEVELOPMENT_KEY=vxd_...
 export VITRANT_EXTENSION_SECRET=<any text>
-pnpm exec vitrant-extension dev --api http://localhost:4400 --target http://localhost:3000/_vitrant/extension
+npx vitrant-extension dev --api http://localhost:4400 --target http://localhost:3000/_vitrant/extension
 ```
 
 The sources show in Settings, under Extensions. A restart of your server is read again within 2 seconds. `vitrant-extension check <address>` tests the endpoint against contract 1.
@@ -3655,7 +3642,7 @@ Check: load a page with an experiment in a private window. No `vitrant_assignmen
 
 Read this when one project serves more than one site.
 
-This server serves one site. Run one deployment for each site, each with its own `VITRANT_SITE_ID`, `VITRANT_WEBHOOK_SECRET`, and webhook. The sites must use the same `frontendId`. Run `pnpm manifest:push` for each site, because the manifest holds the languages of the site.
+This server serves one site. Run one deployment for each site, each with its own `VITRANT_SITE_ID`, `VITRANT_WEBHOOK_SECRET`, and webhook. The sites must use the same `frontendId`. Run `npm run manifest:push` for each site, because the manifest holds the languages of the site.
 
 One process for several sites needs a lookup from the host to the site, and separate tables for each site. This file does not give that code. See [core/integration.md](core/integration.md#several-sites-in-one-deployment).
 
@@ -3740,10 +3727,10 @@ if (process.argv.includes('--push')) {
 
 | Command | Does | Needs the API |
 | --- | --- | --- |
-| `pnpm manifest` | Reads the schemas, lints them, writes `src/generated/manifest.json` | For the languages |
-| `pnpm manifest:push` | The same, then pushes and activates the manifest | Yes |
-| `pnpm typecheck` | Checks the types | No |
-| `pnpm build` | Builds the client and the server | No |
+| `npm run manifest` | Reads the schemas, lints them, writes `src/generated/manifest.json` | For the languages |
+| `npm run manifest:push` | The same, then pushes and activates the manifest | Yes |
+| `npm run typecheck` | Checks the types | No |
+| `npm run build` | Builds the client and the server | No |
 
 Run them in this order: `manifest`, `typecheck`, `build`. The build and the type check import the manifest file. The manifest script and the server stop when they cannot read the languages of the site. To run CI without the API, name `locales`, `defaultLocale`, and `localePrefix` in `vitrant.config.ts`, with the values of the site.
 
@@ -3764,15 +3751,15 @@ No output and exit code 0 mean that the pages pass. Do not list an address that 
 
 Read this when you put the site on a server.
 
-The server needs Node 24.24.0 or later. Besides the installed packages it reads `vitrant.config.ts`, `server/`, `dist/`, and `src/generated/manifest.json`. Copy the project without `.env` and `node_modules`, and install and build on the server or in your image.
+The server needs Node 24.24.0 or later. Besides the installed packages it reads `vitrant.config.ts`, `server/`, `dist/`, and `src/generated/manifest.json`. Copy the project without `.env` and `node_modules`, and install and build on the server or in your image. Keep `package-lock.json` in the copy.
 
 1. Set `VITRANT_API_URL`, `VITRANT_SITE_ID`, `VITRANT_MANIFEST_TOKEN`, `VITRANT_ADMIN_ORIGINS`, `VITRANT_WEBHOOK_SECRET`, and, behind a proxy, `VITRANT_TRUST_PROXY=true`.
-2. Run `pnpm install`, `pnpm manifest`, and `pnpm build`.
-3. Start the new server with `pnpm start`.
-4. Run `pnpm manifest:push` when the new server answers.
+2. Run `npm ci`, `npm run manifest`, and `npm run build`.
+3. Start the new server with `npm start`.
+4. Run `npm run manifest:push` when the new server answers.
 5. Send traffic to it.
 
-Push after the new version answers, so the editor never offers a block that the running site cannot draw. `pnpm manifest:push` writes the same file again, so run it on the same sources as the build.
+Push after the new version answers, so the editor never offers a block that the running site cannot draw. `npm run manifest:push` writes the same file again, so run it on the same sources as the build.
 
 | Rule | Reason |
 | --- | --- |
@@ -3783,7 +3770,7 @@ Push after the new version answers, so the editor never offers a block that the 
 
 After the deploy, set **Frontend URL** of the site to the public address.
 
-This server serves a site at the root of its origin. Keep the Vitrant field **Path after the domain** on the card **Site address** empty. When it is set, `pnpm manifest:push` stops and `pnpm manifest` warns.
+This server serves a site at the root of its origin. Keep the Vitrant field **Path after the domain** on the card **Site address** empty. When it is set, `npm run manifest:push` stops and `npm run manifest` warns.
 
 ## Verify your frontend
 
@@ -3793,16 +3780,16 @@ Run the commands, then do the admin steps. See also [core/editing.md](core/editi
 
 | Command | Expect |
 | --- | --- |
-| `pnpm manifest` | No lint error. Read each warning |
-| `pnpm typecheck` | No error |
-| `pnpm build` | No error |
+| `npm run manifest` | No lint error. Read each warning |
+| `npm run typecheck` | No error |
+| `npm run build` | No error |
 | `curl -s http://127.0.0.1:3000/ \| grep -c data-vitrant-` | `0` |
 | `curl -sI http://127.0.0.1:3000/_vitrant/edit` | A `content-security-policy` with `frame-ancestors` and your admin origin |
 | `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/no-such-page` | `404`, with your 404 entry |
 | `curl -s http://127.0.0.1:3000/sitemap.xml` | Every published page |
 | `node scripts/check-pages.ts` with the variables of [Build, manifest, and CI checks](#build-manifest-and-ci-checks) | No output |
 
-Open the browser console on a published page and on a page of `pnpm dev`. It shows no hydration warning.
+Open the browser console on a published page and on a page of `npm run dev`. It shows no hydration warning.
 
 For every block, on a test page:
 
@@ -3844,7 +3831,7 @@ Read this when a command, the server, the canvas, or a page fails.
 | `The API refused the manifest with status <n>. ...` | Wrong token, or the gate found content that would break | Read the rest of the message |
 | `The schema <file> has no component of the same name.` | A schema without its `.vue` file | Add or rename the component |
 | `Schema files could not be loaded:` | A schema imports an alias, Vue, or a file without extension | Use relative imports with extensions |
-| `ENOENT ... src/generated/manifest.json` at start | The manifest script did not run | Run `pnpm manifest` |
+| `ENOENT ... src/generated/manifest.json` at start | The manifest script did not run | Run `npm run manifest` |
 | `This site is not available.` (503) | The API does not know the site | Check `VITRANT_SITE_ID`. The log names the site |
 | `The content source cannot be reached. Try again in a few seconds.` (503) | The API does not answer | Start it, check `VITRANT_API_URL` |
 | `The page could not be rendered.` (500) | An error in the server or a component | Read the server log |
@@ -3868,13 +3855,13 @@ For the messages of the form relay and of other routes, see [core/integration.md
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | The canvas says **The page preview did not load** | The frontend is down, **Frontend URL** is wrong, or the admin origin is not allowed | Check all three, then restart the server. The server reads `VITRANT_ADMIN_ORIGINS` at start, so no build is necessary |
-| A new block is not in the palette | The manifest was not pushed | Run `pnpm manifest:push` |
+| A new block is not in the palette | The manifest was not pushed | Run `npm run manifest:push` |
 | A change in `server/` has no effect | Node does not reload | Restart the server |
 | A changed schema renders old data | The server read the manifest at start | Push, then restart. In production, build too |
 | The **Preview** tab shows the published page on a real server | The cookie is not `Secure` | Use HTTPS and `VITRANT_TRUST_PROXY=true` |
 | The **Edit photo** dialog says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.` | The element that shows the image field has no field annotation, so the page reports no frame for it | Add `annotate('image')`, with the key of the field, to the `img` with `v-bind`. See [A block with text, an image, and a link](#a-block-with-text-an-image-and-a-link). |
 | Images load locally but not in production | The browser cannot reach the API address | Set `VITRANT_ASSET_BASE_URL` |
-| `Sourcemap for ... points to missing source files` in `pnpm dev` | The packages ship maps without sources | No action |
+| `Sourcemap for ... points to missing source files` in `npm run dev` | The packages ship maps without sources | No action |
 | A publish does not show | No webhook and the cache still holds the page, or a CDN | Connect the webhook, purge the CDN |
 | The canonical link has no origin | No **Site address** | Set it in the admin, and restart |
 | A draft does not show on a normal visit | By design | Use the preview |

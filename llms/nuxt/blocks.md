@@ -537,6 +537,6 @@ The harness gives a `richtext` field its example as a plain string, not as a doc
 Verify for every new block:
 
 1. The harness shows it, and each inline field accepts text.
-2. `pnpm dev` prints no lint error for its schema.
+2. `npm run dev` prints no lint error for its schema.
 3. The palette of the editor offers it with its label and description.
 4. A page with the block, published with all fields empty that may be empty, still looks right.

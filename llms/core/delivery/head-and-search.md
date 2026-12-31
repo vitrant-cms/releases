@@ -111,7 +111,7 @@ export async function search(source: ContentSource, text: string, locale: string
 - A page with `noindex` in its robots field is not in the index.
 - Text of a block for an audience, or of another part of an experiment than the first, is not in the index.
 - The index updates after a publish or an unpublish, in a background job. The job builds the index of that language again from all published pages, with the active manifest.
-- A new manifest alone does not change the index. After you change `searchable`, change one page in each language and publish it.
+- A new manifest that changes what the search reads, such as `searchable`, builds the index of each language again when it becomes active. You do not need to publish a page.
 
 ### The search route
 

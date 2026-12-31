@@ -651,7 +651,7 @@ Turn the search on in the vitrant options. Add `search` only for a site with sea
 
 A hit is `{ path, title, summary?, score }`.
 
-Set `searchable: false` on each text of a search block, as the schema below does. Else the search page is a hit for the words of its own hint. A new manifest does not build the index again: after you change `searchable`, change one page in each language and publish it.
+Set `searchable: false` on each text of a search block, as the schema below does. Else the search page is a hit for the words of its own hint. A new manifest with another `searchable` builds the index again when it becomes active.
 
 The results page reads `?q=` from the address and hands it to the block. The sample shares the words through a token of your project, which the page component sets ([page sample](page.md#the-page-component)).
 

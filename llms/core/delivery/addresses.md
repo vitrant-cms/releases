@@ -64,7 +64,7 @@ export function canonicalOf(input: string): string | undefined {
 }
 ```
 
-Options: `reservedPrefixes?: string[]` and `localePrefix?: boolean`. The error codes are `empty`, `not-absolute`, `malformed-encoding`, `empty-segment`, `dot-segment`, `invalid-characters`, `reserved-prefix`, and `invalid-locale-prefix`.
+Options: `reservedPrefixes?: string[]` and `localePrefix?: string`, a language that the function adds as the first segment. The error codes are `empty`, `not-absolute`, `malformed-encoding`, `empty-segment`, `dot-segment`, `invalid-characters`, `reserved-prefix`, and `invalid-locale-prefix`.
 
 Vitrant reserves `/admin`, `/api`, `/_preview`, `/_vitrant`, and `/.well-known`. No entry has a path below them. Never create your own pages below `/_vitrant`.
 
@@ -84,18 +84,18 @@ const parts = siteAddress({ ...site, localeParameter: 'lang' }, 'de', '/about')
 const full = siteUrl(site, 'de', '/about')
 ```
 
-Here `path` is `/de/about`, `parts` is `{ path: '/about', query: { lang: 'de' } }` with an `origin` only on a country domain, and `full` is `https://www.example.com/de/about`.
+Here `path` is `/de/about`, `parts` is `{ path: '/about', query: 'lang=de', origin: 'https://www.example.com' }`, and `full` is `https://www.example.com/de/about`. `origin` is the domain of the country, else the address of the site. It is absent when the site has neither.
 
 | Function | Signature | Returns |
 | --- | --- | --- |
 | `sitePathUrl` | `(site, locale, path) => string` | The site address as one text, without app base. |
-| `siteAddress` | `(site, locale, path) => { path, query?, origin? }` | The same in parts, for a router that takes a query object. |
+| `siteAddress` | `(site, locale, path) => { path, query?, origin? }` | The same in parts. `query` is a text, such as `lang=de`. |
 | `siteUrl` | `(site, locale, path) => string` | The full URL when the site or the country has an origin. It adds the path after the domain of the site. |
 | `siteLinkUrl` | `(site, fromLocale, toLocale, path) => string` | The link from a page of one language to a page of another. It crosses to a full URL when the target lives on another origin. |
 | `splitSiteAddress` | `(site & { locales }, urlPath, search?, country?) => { locale, path, prefixed }` | The reverse: language and content path of a request. |
 | `addressText` | `(address) => string` | Joins the parts of `siteAddress()`. |
 | `addressWithSearch` | `(address, search, ...drop: string[]) => string` | Adds the query of a request to an address, without the names in `drop`. |
-| `localePathPrefix`, `localeQuery` | `(site, locale)` | The path prefix, or the query object, of a language. |
+| `localePathPrefix`, `localeQuery` | `(site, locale)` | The path prefix, or the query text, of a language. |
 
 Write the app base in front of the result yourself, without a double slash: `appBase.replace(/\/+$/, '') + sitePathUrl(site, locale, path)`.
 

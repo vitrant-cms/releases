@@ -56,10 +56,10 @@ Read this when you choose versions or prepare Vitrant before you create the proj
 | Part | Version | Note |
 | --- | --- | --- |
 | Node | 24.24.0 or later | Older releases have known vulnerabilities |
-| pnpm | 11 or later | Any package manager works. The commands in these files use pnpm |
+| npm | 11.21.3 or later | Node.js 24.24.0 comes with npm 11.21.3. Any package manager works. The commands in these files use npm |
 | `next` | `~16.4.5` | See the reason below |
 | `react`, `react-dom` | `^19.2.0` | The version that `create-next-app` writes fits |
-| `@vitrant/react` | 0.39.0 | The version these docs describe. It ships these files |
+| `@vitrant/react` | 0.40.0 | The version these docs describe. It ships these files |
 | `@vitrant/devkit` | The version of `@vitrant/react` | Only for the lint script in CI |
 | The Vitrant install | The release that ships these packages | [core/overview.md](../core/overview.md#versions-and-compatibility) |
 
@@ -92,7 +92,7 @@ A code block whose info string starts with `file=guide/` is a starter file. Save
 ### 1. Create the app
 
 ```bash
-pnpm dlx create-next-app@16.4.5 my-site --ts --app --src-dir --import-alias "@/*" --use-pnpm --skip-install --disable-git --no-tailwind --no-eslint --yes
+npx create-next-app@16.4.5 my-site --ts --app --src-dir --import-alias "@/*" --use-npm --skip-install --disable-git --no-tailwind --no-eslint --yes
 cd my-site
 ```
 
@@ -102,22 +102,20 @@ The generator writes `next` 16.4.5. Keep the `src` folder. Every path in these f
 
 The `@vitrant` packages are on public npm. They need no `.npmrc` and no token.
 
-The generator writes `pnpm-workspace.yaml` with an `allowBuilds` key. Keep the key. pnpm 11 stops a clean install with `ERR_PNPM_IGNORED_BUILDS` when a dependency with a build script is not below `allowBuilds`. If the install names a package, add it there with `true` to run its script or `false` to skip it.
-
 Then install:
 
 ```bash
-pnpm install
-pnpm add @vitrant/react
-pnpm add -D @vitrant/devkit
+npm install
+npm install @vitrant/react
+npm install -D @vitrant/devkit
 ```
 
-Check: `pnpm exec vitrant-next --help` prints the usage of `init` and `after-build`.
+Check: `npx vitrant-next --help` prints the usage of `init` and `after-build`.
 
 ### 3. Write the integration files
 
 ```bash
-pnpm exec vitrant-next init
+npx vitrant-next init
 ```
 
 The command writes the route files, `src/proxy.ts`, `src/instrumentation.ts`, and `src/vitrant/aliases.d.ts`. It never overwrites a file and never deletes one. In a new app it ends with exit code 1, because two files of the generator are in the way and `next.config.ts` has other content. It prints:
@@ -299,7 +297,7 @@ Do these in the admin:
 Set the token, then start:
 
 ```bash
-VITRANT_API_URL=http://127.0.0.1:4400 VITRANT_MANIFEST_TOKEN=<the manifest token> pnpm exec next dev
+VITRANT_API_URL=http://127.0.0.1:4400 VITRANT_MANIFEST_TOKEN=<the manifest token> npx next dev
 ```
 
 On a local API (a loopback address), the dev server sends the manifest to the API at start and after each schema change. The terminal says one of:
@@ -320,7 +318,7 @@ If the editor shows `The page preview did not load`, see [Troubleshooting](ship.
 You can build without an API. Name the languages and the build passes:
 
 ```bash
-VITRANT_LOCALES=en pnpm exec next build
+VITRANT_LOCALES=en npx next build
 ```
 
 `en` is an example. Name every language of your site, and add `VITRANT_DEFAULT_LOCALE` when the default is not `en`.
@@ -539,7 +537,7 @@ my-site/
   package.json
   tsconfig.json
   .gitignore
-  pnpm-workspace.yaml
+  package-lock.json
   Dockerfile
   public/_vitrant/examples/            palette images, <block type>.webp
   scripts/lint-manifest.ts

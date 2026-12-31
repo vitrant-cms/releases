@@ -896,7 +896,7 @@ const schema: TemplateSchema = {
 export default schema
 ```
 
-Each text of the schema has `searchable: false`. Else the search page is a hit for the words of its own hint. A new manifest does not build the index again: after you change `searchable`, change one page in each language and publish it.
+Each text of the schema has `searchable: false`. Else the search page is a hit for the words of its own hint. A new manifest with another `searchable` builds the index again when it becomes active.
 
 Text and rich text fields are in the index with weight 1. `searchable` in a template or block schema changes the weight or leaves a field out.
 
@@ -1229,7 +1229,7 @@ To share code with a server project, set `blocksDir: '../src/blocks'` and `templ
 Build with the API running, because the export lists every published page:
 
 ```bash
-VITRANT_API_URL=http://127.0.0.1:4400 pnpm exec next build
+VITRANT_API_URL=http://127.0.0.1:4400 npx next build
 ```
 
 The folder `out/` is the site. With the default `trailingSlash`, Next writes `contact.html`, and your host must serve `/contact` from it. Each language has its own `404.html`. Configure your host to answer it for unknown paths. The edit page is part of the export, so editing on the page works. Send `Content-Security-Policy: frame-ancestors <admin origin>` for `/_vitrant/edit` from your host.

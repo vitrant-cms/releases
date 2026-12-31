@@ -92,9 +92,9 @@ Change as little as possible in edit mode. The editor must see the page that the
 
 ### The edit frame
 
-The edit frame is the part of your project that draws what surrounds the blocks on the edit page. It receives `kind`, `template`, `locale`, `route`, and `properties`. `route` is the address of the page at the moment the admin loaded it. When another person changes the address, the page does not load again. Render your site header and footer in it, and render a menu entry inside the header or the footer where it lives. Without an edit frame, the editor sees the blocks only, without the site styles around them.
+The edit frame is the part of your project that draws what surrounds the blocks on the edit page. It receives `kind`, `template`, `locale`, `route`, and `properties`. `route` is the address of the page. When another person moves or renames the page, `route` gets the new address, and the page does not load again. Render your site header and footer in it, and render a menu entry inside the header or the footer where it lives. Without an edit frame, the editor sees the blocks only, without the site styles around them.
 
-The frame has no annotation, so the editor cannot select it. Read the frontend settings and the menus in a reactive way, because the editor changes the draft settings while the page is open.
+The frame has no annotation, so the editor cannot select it. Read the frontend settings and the menus in a reactive way, because the editor changes the draft settings while the page is open. The admin also sends draft menus (`menus` of `vitrant.tree.replace`): a menu that was never published, and in Site Design every draft menu. A frontend that does not read them draws its published menus.
 
 An entry without blocks gives the frame an empty main area. The admin draws the box `This page has no blocks yet.` over your page. The box is 180 px high. It starts 24 px below your site header, which is the first `header` or `[role="banner"]` element of the page outside every block. A page without such an element gets the box at the top.
 
@@ -200,6 +200,7 @@ Leave a field in the panel when the page does not show its value as the text of 
 - A `/` typed into an empty text opens the quick add list of blocks.
 - Escape cancels and takes back what this person typed. What another person typed stays.
 - Two people can type in one text. Each sees the letters of the other, and the caret stays at its place.
+- A text that is open stays open when your project loads the page again, such as a development server after a saved file.
 - A single-line field takes no line break. Pasted line breaks become spaces.
 
 ### The element of an inline field
@@ -645,7 +646,7 @@ Format dates, numbers, and prices with the `locale` of the page. See [delivery/l
 
 | Control | What the editor does | What the frontend must do | How to check it |
 | --- | --- | --- | --- |
-| **Publish**, **Approve and publish**, **What will change**, **Shows on**, **Publish together with** | Makes the draft live | Revalidate cached pages, see [delivery/modes-and-caching.md](./delivery/modes-and-caching.md#cache-headers-and-revalidation) | The live page changes |
+| **Publish**, **Approve and publish**, **What will change**, **Shows on**, **Also goes live** | Makes the draft live | Revalidate cached pages, see [delivery/modes-and-caching.md](./delivery/modes-and-caching.md#cache-headers-and-revalidation) | The live page changes |
 | **Publish later** | Sets a time to publish or unpublish | The same as above | The page changes at the time |
 | **Unpublish**, **Not-found page** | Takes a page off the site | Answer 404 with the not-found page of the site | Open the old address |
 | **Change path**, **Set path**, **Redirects**, **Add a redirect**, **Import CSV** | Moves a page | Serve redirects, see [delivery/pages.md](./delivery/pages.md#redirects) | The old address redirects |
@@ -660,7 +661,7 @@ A prerendered site does not show a publish until the next build. Tell the projec
 | --- | --- | --- | --- |
 | **Checks**, margin notes, **Show the link**, **Add alt text**, **Publish anyway** | Reads and fixes problems | Declare the semantics of fields, see the next section | Each finding is true |
 | **Link checks**, **Check against the brand guide** | Reviews links and words | Keep links as link fields, not as text | A broken link is reported |
-| **People** and presence | Sees colleagues, their selections, and their carets | Do not remove elements with `data-vitrant-cursor` attributes from `body` | Open the page in two sessions |
+| **People** and presence | Sees colleagues, their selections, and their carets | Do not remove elements with `data-vitrant-cursor` or `data-vitrant-frame-layer` attributes | Open the page in two sessions |
 | **Comments**, **Comment on this block**, **Reply**, **Resolve**, **Go to the field** | Discusses a block or a field | Annotate blocks and fields | A comment mark sits at the block |
 | **History**, **Show on the page**, **Restore as a new version** | Looks at old versions | Render old content without errors, also with fields that are missing | Show an old version |
 | Block budgets (no control in the admin) | Nothing | Declare `budget` with `justification` in the schema | The build check passes |

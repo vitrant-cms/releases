@@ -928,7 +928,7 @@ export function openEditView(options: EditViewOptions): () => void {
       environment: {
         siteId,
         locale,
-        route,
+        route: state.path ?? route,
         renderMode: 'edit',
         links: { ...options.links, ...state.links },
         assets: state.assets,
@@ -1808,7 +1808,7 @@ To verify, open a page in the admin, right-click a block, and press Ctrl+S or Cm
 
 Read this part when two editors work on one page.
 
-The session draws the carets and the selected text of colleagues. It adds a layer to `body` with its own style element. When the admin accepts the capability `caret-places`, the session sends the places of the carets, and the admin draws the names. The admin also sends how the caret looks (`vitrant.presence.bar`). The session checks these values and applies them. With an older admin the session draws the names too, and a caret 2 pixels wide. The name shows when a colleague arrives in a text, jumps, or goes on after a rest of 2400 ms. While they type on, it hides after 2400 ms.
+The session draws the carets and the selected text of colleagues. It adds a layer to `body` with its own style element. When the admin accepts the capability `caret-places`, the session sends the places of the carets, and the admin draws the names. The admin also sends how the caret looks (`vitrant.presence.bar`). The session checks these values and applies them. With an older admin the session draws the names too, and a caret 2 pixels wide. With `block-frames` the session also draws the frames around blocks in a layer of its own, and with `caret-room` it says where a name covers no letter. The session can add an element with `data-vitrant-frame-layer` to an open dialog or popover of the site while a block in it has a frame. The name shows when a colleague arrives in a text, jumps, or goes on after a rest of 2400 ms. While they type on, it hides after 2400 ms.
 
 A caret shows when all of these are true:
 
@@ -1939,7 +1939,7 @@ Put the text of the preview notice in the same column as the page content, with 
 
 #### The edit frame
 
-The edit page draws only the blocks of one entry. Draw the header and the footer of the site around the edit root, so the editor sees the real page. The edit page address has the parameters `route`, `locale`, `kind`, and `template`. Read the draft settings of the site from `session.store.state.settings` and pass them through `resolveSettings()` from `@vitrant/core`. Fall back to the published settings while it is `undefined`. See [core/editing.md](core/editing.md#the-edit-frame).
+The edit page draws only the blocks of one entry. Draw the header and the footer of the site around the edit root, so the editor sees the real page. The edit page address has the parameters `route`, `locale`, `kind`, and `template`. After somebody moves or renames the page, `session.store.state.path` has the new path. Read the draft settings of the site from `session.store.state.settings` and pass them through `resolveSettings()` from `@vitrant/core`. Fall back to the published settings while it is `undefined`. See [core/editing.md](core/editing.md#the-edit-frame).
 
 #### Visitor rules
 
@@ -2793,7 +2793,7 @@ interface EditSessionOptions {
 | --- | --- | --- | --- |
 | `transport` | `Transport` | required | The channel to the admin. |
 | `frontendId`, `deploymentId` | `string` | required | Name your frontend and build in the offer. |
-| `route` | `string` | required | The content path, sent with `vitrant.status.ready`. |
+| `route` | `string` | required | The content path, sent with `vitrant.status.ready`. A later path comes as `store.state.path`. |
 | `root` | `Element \| Document` | required | Where the blocks are. Rectangles and fields are read from it. |
 | `window` | `Window` | required | For scroll and size events. |
 | `capabilities` | `string[]` | all but `board` | What the page offers. |
@@ -2814,7 +2814,7 @@ interface EditSessionOptions {
 | `board` | `BoardChannel` | The design tool of the theme library. A custom frontend does not use it. |
 | `dispose` | `() => void` | Removes listeners and closes the transport. |
 
-`EditState` has `entryId`, `revision`, `roots`, `links`, `assets`, `assetToken`, `properties`, `experiments`, `settings?`, `viewAs`, and `presence`.
+`EditState` has `entryId`, `revision`, `roots`, `links`, `assets`, `assetToken`, `properties`, `experiments`, `settings?`, `viewAs`, `path?`, and `presence`. `path` is the path that the page has now, after somebody moved or renamed it. Render with `state.path ?? route`.
 
 Other names of the session: `blockFailure(error, node)` builds the error report. `describeSessionState(state, framed)` returns the status text. `capabilitiesForSurface(surface)`, `DRAG_CAPABILITY`, and `SESSION_ERROR_CODES` (`invalidMessage`, `unsupportedProtocol`, `patchRejected`, `inlineTargetMissing`, `blockFailed`). `pinField(roots, target, value)` and `touchesOnlyPinnedField(patches, nodeId, field)` keep a typed field stable, and the session calls them.
 
@@ -2918,7 +2918,7 @@ You need this package for names and origin rules. The session sends and reads th
 | `vitrant.handshake.offer` | page to admin | `versions`, `capabilities`, `frontendId`, `deploymentId` |
 | `vitrant.handshake.accept` | admin to page | `version`, `capabilities` |
 | `vitrant.handshake.reject` | admin to page | `reason`, `supportedVersions` |
-| `vitrant.tree.replace` | admin to page | `entryId`, `revision`, `roots`, and optional `viewAs`, `links`, `assets`, `assetToken`, `properties`, `experiments`, `settings`, `placeholders` |
+| `vitrant.tree.replace` | admin to page | `entryId`, `revision`, `roots`, and optional `viewAs`, `links`, `assets`, `assetToken`, `properties`, `experiments`, `settings`, `placeholders`, `path` (only with `page-path`), `menus` (only with `menus`) |
 | `vitrant.tree.patch` | admin to page | `revision`, `patches` |
 | `vitrant.tree.ack` | page to admin | `revision` |
 | `vitrant.rects.request` | admin to page | empty |
@@ -2928,14 +2928,17 @@ You need this package for names and origin rules. The session sends and reads th
 | `vitrant.status.ready` | page to admin | `revision`, `route` |
 | `vitrant.status.error` | page to admin | `code`, `message`, `occurrenceId?` |
 | `vitrant.status.unknown-block` | page to admin | `type`, `occurrenceIds` |
+| `vitrant.status.leaving` | page to admin | empty, when the page goes. `soon: true`, on `beforeunload` while a text is open. Only with `page-leaving` |
 | `vitrant.presence.update` | admin to page | `channel`, `participants` |
-| `vitrant.presence.carets` | page to admin | `carets`: `userId`, `occurrenceId`, `field`, `nameTurn`, `rect`. A `nameTurn` of 0 hides the name. `own` is optional: the box of the caret of the person at this page while a name shows. Only with the capability `caret-places` |
+| `vitrant.presence.carets` | page to admin | `carets`: `userId`, `occurrenceId`, `field`, `nameTurn`, `rect`. A `nameTurn` of 0 hides the name. `room` is optional: places near the caret without a letter, best first, only with `caret-room`. `own` is optional: the box of the caret of the person at this page while a name shows. Only with the capability `caret-places` |
 | `vitrant.presence.bar` | admin to page | `width`, `corners`, `ringWidth`, `ringColour`, `zoom`, all optional. How the caret of a colleague looks. Only with the capability `caret-places` |
+| `vitrant.frames.show` | admin to page | `frames`, `looks`, `zoom`, `pointed`. The frames around blocks that the page draws. Only with `block-frames` |
+| `vitrant.frames.moving` | page to admin | `moving`: the page scrolls, or rests again. Only with `block-frames` |
 | `vitrant.scroll.reveal` | admin to page | `occurrenceId`, `field?`, `margin?` |
 | `vitrant.scroll.to` | admin to page | `x`, `y` in CSS pixels. Only with the capability `page-scroll` |
 | `vitrant.parts.progress` | page to admin | `PartsProgress`: `revision`, `drawn`, `total`, `complete` |
 | `vitrant.parts.focus` | admin to page | `PartsFocus`: `selected`, `hold` |
-| `vitrant.inline.start` | admin to page | `occurrenceId`, `field`, `multiline?` |
+| `vitrant.inline.start` | admin to page | `occurrenceId`, `field`, `multiline?`, `cursor?` (only with `inline-cursor`) |
 | `vitrant.inline.stop` | admin to page | `occurrenceId`, `field` |
 | `vitrant.inline.text` | admin to page | the target, `changes`, `seen`, `own?` |
 | `vitrant.inline.change` | page to admin | the target, `nodeId`, `changes`, `seen?` |
@@ -2947,6 +2950,8 @@ You need this package for names and origin rules. The session sends and reads th
 | `vitrant.board.select`, `.edit`, `.expand` | page to admin | design tool of the theme library |
 
 `vitrant.inline.text` and `seen` exist once the admin accepted `shared-text`: they carry what other people type into the open field. `createEditSession()` handles them.
+
+`menus` of a `vitrant.tree.replace` holds draft menus by menu key, each a `ProjectedMenu`: `entryId`, `locale`, `roots`, `properties?`, `template?`. Their links and pictures are in `links`, `assets` and `assetToken` of the message. A page that draws menus draws these in place of the published menus of the same key, on the edit page and on the style board. `EditState.menus` holds them.
 
 A change of a `vitrant.tree.patch` is `{ kind: 'operations', operations }` or `{ kind: 'projection', updates: [{ occurrenceId, nodes }] }`. The context menu, key, paste, and board messages exist from version 2.
 
@@ -2963,8 +2968,8 @@ Every message is an envelope `{ protocol, type, id, payload, replyTo? }`.
 | `parseMessage(input, { protocol? }?)` | `kind`: `message`, `unsupported-protocol`, `unknown-type`, `invalid-payload`, `not-an-envelope`. |
 | `isMessageOfType(message, type)` | Narrows the type. |
 | `negotiate(offer, { versions?, capabilities })` | The admin side of the handshake, for tests. |
-| `CAPABILITIES` | `inline-text`, `rects`, `pointer`, `presence`, `viewport-resize`, `drag`, `text-cursor`, `context-menu`, `keys`, `entry-properties`, `page-area`, `experiments`, `settings`, `board`, `placeholders`, `page-header`, `page-parts`, `list-edits`, `shared-text`, `page-scroll`, `caret-places`. |
-| `PRESENCE_CAPABILITY`, `TEXT_CURSOR_CAPABILITY`, `CONTEXT_MENU_CAPABILITY`, `KEYS_CAPABILITY`, `ENTRY_PROPERTIES_CAPABILITY`, `PAGE_AREA_CAPABILITY`, `EXPERIMENTS_CAPABILITY`, `SETTINGS_CAPABILITY`, `BOARD_CAPABILITY`, `PLACEHOLDERS_CAPABILITY`, `PAGE_HEADER_CAPABILITY`, `PAGE_PARTS_CAPABILITY`, `LIST_EDITS_CAPABILITY`, `SHARED_TEXT_CAPABILITY`, `PAGE_SCROLL_CAPABILITY`, `CARET_PLACES_CAPABILITY` | One constant for each of these capabilities. |
+| `CAPABILITIES` | `inline-text`, `rects`, `pointer`, `presence`, `viewport-resize`, `drag`, `text-cursor`, `context-menu`, `keys`, `entry-properties`, `page-area`, `experiments`, `settings`, `board`, `placeholders`, `page-header`, `page-parts`, `list-edits`, `shared-text`, `page-scroll`, `caret-places`, `block-frames`, `caret-room`, `inline-cursor`, `page-leaving`, `page-path`, `menus`. |
+| `PRESENCE_CAPABILITY`, `TEXT_CURSOR_CAPABILITY`, `CONTEXT_MENU_CAPABILITY`, `KEYS_CAPABILITY`, `ENTRY_PROPERTIES_CAPABILITY`, `PAGE_AREA_CAPABILITY`, `EXPERIMENTS_CAPABILITY`, `SETTINGS_CAPABILITY`, `BOARD_CAPABILITY`, `PLACEHOLDERS_CAPABILITY`, `PAGE_HEADER_CAPABILITY`, `PAGE_PARTS_CAPABILITY`, `LIST_EDITS_CAPABILITY`, `SHARED_TEXT_CAPABILITY`, `PAGE_SCROLL_CAPABILITY`, `CARET_PLACES_CAPABILITY`, `BLOCK_FRAMES_CAPABILITY`, `CARET_ROOM_CAPABILITY`, `INLINE_CURSOR_CAPABILITY`, `PAGE_LEAVING_CAPABILITY`, `PAGE_PATH_CAPABILITY`, `MENUS_CAPABILITY` | One constant for each of these capabilities. |
 | `ANNOTATION_ATTRIBUTES`, `OCCURRENCE_SELECTOR`, `annotationSelector(occurrenceId, field?)`, `slotSelector(occurrenceId, slot)`, `escapeSelectorValue(value)` | Annotation names and CSS selectors. |
 | `FORWARDED_KEYS`, `FORWARDED_ALT_CODE`, `isForwardedKey(event)`, `MAX_PASTE_LENGTH` | Key forwarding. |
 | `HANDSHAKE_REJECT_REASONS`, `INLINE_END_REASONS`, `CONTEXT_MENU_SOURCES`, `PAGE_AREAS`, `SURFACES` | Allowed values. |

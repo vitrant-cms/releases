@@ -33,7 +33,7 @@ A schema file must be loadable by Node alone: import only types, `@vitrant/react
 Push in the pipeline that deploys production:
 
 ```bash
-VITRANT_PUSH_MANIFEST=true VITRANT_DEPLOYMENT_ID="$GIT_COMMIT" VITRANT_MANIFEST_TOKEN="$MANIFEST_TOKEN" pnpm exec next build
+VITRANT_PUSH_MANIFEST=true VITRANT_DEPLOYMENT_ID="$GIT_COMMIT" VITRANT_MANIFEST_TOKEN="$MANIFEST_TOKEN" npx next build
 ```
 
 The log says `[vitrant] Vitrant manifest <id> pushed to <address>`. The API refuses a manifest that would break published content. [core/content-model.md](../core/content-model.md#schema-changes) tells how to change a schema safely, and [core/content-model.md](../core/content-model.md#the-promotion-gate) what blocks a push.
@@ -57,8 +57,8 @@ process.exitCode = report.errors + report.warnings > 0 ? 1 : 0
 ```
 
 ```bash
-VITRANT_LOCALES=en,de pnpm exec next build
-pnpm exec tsc --noEmit
+VITRANT_LOCALES=en,de npx next build
+npx tsc --noEmit
 node scripts/lint-manifest.ts
 ```
 
@@ -92,13 +92,12 @@ A `Dockerfile` for a single project:
 # syntax=docker/dockerfile:1
 FROM node:24-slim AS build
 WORKDIR /app
-RUN corepack enable
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --frozen-lockfile
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
 ARG VITRANT_API_URL
 ARG VITRANT_SITE_ID
-RUN pnpm exec next build
+RUN npx next build
 
 FROM node:24-slim
 WORKDIR /app
@@ -146,9 +145,9 @@ Run these in order against a running API.
 
 | Step | Do | Expect |
 | --- | --- | --- |
-| 1 | `pnpm exec next build` and `pnpm exec tsc --noEmit` | No error |
+| 1 | `npx next build` and `npx tsc --noEmit` | No error |
 | 2 | `node scripts/lint-manifest.ts` | `Manifest lint: no findings.` |
-| 3 | `pnpm exec next start`, open `/` and one inner page | 200, right `<html lang>`, one `h1`, no console error |
+| 3 | `npx next start`, open `/` and one inner page | 200, right `<html lang>`, one `h1`, no console error |
 | 4 | `curl -s <page> \| grep -c data-vitrant` | `0` for a published page |
 | 5 | Open `/does-not-exist` | Status 404 with your 404 page |
 | 6 | Open `/sitemap.xml` and `/robots.txt` | Both answer |
@@ -178,7 +177,7 @@ Read this when a build stops, a log line appears, or a page answers something yo
 | `The project has a page at the top of its app folder: <names>. ...` | `app/page.tsx` exists | Delete it |
 | `The project has a catch-all route at the top of its app folder: <names>. ...` | A file such as `app/[...slug]/page.tsx` stands next to the catch-all page of the integration, and Next refuses two | Delete it, or move the pages of the app under a fixed prefix that the CMS has no pages under, see [The route files](setup.md#the-route-files) |
 | `<file> answers every address with at least <n> parts, so the pages of Vitrant at these addresses do not show. ...` | A warning. A catch-all page below a dynamic folder, such as `app/[locale]/[...slug]/page.tsx`, wins against the catch-all page of the integration. A page with one dynamic folder, such as `app/[slug]/page.tsx`, gets `<file> answers every address with one part, such as /about, so every page of Vitrant at the top level is hidden.` A page or route under a fixed prefix, such as `app/blog/[...slug]/page.tsx`, gives no warning | Remove the file, or move the pages of the app under a fixed prefix that the CMS has no pages under. Vitrant then shows no page under that prefix |
-| `The project lacks N route file(s) that the Vitrant integration needs. ...` | Route files are missing | Run `pnpm exec vitrant-next init` |
+| `The project lacks N route file(s) that the Vitrant integration needs. ...` | Route files are missing | Run `npx vitrant-next init` |
 | `The project has route files of an earlier version of the integration. ...` | Old route files remain | Delete the named files |
 | `The languages of site "<id>" could not be read from the content API at <url>: <reason>. ...` | The API or the site is not there. `next dev` adds `Until then this run serves English alone.` | Start the API and create the site, or set `VITRANT_LOCALES` to the languages of the site |
 | `Site "<id>" does not exist in Vitrant at <url>. Create the site in the admin, or check "siteId" and VITRANT_API_URL.` | Wrong site id | Correct `siteId` |

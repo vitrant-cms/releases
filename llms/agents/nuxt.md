@@ -60,7 +60,7 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 ## Before you say that it is done
 
 1. Read `node_modules/@vitrant/vue/llms/core/editing.md#every-vitrant-control-and-what-your-frontend-does-for-it` and check each control your frontend touches.
-2. Run `pnpm typecheck` and `pnpm build`. Read each lint warning.
+2. Run `npm run typecheck` and `npm run build`. Read each lint warning.
 3. Start the frontend. `curl -s http://127.0.0.1:3000/ | grep -c "data-vitrant-"` prints `0`.
 4. `curl -sI http://127.0.0.1:3000/_vitrant/edit` shows `frame-ancestors` with the admin origin.
 5. Do the checks of `node_modules/@vitrant/vue/llms/nuxt/ship.md#verify-your-frontend`, with each new block in the editor.

@@ -129,7 +129,7 @@ The package `@vitrant/react` has the entry `/next` and the command `vitrant-next
 | The Next integration does this | In this project you write | Section |
 | --- | --- | --- |
 | `withVitrant()` collects the schemas and writes the block registry | `scripts/vitrant.ts` | [Build](#build-manifest-and-ci-checks) |
-| It pushes the manifest during the build | `pnpm vitrant:push` | [Build](#build-manifest-and-ci-checks) |
+| It pushes the manifest during the build | `npm run vitrant:push` | [Build](#build-manifest-and-ci-checks) |
 | It writes the public configuration into the bundle | `publicConfigOf()` and `VitrantSiteConfigProvider` | [Server](#the-server-and-its-routes) |
 | Its proxy decides each request | `server/app.ts` with `requestDecisionOf()` | [Server](#the-server-and-its-routes) |
 | Its route handlers serve the paths below `/_vitrant/` | `server/handlers.server.ts` | [Server](#the-server-and-its-routes) |
@@ -156,7 +156,8 @@ Read this when you set up the machine and Vitrant.
 | React Router | 8, framework mode with `ssr: true` |
 | Vite | 8 |
 | TypeScript | 6.0 |
-| `@vitrant/react` and `@vitrant/devkit` | 0.39.0 |
+| npm | 11.21.3 or later. Node.js 24.24.0 comes with npm 11.21.3. Any package manager works. The commands in this file use npm |
+| `@vitrant/react` and `@vitrant/devkit` | 0.40.0 |
 
 You need these values from Vitrant.
 
@@ -181,15 +182,14 @@ Create an empty folder and go into it. Write `package.json`. A gap, a comment th
 // ... the name of your project
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.24.0",
   "engines": {
     "node": ">=24.24.0"
   },
   "scripts": {
     "vitrant:generate": "node --env-file-if-exists=.env scripts/vitrant.ts",
     "vitrant:push": "node --env-file-if-exists=.env scripts/vitrant.ts --push",
-    "dev": "pnpm vitrant:generate && node --env-file-if-exists=.env server.ts",
-    "build": "pnpm vitrant:generate && react-router build",
+    "dev": "npm run vitrant:generate && node --env-file-if-exists=.env server.ts",
+    "build": "npm run vitrant:generate && react-router build",
     "start": "NODE_ENV=production node --env-file-if-exists=.env server.ts",
     "typecheck": "react-router typegen && tsc --noEmit",
     "check:pages": "node --env-file-if-exists=.env scripts/check-pages.ts"
@@ -218,8 +218,8 @@ Create an empty folder and go into it. Write `package.json`. A gap, a comment th
 Add the packages of Vitrant at the version of the [requirements](#requirements). The list holds `isbot` because the default server entry of React Router needs it, and React Router adds it to `package.json` itself when it is missing.
 
 ```bash
-pnpm add --save-exact @vitrant/react@0.39.0
-pnpm add --save-exact --save-dev @vitrant/devkit@0.39.0
+npm install --save-exact @vitrant/react@0.40.0
+npm install --save-exact --save-dev @vitrant/devkit@0.40.0
 ```
 
 ```json file=tsconfig.json
@@ -287,7 +287,7 @@ build
 Then install.
 
 ```bash
-pnpm install
+npm install
 ```
 
 The settings of `vite.config.ts` have these reasons.
@@ -335,7 +335,7 @@ Create the site before the first push, because the push of this project reads th
 3. Push the manifest.
 
    ```bash
-   pnpm vitrant:push
+   npm run vitrant:push
    ```
 
 4. Open the site settings, **Preview**. Enter the address of this server as the **Frontend URL** and choose **Save frontend URL**.
@@ -348,7 +348,7 @@ When your frontend declares delivery or site search values, apply them after the
 ### 6. Start and check
 
 ```bash
-pnpm dev
+npm run dev
 ```
 
 Check these answers.
@@ -364,7 +364,7 @@ Check these answers.
 
 Read this when you configure a machine or a deployment.
 
-`pnpm dev`, `pnpm start`, and the scripts read `.env`. A variable of the process wins.
+`npm run dev`, `npm start`, and the scripts read `.env`. A variable of the process wins.
 
 | Name | Required | Default | Effect | Example | May reach the browser |
 | --- | --- | --- | --- | --- | --- |
@@ -389,7 +389,7 @@ Read this when you configure a machine or a deployment.
 | `VITRANT_ASSIGNMENT_CONSENT_COOKIE` | For experiments | none | The cookie that the consent tool of the site writes when the visitor agrees. The cookie counts as yes with the value `yes`, `true`, `granted`, `accepted`, or `1`, in any case. Without the variable or such a value, the visitor sees the first part of each experiment and gets no experiment cookie | `consent` | No |
 | `PORT` | No | `3000` | The port of the server | `8080` | No |
 | `HOST` | No | `127.0.0.1` | The interface of the server. Use `0.0.0.0` in a container | `0.0.0.0` | No |
-| `NODE_ENV` | No | none | `production` serves the build. All other values start Vite. `pnpm start` sets it | `production` | No |
+| `NODE_ENV` | No | none | `production` serves the build. All other values start Vite. `npm start` sets it | `production` | No |
 
 The check script reads more variables, see [Verify your frontend](#verify-your-frontend). All variables of the packages are in [core/delivery/production.md](core/delivery/production.md#environment-variables-and-runtime-options).
 
@@ -1756,7 +1756,7 @@ interface BlockProps {
 
 `node.props` holds the field values by name. Each value is `unknown`. `context` holds the language, the render mode, and the helpers for links and assets, see [core/content-model.md](core/content-model.md#the-block-context).
 
-After you add or change a schema, run `pnpm vitrant:generate` to renew the registry, and `pnpm vitrant:push` to renew the manifest in Vitrant.
+After you add or change a schema, run `npm run vitrant:generate` to renew the registry, and `npm run vitrant:push` to renew the manifest in Vitrant.
 
 ### Mark the elements
 
@@ -2476,7 +2476,7 @@ The languages and countries of the site decide every format. Never write a fixed
 - Money takes `currencyOfLocale(useVitrantPublicConfig(), locale)` of `@vitrant/react`. It returns nothing on a Global page. Then take the currency from a field of the block, or write the number alone.
 - The public configuration has the countries with their zones, but not the time zone of the site. The server settings have it as `timeZone`. Give it to the page in the loader data when a block writes a time.
 
-After a change of languages or countries, run `pnpm vitrant:push` again.
+After a change of languages or countries, run `npm run vitrant:push` again.
 
 To verify: publish the home page in two languages. Select the other language on the page. The address, the text, and `lang` change.
 
@@ -2652,7 +2652,7 @@ The first `decided` line is in the published page, and the second is in the prev
 ```bash
 export VITRANT_DEVELOPMENT_KEY=vxd_...
 export VITRANT_EXTENSION_SECRET=<any text>
-pnpm exec vitrant-extension dev --api http://localhost:4400 --target http://localhost:5173/_vitrant/extension
+npx vitrant-extension dev --api http://localhost:4400 --target http://localhost:5173/_vitrant/extension
 ```
 
 The sources show in Settings, under Extensions. A restart of your server is read again within 2 seconds. `vitrant-extension check <address>` tests the endpoint against contract 1.
@@ -3043,27 +3043,27 @@ The script does these steps.
 
 | Command | Does | Needs the API |
 | --- | --- | --- |
-| `pnpm vitrant:generate` | Steps 1 to 4 | For the languages. Without it, the script warns and writes English alone, a last resort that you must not ship |
-| `pnpm vitrant:push` | Steps 1 to 5 | Yes |
-| `pnpm dev` | Generates, then starts the development server | For the languages and the pages |
-| `pnpm build` | Generates, then builds | For production, yes. A build without it has another manifest and another deployment id |
-| `pnpm typecheck` | Types of the routes and the project | No |
+| `npm run vitrant:generate` | Steps 1 to 4 | For the languages. Without it, the script warns and writes English alone, a last resort that you must not ship |
+| `npm run vitrant:push` | Steps 1 to 5 | Yes |
+| `npm run dev` | Generates, then starts the development server | For the languages and the pages |
+| `npm run build` | Generates, then builds | For production, yes. A build without it has another manifest and another deployment id |
+| `npm run typecheck` | Types of the routes and the project | No |
 
 The deployment id of the running server and the active manifest must be equal, because the editor refuses another id. The default id is a hash of the manifest, so equal schemas and settings give an equal id.
 
-- Always run `pnpm vitrant:push` after you deploy a build with changed schemas.
-- Always run a production build against the API of the site. English alone is a built-in last resort of the package, not a default to keep. `pnpm build` runs `vitrant:generate`, which does not stop without the API.
+- Always run `npm run vitrant:push` after you deploy a build with changed schemas.
+- Always run a production build against the API of the site. English alone is a built-in last resort of the package, not a default to keep. `npm run build` runs `vitrant:generate`, which does not stop without the API.
 - For a build that cannot reach the API, add `locales`, `defaultLocale`, and `localePrefix` with the values of the site to the first argument of `withSiteLanguages()` in `scripts/vitrant.ts`.
-- Always run `pnpm build` and `pnpm vitrant:push` with the same variables, because the languages are part of the manifest.
+- Always run `npm run build` and `npm run vitrant:push` with the same variables, because the languages are part of the manifest.
 - Never commit `.env`.
 - Never edit `app/vitrant/generated/`, because each generate writes it again.
 
 A pipeline runs these commands, with `VITRANT_SITE_ID` and `VITRANT_API_URL` set.
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm build
-pnpm typecheck
+npm ci
+npm run build
+npm run typecheck
 ```
 
 [core/content-model.md](core/content-model.md#lint-budgets-and-ci-checks) adds a release check against the active manifest. [core/content-model.md](core/content-model.md#the-promotion-gate) says why a push can be refused.
@@ -3072,12 +3072,12 @@ pnpm typecheck
 
 Read this when you put the site on a server.
 
-1. Build with `pnpm build`, with the variables of production.
-2. Copy `package.json`, the lock file, `server.ts`, and `build/` to the server.
-3. Install the production dependencies there with `pnpm install --prod`.
+1. Build with `npm run build`, with the variables of production.
+2. Copy `package.json`, `package-lock.json`, `server.ts`, and `build/` to the server.
+3. Install the production dependencies there with `npm ci --omit=dev`.
 4. Set the variables of [Environment variables](#environment-variables).
-5. Start with `pnpm start`, under a process manager that restarts it.
-6. Run `pnpm vitrant:push` from the build machine.
+5. Start with `npm start`, under a process manager that restarts it.
+6. Run `npm run vitrant:push` from the build machine.
 7. Set the **Frontend URL** of the site to the public address, and add the webhook.
 
 | Check before go-live | Reason |
@@ -3136,9 +3136,9 @@ process.exitCode = problems.length === 0 ? 0 : 1
 ```
 
 ```bash
-FRONTEND_URL=http://127.0.0.1:3000 CHECK_PATHS=/,/about CHECK_LOCALE=en pnpm check:pages
-FRONTEND_URL=http://127.0.0.1:3000 CHECK_PATHS=/de CHECK_LOCALE=de pnpm check:pages
-FRONTEND_URL=http://127.0.0.1:3000 CHECK_LOCALE=en PREVIEW_LINK='<link from the admin>' pnpm check:pages
+FRONTEND_URL=http://127.0.0.1:3000 CHECK_PATHS=/,/about CHECK_LOCALE=en npm run check:pages
+FRONTEND_URL=http://127.0.0.1:3000 CHECK_PATHS=/de CHECK_LOCALE=de npm run check:pages
+FRONTEND_URL=http://127.0.0.1:3000 CHECK_LOCALE=en PREVIEW_LINK='<link from the admin>' npm run check:pages
 ```
 
 English (`en`) as the default and German (`de`) are examples. Run it once for each language of your site.
@@ -3218,7 +3218,7 @@ Read this when something fails. The messages are exact.
 | `The page preview did not load, so you cannot edit on the page.` | The edit page did not answer or refused the frame | Check the **Frontend URL** and `VITRANT_ADMIN_ORIGINS`. The server reads the variable at start, so restart it. No build is necessary |
 | `No admin answered. Open this page from the editor.` | The admin origin is not in the list | Set `VITRANT_ADMIN_ORIGINS` |
 | `The admin refused this frontend: deployment-mismatch.` | The build and the active manifest differ | Build and push with the same variables |
-| `Unknown block type "<type>"` in the canvas | The registry has no component for it | Run `pnpm vitrant:generate` and restart |
+| `Unknown block type "<type>"` in the canvas | The registry has no component for it | Run `npm run vitrant:generate` and restart |
 | `Block "<type>" failed to render.` | The component threw | Handle empty values |
 | The **Edit photo** dialog says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.` | The element that shows the image field has no field annotation, or a wrapper has it and the `img` has not | Spread `annotate('image')`, with the key of the field, on the `img`. See [Mark the elements](#mark-the-elements). |
 | `Reference could not be resolved (<reason>).` | A referenced entry is missing or not published | Publish it, or pick another |

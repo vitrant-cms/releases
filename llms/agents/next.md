@@ -61,9 +61,9 @@ Read the Docker setup in `llms/core/overview.md` of the installed adapter before
 ## Before you say that it is done
 
 1. Read `node_modules/@vitrant/react/llms/core/editing.md#every-vitrant-control-and-what-your-frontend-does-for-it` and check each control your frontend touches.
-2. Run `pnpm exec next build` and `pnpm exec tsc --noEmit`.
+2. Run `npx next build` and `npx tsc --noEmit`.
 3. Run `node scripts/lint-manifest.ts`, when the project has it (see `node_modules/@vitrant/react/llms/next/ship.md#checks-in-ci`).
-4. Start with `pnpm exec next start`. `curl -s <page> | grep -c data-vitrant` prints `0`.
+4. Start with `npx next start`. `curl -s <page> | grep -c data-vitrant` prints `0`.
 5. Do the checks of `node_modules/@vitrant/react/llms/next/ship.md#verify-your-frontend`, with each new block in the editor.
 6. Open the site in each of its languages, and check that a language without words of your own shows those of the default language.
 7. Check every slot from empty to its maximum, every table at 390 px, and the 404 page, as `node_modules/@vitrant/react/llms/core/editing.md#look-and-layout` says.

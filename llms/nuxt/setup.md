@@ -59,14 +59,14 @@ Read this when you install the tools.
 | Item | Version | Note |
 | --- | --- | --- |
 | Node.js | 24.24.0 or later | Older releases have security defects |
-| pnpm | 11 or later | `corepack enable` gives it |
+| npm | 11.21.3 or later | Node.js 24.24.0 comes with npm 11.21.3. Any package manager works. The commands in these files use npm |
 | `nuxt` | 4.7.0 or later, below 5 | Nuxt 4.6.2 to 4.6.4 fail the production build with `EXTERNAL_MODULES_CANNOT_BE_TRANSFORMED_TO_MODULES` for `unctx`, when a Nuxt module comes from `node_modules`. Nuxt fixed it in 4.7.0 |
 | `vue` | 3.5 or later | |
 | `vue-router` | 5 | The version that Nuxt 4.7 uses |
 | `typescript` | `~6.0.3` | The Vue compiler does not work with TypeScript 7 |
-| `@vitrant/vue` | 0.39 | These files describe this version. Blocks import their types and helpers from it |
-| `@vitrant/devkit` | 0.39 | Optional. The command line for lint and push, and checks of served pages for your tests |
-| Vitrant API and admin | 0.39 | The install that this adapter version comes with |
+| `@vitrant/vue` | 0.40 | These files describe this version. Blocks import their types and helpers from it |
+| `@vitrant/devkit` | 0.40 | Optional. The command line for lint and push, and checks of served pages for your tests |
+| Vitrant API and admin | 0.40 | The install that this adapter version comes with |
 
 Take these facts from the Vitrant install and its operator before you start. Do not guess them.
 
@@ -85,31 +85,24 @@ Read this when you create the project, or when Vitrant does not see it.
 
 ### Create the project and install the packages
 
-1. Create a Nuxt project. Use a folder name in lower case.
+1. Create a Nuxt project. Use a folder name in lower case. If the generator asks for a package manager, choose npm.
 
 ```bash
-pnpm create nuxt my-site
+npm create nuxt@latest my-site
 cd my-site
 ```
 
-2. Write `pnpm-workspace.yaml` in the project folder. pnpm 11 stops a clean install with `ERR_PNPM_IGNORED_BUILDS` until you allow or refuse every dependency that has a build script. In this project that is `esbuild`, and it needs its script.
-
-```text
-allowBuilds:
-  esbuild: true
-```
-
-If the install names another package, add it below `allowBuilds` with `true` to run its script or `false` to skip it.
-
-3. Install the packages.
+2. Install the packages.
 
 ```bash
-pnpm add @vitrant/vue
-pnpm add -D typescript@~6.0.3 @types/node vue-tsc
+npm install @vitrant/vue
+npm install -D typescript@~6.0.3 @types/node vue-tsc
 ```
 
-4. Replace the starter content of `app/app.vue` (see below) and remove any `app/pages/index.vue`.
-5. Keep the `tsconfig.json` in the project folder. `pnpm create nuxt` writes it. If your project has none, write this one. Without it, `nuxt typecheck` prints the help text of TypeScript and exits with 1.
+npm can warn that `esbuild` has an install script that `allowScripts` does not cover. The project builds with this warning. See [Troubleshooting](ship.md#troubleshooting).
+
+3. Replace the starter content of `app/app.vue` (see below) and remove any `app/pages/index.vue`.
+4. Keep the `tsconfig.json` in the project folder. `npm create nuxt@latest` writes it. If your project has none, write this one. Without it, `nuxt typecheck` prints the help text of TypeScript and exits with 1.
 
 ```json
 {
@@ -140,7 +133,7 @@ The finished `package.json` looks like this:
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@vitrant/vue": "^0.39.0",
+    "@vitrant/vue": "^0.40.0",
     "nuxt": "^4.7.0",
     "vue": "^3.5.42",
     "vue-router": "^5.3.0"
@@ -301,7 +294,7 @@ A finished project has these files. Files marked "you" are yours. Folders in `.n
 my-site/
   nuxt.config.ts                 you
   package.json                   you
-  pnpm-workspace.yaml            you
+  package-lock.json              npm writes it: commit it
   tsconfig.json                  you: references to the types in .nuxt
   app/
     app.vue                      you
@@ -403,7 +396,7 @@ Do these steps in this order.
 4. Start the frontend with the manifest token:
 
 ```bash
-VITRANT_MANIFEST_TOKEN=<manifest-token> pnpm dev --host 127.0.0.1
+VITRANT_MANIFEST_TOKEN=<manifest-token> npm run dev -- --host 127.0.0.1
 ```
 
 The terminal must show a line that starts with `Vitrant manifest` and contains `is active in the API`. For any other line, see [Troubleshooting](ship.md#troubleshooting). Every save of a schema sends the manifest again.

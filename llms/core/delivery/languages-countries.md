@@ -75,7 +75,7 @@ The pages of an integration already carry the result as `languageVersions` of th
 
 - The list is empty when fewer than two versions are published, on a 404 page, and on a file. Hide the switch then.
 - Link only to the versions in the list. A language without a published version has no entry.
-- In `never` mode the list holds the default language alone.
+- In `never` mode the list is empty, because only the default language has an address.
 - Mark the entry whose `locale` equals the `locale` of the snapshot as current.
 - In a preview the list shows the versions of the published page.
 - Vitrant gives no language names. Name a language in your code, for example with `Intl.DisplayNames`.

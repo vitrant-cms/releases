@@ -22,10 +22,10 @@ Read this when you build for production or set up your CI.
 5. Builds the app. A server build renders no content page. It needs the API for step 1, and for step 6 when you push.
 6. With `pushManifest`, sends the manifest to the API and activates it. A refusal stops the build.
 
-`nuxt prepare` reads no site, so `pnpm install` needs no API.
+`nuxt prepare` reads no site, so `npm install` needs no API.
 
 ```bash
-VITRANT_PUSH_MANIFEST=true VITRANT_MANIFEST_TOKEN=<token> VITRANT_API_URL=https://vitrant.example.com VITRANT_ADMIN_ORIGINS=https://vitrant.example.com VITRANT_DEPLOYMENT_ID=<commit-id> pnpm build
+VITRANT_PUSH_MANIFEST=true VITRANT_MANIFEST_TOKEN=<token> VITRANT_API_URL=https://vitrant.example.com VITRANT_ADMIN_ORIGINS=https://vitrant.example.com VITRANT_DEPLOYMENT_ID=<commit-id> npm run build
 ```
 
 To build without the API, set `locales`, `defaultLocale`, and `localePrefix` in the options.
@@ -43,10 +43,10 @@ Changed menus, settings, and templates follow the same rules as blocks.
 Install `@vitrant/devkit` as a development dependency. It adds the command `vitrant-schema`.
 
 ```bash
-pnpm add -D @vitrant/devkit
-pnpm exec vitrant-schema lint .nuxt/vitrant-manifest.json --strict
-pnpm exec vitrant-schema push .nuxt/vitrant-manifest.json --api https://vitrant.example.com --frontend-id my-site-web --activate
-pnpm exec vitrant-schema release-check previous-manifest.json .nuxt/vitrant-manifest.json
+npm install -D @vitrant/devkit
+npx vitrant-schema lint .nuxt/vitrant-manifest.json --strict
+npx vitrant-schema push .nuxt/vitrant-manifest.json --api https://vitrant.example.com --frontend-id my-site-web --activate
+npx vitrant-schema release-check previous-manifest.json .nuxt/vitrant-manifest.json
 ```
 
 To write TypeScript types of your blocks, call `generateManifestTypes(manifest, { contentModelImport: '@vitrant/vue' })` of `@vitrant/devkit`. Without this option the written file imports `@vitrant/core`, which your project does not install by itself.
@@ -62,10 +62,10 @@ Use `push` when the build must not reach the API. Build with `pushManifest` off,
 
 ### Checks for your CI
 
-1. `pnpm install --frozen-lockfile`
-2. `pnpm typecheck`
-3. `pnpm build`
-4. `pnpm exec vitrant-schema lint .nuxt/vitrant-manifest.json --strict`
+1. `npm ci`
+2. `npm run typecheck`
+3. `npm run build`
+4. `npx vitrant-schema lint .nuxt/vitrant-manifest.json --strict`
 5. Start the built server against a test content source, then check served pages.
 
 `@vitrant/devkit/conformance` has the checks of served pages. The package `@vitrant/devkit` holds it.
@@ -119,7 +119,7 @@ The palette shows an image per block. Give each block that an editor can add an 
 - Put a file named by the block type into `public/_vitrant/examples/`, as `.webp` or `.png`. A `/` in the type becomes `__`.
 - Or set `example` in the schema to a path or an `https` address.
 
-The build adds the path to the manifest. This script takes a screenshot of every block from the harness. It needs `playwright` as a dev dependency of your project: run `pnpm add -D playwright` and `pnpm exec playwright install chromium`. Then start `nuxt dev` and run the script.
+The build adds the path to the manifest. This script takes a screenshot of every block from the harness. It needs `playwright` as a dev dependency of your project: run `npm install -D playwright` and `npx playwright install chromium`. Then start `nuxt dev` and run the script.
 
 File `scripts/block-images.mjs`:
 
@@ -178,14 +178,11 @@ With `NUXT_VITRANT_SOURCE=snapshot` and `NUXT_VITRANT_SNAPSHOT_DIRECTORY`, the s
 
 ### A container image
 
-File `Dockerfile`. The build reads the languages from the API, so the build machine must reach it. Set `packageManager` in `package.json`, such as `"pnpm@11.24.0"`, so the image uses your version of pnpm.
+File `Dockerfile`. The build reads the languages from the API, so the build machine must reach it. The image installs from `package-lock.json`, so commit that file.
 
 ```text file=Dockerfile
 FROM node:24.24.0-trixie-slim AS build
-ENV PNPM_HOME=/pnpm
-ENV PATH=$PNPM_HOME:$PATH
-RUN corepack enable
-# ... the workdir, the copies of the workspace, and the install
+# ... the workdir, the copies of the project, and the install
 RUN --mount=type=secret,id=VITRANT_PUSH_MANIFEST,env=VITRANT_PUSH_MANIFEST \
   --mount=type=secret,id=VITRANT_MANIFEST_TOKEN,env=VITRANT_MANIFEST_TOKEN \
   --mount=type=secret,id=VITRANT_API_URL,env=VITRANT_API_URL \
@@ -212,18 +209,18 @@ Each gap comment stands for lines that depend on your project. In a project with
 ```text
 WORKDIR /app
 COPY . .
-RUN pnpm install --frozen-lockfile
+RUN npm ci
 ```
 
 ```text
-  pnpm build
+  npm run build
 ```
 
 ```text
 COPY --from=build --chown=site:site /app/.output ./.output
 ```
 
-The first block goes after `RUN corepack enable`. The second block is the last line of the `RUN --mount` command, so the command ends with `pnpm build`. The third block goes before `USER site`. Add a `.dockerignore` with `node_modules`, `.nuxt`, `.output`, and `.env`.
+The first block goes after the first `FROM` line. The second block is the last line of the `RUN --mount` command, so the command ends with `npm run build`. The third block goes before `USER site`. Add a `.dockerignore` with `node_modules`, `.nuxt`, `.output`, and `.env`.
 
 Pass each value of the build as a BuildKit secret, with `--secret id=<NAME>,env=<NAME>` and one `--mount` line for it. A build argument stays in the history of the image. The secrets of the sample are examples: mount the ones your build reads. Give `VITRANT_WEBHOOK_SECRET` and `VITRANT_ASSIGNMENT_SECRET` at start, never at build. With `VITRANT_PUSH_MANIFEST_AT_START=true` and `VITRANT_MANIFEST_TOKEN` at start, the server pushes and activates the manifest of its build in the background.
 
@@ -259,8 +256,8 @@ Run the commands, then do the admin steps. See also [core/editing.md](../core/ed
 
 | Command | Expect |
 | --- | --- |
-| `pnpm typecheck` | No error |
-| `pnpm build` | No lint error. Read each warning |
+| `npm run typecheck` | No error |
+| `npm run build` | No lint error. Read each warning |
 | `curl -s http://127.0.0.1:3000/ \| grep -c "data-vitrant-"` | `0` |
 | `curl -sI http://127.0.0.1:3000/_vitrant/edit` | A `content-security-policy` with `frame-ancestors` and your admin origin |
 | `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/no-such-page` | `404`, with your 404 entry |
@@ -305,7 +302,7 @@ Read this when a build, the server, the canvas, or a page fails.
 
 | Message | Cause | Fix |
 | --- | --- | --- |
-| `ERR_PNPM_IGNORED_BUILDS` | pnpm 11 found a dependency with a build script that you did not allow or refuse | Add it below `allowBuilds` in `pnpm-workspace.yaml` |
+| `npm warn install-scripts` at an install: `esbuild` not covered by `allowScripts` | npm asks you to decide about each package with an install script. npm 11 runs the script, npm 12 blocks it | The project builds in both cases. To record your decision, run `npm install-scripts approve <pkg>` or `npm install-scripts deny <pkg>` |
 | `nuxt typecheck` prints the help text of TypeScript and exits with 1 | The project has no `tsconfig.json` | Write the file of [Set up the project](setup.md#create-the-project-and-install-the-packages) |
 | `Block "x" has the schema <file> but no component <file>.` | The component name differs from the schema name | Rename one |
 | `<file> answers every address, so no page of Vitrant shows.` | A catch-all page of the app, such as `app/pages/[...slug].vue`, wins against the catch-all page of Vitrant. A page with one dynamic segment, such as `app/pages/[slug].vue`, gets `<file> answers every address with one part, such as /about, so every page of Vitrant at the top level is hidden.` A page under a fixed prefix, such as `app/pages/blog/[...slug].vue`, gives no warning | Remove the file, or move the pages of the app under a fixed prefix that the CMS has no pages under, such as `/blog/[slug]`. Vitrant then shows no page under that prefix. See [The page and the edit frame](page.md#the-page-and-the-edit-frame) |

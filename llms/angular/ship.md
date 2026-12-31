@@ -89,11 +89,11 @@ A pipeline without a Vitrant API works with named languages. `en` in the script 
 
 ### Bundle size
 
-The browser bundle of a Vitrant site is about 900 kB of initial script before compression, mostly schema validation. This is above the 500 kB warning budget that `ng new` writes. Set a budget that fits your site:
+A site that `ng add` set up, with no block of its own, has about 900 kB of initial script before compression. Angular is part of that number, and about half of it is schema validation. Blocks add to it: a site with about 30 blocks, forms among them, has about 1.1 MB. `ng new` writes a warning at 500 kB and an error at 1 MB, so the build of such a site fails with these budgets. Set a budget that fits your site:
 
 ```json
 {
-  "budgets": [{ "type": "initial", "maximumWarning": "1MB", "maximumError": "1.5MB" }]
+  "budgets": [{ "type": "initial", "maximumWarning": "1.2MB", "maximumError": "1.5MB" }]
 }
 ```
 
@@ -311,6 +311,7 @@ Read this when something does not work.
 | `The route "**" ... comes before the routes of Vitrant and answers every address, so no page of Vitrant shows.` | A route of your own with the path `**` is before the routes of Vitrant, and the router uses it first. A route with one parameter, such as `:slug`, gets `The route ":slug" ... answers every address with one part, such as /about, so every page of Vitrant at the top level is hidden.` | Remove the route, or move it under a fixed path that the CMS has no pages under. Vitrant then shows no page under that path. See [The routes](setup.md#the-routes) |
 | A route of your own answers 404 or redirects | The Vitrant handler runs before it | Mount your route before the Vitrant handler in `server.ts`, and add it to your Angular routes before the Vitrant routes |
 | `NG0503` in the server log | A rich text or table component uses `<ng-content />` | Use `<ng-container *vitrantChildren />` |
+| `npm warn install-scripts` at an install: packages such as `esbuild` and `lmdb` not covered by `allowScripts` | npm asks you to decide about each package with an install script. npm 11 runs the script, npm 12 blocks it | The project builds in both cases. To record your decision, run `npm install-scripts approve <pkg>` or `npm install-scripts deny <pkg>` |
 | `NG0910` or `NG0904` | A binding of `sandbox`, `allow`, or `src` on an `iframe` | Use `iframe[vitrantEmbedFrame]` |
 | A hydration mismatch | A table component with an element selector, a date without a named time zone, or a browser value in the template | Use attribute selectors on table elements, the same `timeZone` on server and browser, and `afterNextRender()` for browser values |
 | The **Edit photo** dialog says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.` | The element that shows the image field has no field mark, so the page reports no frame for it | Add `[vitrantField]="'image'"` to the `img`, with the key of the field, and import `VitrantField`. See [Mark the element of an image field](render.md#mark-the-element-of-an-image-field). |

@@ -951,7 +951,7 @@ The key of a menu is its `key` property when it matches `^[a-z][a-z0-9-]*$`, and
 The menus of one language are a `MenuTable`: `{ menus: Record<key, EntrySnapshot> }`. A content source returns them with `menus(locale)`, and your adapter has a function for them. Render `menus[key].root` with the node list of your adapter and `menus[key]` as the snapshot, so links resolve.
 
 - A key can be missing. Render no menu then, without an error.
-- A language without its own menu gets the menu of the default language.
+- A language without its own menu gets the menu of the default language. Its links lead to the published translation of each page, else to the page in the language of the menu. Such a menu snapshot has `borrowedHomeHref`, the home page that a logo links to.
 - A country gets the Global menu for a key it has no own menu for.
 - A link to a target that is no longer public has no address. Show the label alone.
 
@@ -1323,7 +1323,7 @@ export default {
 } satisfies BlockSchema
 ```
 
-When the manifest is active, Vitrant moves the value of `title` to `headline` in every entry. It moves the value in the editor, in a preview, and at publish. The live pages that hold a value under the old key are published again with the value under the new key. A background job does this: the push answers at once, and the job publishes 50 pages at a time. **Settings, Frontends** shows its progress in the card of the frontend. No editor has to do anything. A page that an editor publishes while the job runs keeps the version of the editor. A page that the job cannot publish keeps its live version. It then has unpublished changes with the moved values, and an editor fixes the page and publishes it. The job covers the sites that render with the frontend when the manifest becomes active. A site that starts to use the frontend later keeps its live pages as they are until each page is published again.
+When the manifest is active, Vitrant moves the value of `title` to `headline` in every entry. It moves the value in the editor, in a preview, and at publish. The live pages that hold a value under the old key are published again with the value under the new key. A background job does this: the push answers at once, and the job publishes 50 pages at a time. **Settings, Frontends and manifests** shows its progress in the card of the frontend. No editor has to do anything. A page that an editor publishes while the job runs keeps the version of the editor. A page that the job cannot publish keeps its live version. It then has unpublished changes with the moved values, and an editor fixes the page and publishes it. The job covers the sites that render with the frontend when the manifest becomes active. A site that starts to use the frontend later keeps its live pages as they are until each page is published again.
 
 - Vitrant moves a value only when the new key is empty. When an entry holds a value under both keys, both stay, and the push prints the removed-field warning for that entry.
 - An empty value under the old key is dropped.
@@ -1402,7 +1402,7 @@ Run it with two manifest files: first the active one, which is the `manifest` ke
 
 ### The command line
 
-`@vitrant/devkit` also has a command line, `vitrant-schema`. Install the package as a development dependency. Then run the command with `npx`, or with `pnpm exec` in a pnpm project.
+`@vitrant/devkit` also has a command line, `vitrant-schema`. Install the package as a development dependency. Then run the command with `npx`.
 
 ```bash
 npx --no vitrant-schema lint manifest.json --strict
@@ -1509,7 +1509,7 @@ Two placement rules stop a publish:
 | `nested-form` | `A form cannot hold another form. Move "<block>" outside the other form.` | A `form` whose nearest `form` or `newsletter` block above it is a `form`. |
 | `input-outside-form` | `This <block> field is not inside a form, so no visitor can send it. Move it into a form.` | A block that declares a `form-input` field and has no `form` as the nearest `form` or `newsletter` block above it. |
 
-`<block>` is the label of the block, or its type when the label is missing. A block inside a `newsletter` is outside a form. Both codes carry the `nodeId` of the block. They are errors in the validation of an entry and when Vitrant publishes the page itself: a publish by a person, a scheduled publish, a launch, a republish of the page, a republish after a model change, and a publish that carries a `reason`. A page that a republish after a model change cannot render keeps its live version, and the report of the job lists it with the sentence. Settings, Frontends links that report. They are warnings in a draft render, in a launch preview, in a render of a menu or of the settings, and when a change in another entry renders this page again. A republish of the whole site and the refresh after an unpublish give warnings too.
+`<block>` is the label of the block, or its type when the label is missing. A block inside a `newsletter` is outside a form. Both codes carry the `nodeId` of the block. They are errors in the validation of an entry and when Vitrant publishes the page itself: a publish by a person, a scheduled publish, a launch, a republish of the page, a republish after a model change, and a publish that carries a `reason`. A page that a republish after a model change cannot render keeps its live version, and the report of the job lists it with the sentence. Settings, Frontends and manifests links that report. They are warnings in a draft render, in a launch preview, in a render of a menu or of the settings, and when a change in another entry renders this page again. A republish of the whole site and the refresh after an unpublish give warnings too.
 
 ### Helpers
 

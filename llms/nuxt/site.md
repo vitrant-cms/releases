@@ -525,7 +525,7 @@ The first gap in the component is the button. Put this there, after the `input`:
 
 The button needs two markups, as the send button of [Forms](render.md#forms) does. `placeholder` stays in the panel, because it is an attribute. The edit page shows no results, so render `emptyText` there for the editor to type into. In edit mode, show the stored values alone, without a fallback.
 
-Each text of the schema above has `searchable: false`. Else the search page is a hit for the words of its own hint. A new manifest does not build the index again: after you change `searchable`, change one page in each language and publish it.
+Each text of the schema above has `searchable: false`. Else the search page is a hit for the words of its own hint. A new manifest with another `searchable` builds the index again when it becomes active.
 
 File `app/blocks/search-state.ts`:
 
@@ -1065,7 +1065,9 @@ Never add your own `routeRules` for content addresses. The module owns them. It 
 
 ### The publish webhook
 
-For `server-rendered` and `on-demand`, connect the webhook so a publish shows at once.
+For `server-rendered` and `on-demand`, connect the webhook so a publish shows at once. Without it, or when a call fails, a visitor gets the old page until `revalidateSeconds` is over, and the first request after that still gets it.
+
+The module sets `experimental.payloadExtraction: 'client'` when a mode is `server-rendered` or `on-demand`, so each cached page holds its own data. With the value `true`, Nuxt caches the HTML and the data apart, and a page can mix two publishes. Do not set the option to `true` in `nuxt.config.ts`: the module keeps your value.
 
 1. In the admin, open **Sites**, the site, then **Webhooks**.
 2. Add a webhook with the address `https://<your-site>/_vitrant/revalidate`. For a site below a path, the address holds the path, such as `https://<your-site>/shop/_vitrant/revalidate`.
@@ -1106,7 +1108,7 @@ The resolve answer carries `public, max-age=0, must-revalidate` with `s-maxage` 
 ### Static generation
 
 ```bash
-VITRANT_API_URL=https://vitrant.example.com VITRANT_ASSET_BASE_URL=https://vitrant.example.com/assets pnpm exec nuxt generate
+VITRANT_API_URL=https://vitrant.example.com VITRANT_ASSET_BASE_URL=https://vitrant.example.com/assets npx nuxt generate
 ```
 
 The site is `.output/public`. The API must run, or use `source: 'snapshot'` with `VITRANT_SNAPSHOT_DIR`. The generation writes every published page, `404.html` per language, and `200.html`. Generate again after each publish, for example with a webhook to the build hook of your host.
