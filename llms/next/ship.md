@@ -295,7 +295,7 @@ The form answers are in [core/delivery/forms.md](../core/delivery/forms.md#forms
 | `Connected. Waiting for the page.` | The draft is not there yet | Wait, then reload |
 | `Block "<type>" failed to render.` | The component throws | Open the browser console |
 | `Unknown block type "<type>"` | The build does not have the block | Build and deploy the frontend that has it |
-| `Reference could not be resolved (<reason>).` | The target is gone or not published | Publish or change the reference |
+| `The variant placed here cannot be found: restore it from the trash, or delete this placement.` or another sentence about a [placed variant](../core/editing.md#what-differs-from-the-production-render) | The variant is gone, or variants hold each other | Do what the sentence says |
 | New blocks are not in the palette | The manifest is not active | Check the terminal lines above, and **Frontends and manifests** |
 | A click on a block selects nothing | The root element lacks `annotate()` | Add it |
 | Typing on the page loses the cursor | The inline element is replaced on each render | Keep it stable |

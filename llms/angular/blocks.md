@@ -699,7 +699,7 @@ A lookup uses own keys only, so a type named `constructor` is unknown. A later r
 | Case | Production | Edit mode |
 | --- | --- | --- |
 | A node type that the registry does not have | Nothing | `<vitrant-placeholder>` with `Unknown block type "<type>"` |
-| A reference that does not resolve | Nothing | `<vitrant-placeholder>` with `Reference could not be resolved (<reason>).` |
+| A placed variant that cannot be shown | Nothing | `<vitrant-placeholder>` with [a sentence that says what to do](../core/editing.md#what-differs-from-the-production-render) |
 | A block that throws in its constructor, template, or a lifecycle hook | The host element is removed. The error goes to `ErrorHandler` once. The other blocks draw. | `<vitrant-placeholder>` with `Block "<type>" failed to render.` |
 | The quarantine block | Nothing | Your quarantine component, when you write one |
 

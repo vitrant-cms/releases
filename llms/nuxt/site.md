@@ -1077,6 +1077,8 @@ The module sets `experimental.payloadExtraction: 'client'` when a mode is `serve
 
 Without the secret the route refuses every call with 503. A secret of fewer than 16 characters works, and the server warns at start. Use 16 or more random characters. The route purges the addresses below the base path by itself. A wrong signature answers 401. The API sends webhooks only to public addresses, unless it runs with `VITRANT_WEBHOOK_ALLOW_PRIVATE=allow`.
 
+A render that began before a publish can end after the purge and store the old page again. So the route removes the same pages once more, after four read deadlines and one record deadline, 12 seconds by default. The webhook gets its answer before that. A serverless host that stops the function after its answer, and offers no `waitUntil`, never runs the second purge. There such a page stays old until `revalidateSeconds` is over, as above.
+
 The render cache lives in the memory of one server process. With more than one process, set a shared cache storage, or only the process that gets the webhook renews its pages at once:
 
 ```ts

@@ -74,7 +74,7 @@ This guide describes these package versions. Read the versions that you installe
 
 | Package | Version | Add it to `dependencies` when |
 | --- | --- | --- |
-| `@vitrant/angular` | 0.40.1 | `dependencies`, always. `ng add` does it. |
+| `@vitrant/angular` | 0.40.2 | `dependencies`, always. `ng add` does it. |
 | `@vitrant/devkit` | The version of `@vitrant/angular` | `devDependencies`, only for the checks in CI. |
 
 Your code imports no other Vitrant package. The main entry of `@vitrant/angular` also exports every name of `@vitrant/core`, and `@vitrant/angular/server` every name of `@vitrant/core/server`.

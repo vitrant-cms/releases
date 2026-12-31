@@ -524,7 +524,7 @@ Call such a function in the `setup` of a component.
 
 ### A failed block
 
-If a block throws while it renders, the page still renders. Visitors see nothing in the place of the block. The editor sees `Block "<type>" failed to render.` and the admin gets a report. A type that has no component shows `Unknown block type "<type>"` in the editor and nothing on the site. A reference that cannot be resolved shows `Reference could not be resolved (<reason>).` in the editor.
+If a block throws while it renders, the page still renders. Visitors see nothing in the place of the block. The editor sees `Block "<type>" failed to render.` and the admin gets a report. A type that has no component shows `Unknown block type "<type>"` in the editor and nothing on the site. A placed variant that cannot be shown leaves [a sentence that says what to do](../core/editing.md#what-differs-from-the-production-render) in the editor.
 
 Do not use a throw for a normal empty state. Check the value and render the empty state.
 

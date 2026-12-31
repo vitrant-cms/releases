@@ -174,6 +174,7 @@ import {
   slotList,
   unknownBlockAttributes,
   unresolvedAttributes,
+  unresolvedSentence,
 } from '@vitrant/core'
 import type { Block, Blocks } from './block.ts'
 import { attributes, escapeText } from './html.ts'
@@ -201,7 +202,7 @@ function renderNode(node: ProjectedNode, options: RenderOptions): string {
       return decision.annotated ? `<div${attributes(annotationAttributes(node, mode))}>${content}</div>` : content
     }
     case 'unresolved-reference':
-      return `<div${attributes(unresolvedAttributes(node, mode))}>Reference could not be resolved (${escapeText(decision.reason)}).</div>`
+      return `<div${attributes(unresolvedAttributes(node, mode))}>${escapeText(unresolvedSentence(decision.reason))}</div>`
     case 'unknown-block':
       options.onUnknownBlock?.(node)
       return `<div${attributes(unknownBlockAttributes(node, mode))}>Unknown block type "${escapeText(decision.type)}"</div>`
@@ -516,9 +517,9 @@ One broken block must not stop the page. Catch the error of each block on its ow
 | --- | --- | --- | --- |
 | A block throws | Nothing | `<div>` with `blockErrorAttributes()` and the text `Block "<type>" failed to render.` | `session.reportError(blockFailure(error, node))` |
 | Unknown type | Nothing | `<div>` with `unknownBlockAttributes()` and the text `Unknown block type "<type>"` | `session.reportUnknownBlocks(type, [occurrenceId])` |
-| Broken variant | Nothing | `<div>` with `unresolvedAttributes()` and the text `Reference could not be resolved (<reason>).` | none |
+| Broken variant | Nothing | `<div>` with `unresolvedAttributes()` and the text of `unresolvedSentence(reason)` | none |
 
-The reason of a broken variant is `missing-entry`, `cycle`, or `chain-too-long`.
+The reason of a broken variant is `missing-entry`, `cycle`, or `chain-too-long`. The attribute keeps the reason. The editor reads the [sentence of the reason](core/editing.md#what-differs-from-the-production-render), which says what to do.
 
 `blockErrorAttributes()`, `unknownBlockAttributes()`, and `unresolvedAttributes()` add their marker in every render mode. Call them in edit mode only. The sample reaches the last two only in edit mode, because `nodeListDecisionOf()` answers `omit` otherwise. It tests the mode itself for the error case.
 
@@ -2847,6 +2848,7 @@ export function watchStatus(session: EditSession, element: Element): () => void 
 | `slotAttributes` | `(node, renderMode, slot) => Record<string, string>` | `{}` outside edit mode. |
 | `unknownBlockAttributes`, `unresolvedAttributes` | `(node, renderMode) => Record<string, string>` | Call in edit mode only. |
 | `blockErrorAttributes` | `(node, renderMode, error) => Record<string, string>` | Call in edit mode only. |
+| `unresolvedSentence` | `(reason) => string` | The text of the broken variant placeholder. |
 | `readAnnotation` | `(element) => { occurrenceId, nodeId, field?, slot?, editable } \| undefined` | Reads the attributes back. |
 | `annotatedAncestor`, `elementOf` | `(target) => Element \| undefined` | For your own edit page tools. |
 | `isElement`, `isDocument`, `isHiddenNode`, `errorMessage` | small tests | |

@@ -89,7 +89,7 @@ A pipeline without a Vitrant API works with named languages. `en` in the script 
 
 ### Bundle size
 
-A site that `ng add` set up, with one block of its own, has about 1 MB of initial script before compression, about 230 kB compressed. Angular is part of that number, and about half of it is schema validation. Blocks add to it: a site with about 30 blocks, forms among them, has about 1.1 MB. `ng new` writes a warning at 500 kB and an error at 1 MB, so the build of such a site fails with these budgets. `ng add` raises exactly these two values. A project that an earlier version set up, or that ran `ng add` before 0.40.1, needs the change by hand in `projects.<name>.architect.build.configurations.production` of `angular.json`:
+A site that `ng add` set up, with one block of its own, has about 860 kB of initial script before compression, about 195 kB compressed. Before 0.40.2 it was about 1 MB. Angular is part of that number, and about half of it is schema validation. Blocks add to it: about 30 blocks, forms among them, add about 110 kB. The code of the edit page is not in it: the browser loads it only on `/_vitrant/edit` and `/_vitrant/harness`. `ng new` writes a warning at 500 kB and an error at 1 MB, so the build of such a site warns with these budgets, and fails when your own code takes it above 1 MB. `ng add` raises exactly these two values. A project that an earlier version set up, or that ran `ng add` before 0.40.1, needs the change by hand in `projects.<name>.architect.build.configurations.production` of `angular.json`:
 
 ```json
 {

@@ -702,7 +702,7 @@ import LanguageSwitch from './LanguageSwitch.vue'
 
 const props = defineProps<{ versions?: readonly VitrantLanguageVersion[]; route?: string }>()
 const boot = useBoot()
-const shown = computed(() => props.route ?? boot.url)
+const shown = computed(() => props.route ?? sitePathUrl(boot.site, boot.locale, boot.path))
 const settings = useVitrantSettings()
 const menu = computed(() => useVitrantMenus()['primary'])
 const footerMenu = computed(() => useVitrantMenus()['footer'])

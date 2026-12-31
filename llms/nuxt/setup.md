@@ -133,7 +133,7 @@ The finished `package.json` looks like this:
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@vitrant/vue": "^0.40.1",
+    "@vitrant/vue": "^0.40.2",
     "nuxt": "^4.7.0",
     "vue": "^3.5.42",
     "vue-router": "^5.3.0"

@@ -76,8 +76,16 @@ The adapter reads the admin origins from the option `adminOrigins`, then from `V
 | An empty slot | No element | An area at least 40 px high that takes blocks. The editor sets no width. |
 | An unknown block type | Nothing | `Unknown block type "<type>"` |
 | A block that throws an error | Nothing | `Block "<type>" failed to render.` |
-| A variant or reference that cannot resolve | Nothing | `Reference could not be resolved (<reason>).` The reason is `missing-entry`, `cycle`, or `chain-too-long`. |
+| A placed variant that cannot be shown | Nothing | One sentence that says what to do, see below |
 | A placed variant | Its blocks | Its blocks inside one more `div` |
+
+The sentence of a placed variant that cannot be shown depends on the reason. `unresolvedSentence(reason)` of `@vitrant/core` answers it, and `data-vitrant-unresolved` keeps the reason.
+
+| Reason | The editor reads |
+| --- | --- |
+| `missing-entry` | `The variant placed here cannot be found: restore it from the trash, or delete this placement.` |
+| `cycle` | `This variant contains itself: open it and delete the placement that leads back to it.` |
+| `chain-too-long` | `More than 4 variants are placed inside each other here: open one and delete the placement inside it.` |
 
 A patch clears a failed block. The block renders again with the new values.
 

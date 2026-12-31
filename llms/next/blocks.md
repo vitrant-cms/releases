@@ -532,7 +532,7 @@ Use `isEditMode(context)` of `@vitrant/react` to draw empty elements and placeho
 | A block that an editor hid | Nothing | The block, marked hidden |
 | A type your build does not have | Nothing | `Unknown block type "<type>"` |
 | A block that throws | Nothing. Its neighbours render | `Block "<type>" failed to render.` |
-| A reference that cannot resolve | Nothing | `Reference could not be resolved (<reason>).` |
+| A placed variant that cannot be shown | Nothing | [A sentence that says what to do](../core/editing.md#what-differs-from-the-production-render) |
 
 A block that throws on a prerendered page stops `next build`. Next names the page. Fix the block: check each value before you use it, because old content and drafts can miss fields.
 

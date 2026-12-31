@@ -157,7 +157,7 @@ Read this when you set up the machine and Vitrant.
 | Vite | 8 |
 | TypeScript | 6.0 |
 | npm | 11.21.3 or later. Node.js 24.24.0 comes with npm 11.21.3. Any package manager works. The commands in this file use npm |
-| `@vitrant/react` and `@vitrant/devkit` | 0.40.1 |
+| `@vitrant/react` and `@vitrant/devkit` | 0.40.2 |
 
 You need these values from Vitrant.
 
@@ -218,8 +218,8 @@ Create an empty folder and go into it. Write `package.json`. A gap, a comment th
 Add the packages of Vitrant at the version of the [requirements](#requirements). The list holds `isbot` because the default server entry of React Router needs it, and React Router adds it to `package.json` itself when it is missing.
 
 ```bash
-npm install --save-exact @vitrant/react@0.40.1
-npm install --save-exact --save-dev @vitrant/devkit@0.40.1
+npm install --save-exact @vitrant/react@0.40.2
+npm install --save-exact --save-dev @vitrant/devkit@0.40.2
 ```
 
 ```json file=tsconfig.json
@@ -3230,7 +3230,7 @@ Read this when something fails. The messages are exact.
 | `Unknown block type "<type>"` in the canvas | The registry has no component for it | Run `npm run vitrant:generate` and restart |
 | `Block "<type>" failed to render.` | The component threw | Handle empty values |
 | The **Edit photo** dialog says `The page does not mark this picture. This view cannot show where the picture sits on the page. Ask your developer to mark it.` | The element that shows the image field has no field annotation, or a wrapper has it and the `img` has not | Spread `annotate('image')`, with the key of the field, on the `img`. See [Mark the elements](#mark-the-elements). |
-| `Reference could not be resolved (<reason>).` | A referenced entry is missing or not published | Publish it, or pick another |
+| `The variant placed here cannot be found: restore it from the trash, or delete this placement.` or another sentence about a [placed variant](core/editing.md#what-differs-from-the-production-render) | The variant is gone, or variants hold each other | Do what the sentence says |
 | `The block context was not built by the Vitrant adapter. Render the block through VitrantNodeList or VitrantSlot.` | Your code called a block component itself | Draw blocks with `VitrantSlot` or `VitrantSnapshotView` |
 | `The public configuration of Vitrant is missing. Wrap next.config.ts in withVitrant() and build the project again.` | A component read the configuration outside `VitrantSiteConfigProvider`. The text names Next, also in this setup | Draw the component inside the provider. Never call `vitrantPublicConfig()` |
 | `/` is empty, other pages work | The `index` route is missing in `app/routes.ts` | Add it |
