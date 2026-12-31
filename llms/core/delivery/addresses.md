@@ -130,7 +130,7 @@ For a catch-all route that gets path segments, use these functions of `@vitrant/
 
 | `kind` | Keys | What to answer |
 | --- | --- | --- |
-| `page` | `snapshot`, `alternates?` | 200 and the page. |
+| `page` | `snapshot`, `alternates?`, `emptyLocales?` | 200 and the page. |
 | `file` | `snapshot`, `file` | The file. See [File routes](./pages.md#file-routes). |
 | `redirect` | `to` (content path), `status` | The status with `Location` set to `redirectTargetOf()`. See [Redirects](./pages.md#redirects). |
 | `not-found` | `snapshot?`, `unservedLocale?` | 404 with the not-found page of the answer, when it has one. |
@@ -144,13 +144,15 @@ The order of resolution is fixed:
 4. The 404 entry of the language.
 5. The 404 entry of the default language. For a language of a country, the default language of that country.
 
-`resolveServed(source, site, path, locale)` is `resolve()` for a deployment. It adds the country rules: a language that this deployment does not serve answers without a snapshot. Use it in place of `resolve()` on a site with countries. `site` is `{ defaultLocale, notFoundPath, countries?, country? }`.
+`resolveServed(source, site, path, locale)` is `resolve()` for a deployment. It handles a language that your options still list and that the site no longer serves. With the API source, it answers `not-found` with the 404 entry of the default language of the deployment. It answers `not-found` without a snapshot when that language has no published 404 entry, is the asked language, or is no longer served either. With the snapshot source, it answers what `resolve()` answers. Use it in place of `resolve()` on a site with countries. `site` is `{ defaultLocale, notFoundPath, countries?, country? }`.
 
 A server that reads the snapshot store itself, without a content source, can call `resolvePublishedRoute(store, { siteId, locale, path, notFoundPath })`.
 
 ### Alternates
 
 `alternates` of a page lists the published language versions of the same entry, the page itself included, as `{ locale, path }`. It is absent when fewer than two versions are published. Turn it into links with the functions of [Languages](./languages-countries.md#languages). Do not build language links by changing the prefix of the current address, because each language can have its own path.
+
+`emptyLocales` of a page lists the languages of the site that have no published page besides the 404 entry. It is absent when every language has a page. A language switch that lists all languages of the site leaves them out.
 
 ### Own pages
 

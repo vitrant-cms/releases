@@ -2835,7 +2835,7 @@ export function watchStatus(session: EditSession, element: Element): () => void 
 | Name | Signature | Notes |
 | --- | --- | --- |
 | `Transport` | `{ send(envelope), subscribe(listener), close() }` | `subscribe` returns an unsubscribe function. |
-| `createWindowTransport` | `({ self, peer, allowedOrigins, peerOriginHint? }) => Transport` | Accepts messages from `peer` and an allowed origin only. Throws without an origin. |
+| `createWindowTransport` | `({ self, peer, allowedOrigins, peerOriginHint?, takesLastWords? }) => Transport` | Accepts messages from `peer` and an allowed origin only. Throws without an origin. `takesLastWords` is for the admin side only. Leave it out. |
 | `parentOriginHint` | `(window) => string \| undefined` | The origin of the parent, when the browser tells it. |
 | `createMemoryTransportPair` | `() => { admin, frontend }` | For tests and the harness. |
 
@@ -2882,16 +2882,16 @@ The session uses these parts. Use them only when you build your own edit page ru
 | Name | Signature | Default |
 | --- | --- | --- |
 | `startHandshake` | `({ transport, frontendId, deploymentId, capabilities?, versions?, retryMs?, maxAttempts?, onState, onConnected? }) => { state, dispose() }` | `HANDSHAKE_RETRY_MS` 400, `HANDSHAKE_MAX_ATTEMPTS` 50. States `offering`, `connected`, `rejected`, `timed-out`. |
-| `createInlineEditor` | `({ root, onChange, onEnd, onCaret?, shared?, onHistory? }) => { active, start(), stop(), flush(), receive(), dispose() }` | Sets `contenteditable` and `data-vitrant-inline-editing`. |
+| `createInlineEditor` | `({ root, onChange, onEnd, onCaret?, shared?, onOwn?, onShown?, onHistory? }) => { active, start(), stop(), flush(), settle(), receive(), toShown(), dispose() }` | Sets `contenteditable` and `data-vitrant-inline-editing`. |
 | `diffText`, `caretOffsets`, `textOffset`, `pointAtOffset` | text changes and caret positions | |
-| `createPointerForwarder` | `({ document, window, send, drag?, contextMenu?, pageArea? }) => { dispose() }` | |
+| `createPointerForwarder` | `({ document, window, send, drag?, contextMenu?, pageArea?, onHover? }) => { dispose() }` | `onHover` hears each hover that the page sends to the admin. |
 | `pointerPayload`, `contextMenuPayload`, `pageAreaOf`, `innermostTarget`, `isContextMenuKey`, `isTextEntry`, `isInsideInlineEditing` | the rules of pointer and context menu | |
-| `createKeyForwarder`, `keyDownPayload` | `({ document, send, enabled, saveEnabled?, historyEnabled?, flush? }) => { dispose() }` | |
+| `createKeyForwarder`, `keyDownPayload` | `({ document, send, enabled, saveEnabled?, historyEnabled?, givesLetters?, flush? }) => { dispose() }` | While `givesLetters` answers `true`, a letter that still reaches the page goes to the admin. A text field and an inline edit keep it. |
 | `collectRects` | `(root, { unstable? }?) => RectReport[]` | Your `rects()` uses it. |
 | `createRectReporter` | `({ root, window, onReport, header?, growing? }) => { request(), dispose() }` | With `growing`, a report comes at most every 200 ms while it returns `true`. |
 | `pageHeaderRect`, `isBlankBlock`, `viewportOf`, `sameRects`, `findRect`, `findSlotRect` | rectangle helpers | |
 | `revealElement`, `revealScrollTop` | `(root, window, { occurrenceId, field?, margin? }, atOnce?) => boolean` | `DEFAULT_REVEAL_MARGIN` 160. |
-| `createCursorLayer` | `({ root, window, now? }) => { render(participants), dispose() }` | `CURSOR_LABEL_HIDE_MS` 2400. |
+| `createCursorLayer` | `({ root, window, now?, reportsPlaces?, reportsRoom?, onPlaces?, toShown? }) => { render(participants), refresh(), shape(bar), typed(target, changes, text), untyped(target), dispose() }` | `CURSOR_LABEL_HIDE_MS` 2400. |
 | `CURSOR_LAYER_ATTRIBUTE`, `CURSOR_ATTRIBUTE`, `CURSOR_SELECTION_ATTRIBUTE`, `CURSOR_LAYER_STYLES` | the caret layer | |
 
 #### The harness

@@ -157,7 +157,7 @@ Read this when you set up the machine and Vitrant.
 | Vite | 8 |
 | TypeScript | 6.0 |
 | npm | 11.21.3 or later. Node.js 24.24.0 comes with npm 11.21.3. Any package manager works. The commands in this file use npm |
-| `@vitrant/react` and `@vitrant/devkit` | 0.40.0 |
+| `@vitrant/react` and `@vitrant/devkit` | 0.40.1 |
 
 You need these values from Vitrant.
 
@@ -218,8 +218,8 @@ Create an empty folder and go into it. Write `package.json`. A gap, a comment th
 Add the packages of Vitrant at the version of the [requirements](#requirements). The list holds `isbot` because the default server entry of React Router needs it, and React Router adds it to `package.json` itself when it is missing.
 
 ```bash
-npm install --save-exact @vitrant/react@0.40.0
-npm install --save-exact --save-dev @vitrant/devkit@0.40.0
+npm install --save-exact @vitrant/react@0.40.1
+npm install --save-exact --save-dev @vitrant/devkit@0.40.1
 ```
 
 ```json file=tsconfig.json
@@ -1618,6 +1618,7 @@ import {
   resolveSettings,
   type SessionState,
   type SiteSettings,
+  sitePathUrl,
   type VitrantPublicConfig,
 } from '@vitrant/react'
 import { useVitrantMenus, useVitrantSettings, VitrantEditView } from '@vitrant/react/edit'
@@ -1636,6 +1637,7 @@ export function EditCanvas({ config }: { readonly config: VitrantPublicConfig })
   const [session, setSession] = useState<EditSession>()
   const [state, setState] = useState<SessionState>()
   const [draftSettings, setDraftSettings] = useState<SiteSettings>()
+  const [shownRoute, setShownRoute] = useState(route)
   const menus = useVitrantMenus(locale) ?? {}
   const publishedSettings = useVitrantSettings(locale) ?? {}
 
@@ -1666,6 +1668,7 @@ export function EditCanvas({ config }: { readonly config: VitrantPublicConfig })
     })
     opened.onState(setState)
     opened.subscribe((_roots, edit) => {
+      setShownRoute(edit.path ?? route)
       const values = kind === 'settings' ? edit.properties : edit.settings
       setDraftSettings(
         values === undefined
@@ -1707,7 +1710,12 @@ export function EditCanvas({ config }: { readonly config: VitrantPublicConfig })
         {status}
       </p>
       <div ref={root}>
-        <SiteFrame menus={kind === 'menu' ? {} : menus} settings={draftSettings ?? publishedSettings} route={route} locale={locale}>
+        <SiteFrame
+          menus={kind === 'menu' ? {} : menus}
+          settings={draftSettings ?? publishedSettings}
+          route={sitePathUrl(config, locale, shownRoute)}
+          locale={locale}
+        >
           {kind === 'menu' ? (
             <nav aria-label="Menu">
               <ul>{view}</ul>
@@ -1732,6 +1740,7 @@ The canvas does these tasks. Keep each of them.
 | Give the session the element that holds the blocks | `root` of `createEditSession()` |
 | End the session when the page goes away | `session.dispose()` |
 | Draw the draft | `VitrantEditView` |
+| Give the frame the address of the page with its language, also after a move or a rename | `sitePathUrl()`, `edit.path` in `session.subscribe()` |
 | Show the draft settings in the frame | `session.subscribe()` and `resolveSettings()` |
 | Show a menu entry inside a `nav` and `ul` | `kind === 'menu'` |
 

@@ -1192,27 +1192,27 @@ With `defaultMode: "prerendered"`, a change in Vitrant shows only after a new bu
 
 In the admin, under **Settings, Webhooks**, add a webhook to `https://<your site>/_vitrant/revalidate` with the events `entry.published`, `entry.unpublished`, `site.languages-changed`, `site.redirects-changed`, and `site.republished`. Add `site.records-changed` when the frontend serves record sources. The admin makes the secret and shows it once. Set it as `VITRANT_WEBHOOK_SECRET` of your server and restart it. A secret with fewer than 16 characters works, and the server warns at start. The server checks the signature and the time, then drops its redirect and route tables for the languages of the call.
 
-For a cache in front, give the handler a `purge` hook. The hook receives the URL paths that changed, with the base path. Never add the base path in the hook.
+For a cache in front, give the handler a `purge` hook. The hook receives the URL paths that changed, with the base path. Never add the base path in the hook. When a call also names whole languages, the hook receives them as its third argument, and every cached page of those languages is wrong. A change of the language settings names languages and no path.
 
 ```ts
-import { createVitrantRequestHandler, type VitrantServer, type PurgeHook } from '@vitrant/angular/server'
-
-const purge: PurgeHook = async (paths) => {
-  await fetch('https://cdn.example.com/purge', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env['CDN_TOKEN']}` },
-    body: JSON.stringify({ paths }),
-  })
-}
+import { asSiteId, createVitrantRequestHandler, localeTag, type PurgeHook, type VitrantServer } from '@vitrant/angular/server'
 
 export function createHandler(server: VitrantServer, render: (request: Request) => Promise<Response | null>) {
+  const siteId = asSiteId(server.settings.siteId)
+  const purge: PurgeHook = async (paths, _site, languages = []) => {
+    await fetch('https://cdn.example.com/purge', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env['CDN_TOKEN']}` },
+      body: JSON.stringify({ paths, keys: languages.map((language) => localeTag(siteId, language)) }),
+    })
+  }
   return createVitrantRequestHandler({ server, render, purge })
 }
 ```
 
 `CDN_TOKEN` and the purge address are examples of your CDN. With several server processes, each has its own table cache and a webhook reaches one process. The others read again after `VITRANT_TABLE_TTL_MS`. Your purge hook must reach the cache that all of them share.
 
-The responses carry cache headers and surrogate keys of the content. See [Cache headers and revalidation](../core/delivery/modes-and-caching.md#cache-headers-and-revalidation).
+The responses carry cache headers and surrogate keys of the content, and each published page also carries the key of its language, `locale:<site id>:<language>`. A cache that cannot purge by key drops all its pages for a call with languages. See [Cache headers and revalidation](../core/delivery/modes-and-caching.md#cache-headers-and-revalidation).
 
 | Answer | Cache rule |
 | --- | --- |

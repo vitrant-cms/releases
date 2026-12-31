@@ -221,7 +221,7 @@ import { siteNameOf } from './site-name.ts'
 
 /**
  * The frame of every page of the site: the skip link, the preview notice, the header with the primary menu, the main region, and the
- * footer with the footer menu. The edit frame passes a template for the region an editor edits as a menu.
+ * footer with the footer menu. The edit frame passes the edited page's address and a template for the menu an editor edits.
  */
 @Component({
   selector: 'app-site-layout',
@@ -263,7 +263,7 @@ import { siteNameOf } from './site-name.ts'
           @if (edited() === 'header' && editTemplate(); as template) {
             <ng-container *ngTemplateOutlet="template" />
           } @else if (menus()['primary']; as menu) {
-            <ng-container *vitrantSnapshotView="menu; route: route()" />
+            <ng-container *vitrantSnapshotView="menu; route: menuRoute()" />
           }
         </nav>
       }
@@ -281,7 +281,7 @@ import { siteNameOf } from './site-name.ts'
           @if (edited() === 'footer' && editTemplate(); as template) {
             <ng-container *ngTemplateOutlet="template" />
           } @else if (menus()['footer']; as menu) {
-            <ng-container *vitrantSnapshotView="menu; route: route()" />
+            <ng-container *vitrantSnapshotView="menu; route: menuRoute()" />
           }
         </nav>
       }
@@ -297,6 +297,7 @@ import { siteNameOf } from './site-name.ts'
 export class SiteLayout {
   readonly language: InputSignal<string> = input('')
   readonly current: InputSignal<string> = input('')
+  readonly address: InputSignal<string> = input('')
   readonly withMenus: InputSignal<boolean> = input(true)
   readonly place: InputSignal<NotFoundPlace | undefined> = input<NotFoundPlace | undefined>(undefined)
   readonly edited: InputSignal<Region | undefined> = input<Region | undefined>(undefined)
@@ -322,6 +323,7 @@ export class SiteLayout {
     this.contactLabel() === '' ? undefined : vitrantSettingsLink(this.settings(), this.settings()['contact']),
   )
   protected readonly route: Signal<string> = injectCurrentRoute()
+  protected readonly menuRoute: Signal<string> = computed(() => this.address() || this.route())
   protected readonly skipAddress: Signal<string> = computed(
     () => `${this.location.prepareExternalUrl(this.current() || this.route())}#main`,
   )
@@ -824,7 +826,7 @@ import { SiteLayout } from '../components/site-layout.ts'
         }
       }
     </ng-template>
-    <app-site-layout [language]="locale()" [edited]="region()" [editTemplate]="entry" />
+    <app-site-layout [language]="locale()" [address]="address()" [edited]="region()" [editTemplate]="entry" />
   `,
 })
 export class EditFrame {
@@ -832,6 +834,7 @@ export class EditFrame {
   private readonly properties: WritableSignal<Readonly<Record<string, unknown>>> = signal({})
   protected readonly locale: Signal<string> = computed(() => this.edit.site()?.locale ?? '')
   protected readonly region = computed(() => regionOf(this.properties()))
+  protected readonly address: Signal<string> = computed(() => this.edit.site()?.route ?? '')
 
   constructor() {
     effect((onCleanup) => {
@@ -849,6 +852,7 @@ export class EditFrame {
 - `injectVitrantEditing()` returns `session`, `site`, and `status` as signals. The session exists only inside a frame, after the first render.
 - Draw `status()` while it is not empty. Outside a frame it says `This page is the editing surface. Open it from the admin.`
 - `*vitrantEditView="session; site: site"` draws the tree of the session and follows every change of the editor.
+- `site().route` is the path of the page. It follows a move or a rename, and the view does not draw again. Give it to the menus you draw around the entry, because the router only knows `/_vitrant/edit` there.
 - A header menu or a footer menu is edited as an entry of its own. Draw it in its region, so the editor sees it as the header.
 
 ```ts file=src/app/components/regions.ts

@@ -180,7 +180,7 @@ When a person stops that job, or a go-live whose pages are live, the `site.repub
 
 A subscription can also list `asset.replaced`, `review.requested`, `review.withdrawn`, `review.approved`, `review.rejected`, `entry.assigned`, `launch.activated`, and `launch.rolled-back`. A frontend needs none of them. `asset.replaced` is never sent: a new version of an asset publishes the pages again, and those send `entry.published`. Answer 2xx for an event you do not know, and purge by `paths` and `locales` alone.
 
-A language change of the address form does not reach the build of a frontend. Build and deploy again after a change of **Languages**, **Countries**, or **Site address**.
+A language change of the address form does not reach the build of a frontend. Build and deploy again after a change of **Languages**, **Country versions**, or **Site address**.
 
 ### Verify a call
 

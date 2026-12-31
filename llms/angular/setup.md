@@ -74,7 +74,7 @@ This guide describes these package versions. Read the versions that you installe
 
 | Package | Version | Add it to `dependencies` when |
 | --- | --- | --- |
-| `@vitrant/angular` | 0.40.0 | `dependencies`, always. `ng add` does it. |
+| `@vitrant/angular` | 0.40.1 | `dependencies`, always. `ng add` does it. |
 | `@vitrant/devkit` | The version of `@vitrant/angular` | `devDependencies`, only for the checks in CI. |
 
 Your code imports no other Vitrant package. The main entry of `@vitrant/angular` also exports every name of `@vitrant/core`, and `@vitrant/angular/server` every name of `@vitrant/core/server`.
@@ -158,7 +158,7 @@ It changes these files.
 
 | File | Change |
 | --- | --- |
-| `angular.json` | Build builder becomes `@vitrant/angular:application`. Serve builder becomes `@vitrant/angular:dev-server`. Adds the `vitrant` options with `siteId`, `frontendId`, `templates` set to `src/app/templates`, and `apiUrl` when given. An existing value stays. Adds `localhost` and `127.0.0.1` to `security.allowedHosts`. |
+| `angular.json` | Build builder becomes `@vitrant/angular:application`. Serve builder becomes `@vitrant/angular:dev-server`. Adds the `vitrant` options with `siteId`, `frontendId`, `templates` set to `src/app/templates`, and `apiUrl` when given. An existing value stays. Adds `localhost` and `127.0.0.1` to `security.allowedHosts`. Raises the `initial` budget of `ng new` from 500 kB and 1 MB to 1.2 MB and 1.5 MB, see [Bundle size](ship.md#bundle-size). Another budget stays. |
 | `src/server.ts` | Adds the request handler of Vitrant before the Angular middleware. |
 | `src/app/app.config.ts` | Adds `provideVitrant()` and `provideVitrantBlocks(vitrantRegistry)`. Changes `provideClientHydration()` to `provideClientHydration(withEventReplay())`. |
 | `src/app/app.config.server.ts` | Adds `provideVitrantServer(sharedVitrantServer(vitrantBuild, process.env, { visitors: visitorOptions }))`. |

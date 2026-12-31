@@ -56,7 +56,7 @@ The head reads these properties of the page. Declare them in your templates to g
 
 - The origin of the canonical link is the site URL of the options, else the domain of the country, else the site address. The request origin is used only for a request that is rendered for one visitor on a host. Set **Public address** under **Site address** in the admin.
 - Without an origin the canonical link has no origin, and no `og:url` and no alternate links are written.
-- Alternates need two published versions. A country adds `hreflang` for its tag, the language alone for the first country without a Global version, and `x-default`. `hreflangsOf(site, locales)` and `hreflangLinks(site, appBase, versions)` build them.
+- Alternates need two published versions. Each version has an `hreflang` link. `x-default` names the version in the default language of the site, when that version is published. With countries, the language alone also names the first country that has that language and no Global version. `hreflangsOf(site, locales)` and `hreflangLinks(site, appBase, versions)` build them.
 - The 404 page has no canonical link and no alternates.
 
 The site URL option takes an origin only: scheme, host, and port. `parseSiteUrl(value)` refuses other values with `The site URL must be an absolute http or https URL, such as https://www.example.com.` or with a sentence that starts `The site URL is the origin of the site alone`. A deployment below a path sets that path as the app base of the framework, never in the site URL.

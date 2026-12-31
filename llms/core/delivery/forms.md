@@ -114,6 +114,8 @@ export const ENGLISH_ISSUES: IssueWords = {
 | `too-fast` | 400 | `The form was sent too quickly. Wait a moment and send it again.` | Sent before the minimum fill time (3 seconds by default), or `startedAt` is missing. |
 | `feature-disabled` | 404 | `Forms are disabled on this install.` | The operator switched forms off. |
 | `unknown-locale` | 404 | `Site "x" does not serve the locale "y".` | Wrong language. |
+| `site-not-found` | 404 | `Site "x" does not exist.` | Wrong site id. |
+| `site-offline` | 410 | `Site "x" is offline. Its content is kept, and it serves no page.` | The site is offline. |
 | `form-not-found` | 404 | `The form is not published.` | The page or the menu with the form is not published, or `form` or `path` is wrong. |
 | `site-archived` | 410 | `Site "x" is archived and takes no form submissions.` | The site is archived. |
 | `too-large` | 413 | `The submission is too large.` | More than 64 KiB. |
@@ -158,7 +160,7 @@ Vitrant sends one message for each valid submission, to the destination that the
 | `site` | The id of the site |
 | `locale` | The language of the page |
 | `entry` | The id of the entry with the form |
-| `path` | The address of the page, in the language form of the site, such as `/en/contact`. For a form in a menu, it is the `path` that the visitor sent. |
+| `path` | The address of the page, in the language form of the site, such as `/en/contact`. For a form in a menu, the page is the `path` that the visitor sent. |
 | `form` | `{ id, name }`. `id` is the `occurrenceId` of the form block, and `name` is its `name`. |
 | `submittedAt` | The time of the submission as an ISO 8601 text in UTC |
 | `values` | The checked answers by field name. A text, a select, and a radio are strings. A select and a radio give the `value` of the choice. A checkbox is a boolean. A field with no answer is an empty string. |

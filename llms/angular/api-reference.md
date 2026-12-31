@@ -220,7 +220,7 @@ NO_SITE_MESSAGE = 'No site answers at this address.'
 | `VitrantSite` | `{ key, resolution, server, reach? }` |
 | `VitrantSiteStep` | `{ kind: 'answer', response }`, `{ kind: 'site', site, address, request? }`, or `{ kind: 'free' }` |
 | `VitrantRequestContext` | The context that `angularApp.handle()` gets for a site |
-| `PurgeHook`, `PurgeSite` | `(paths, site?) => void \| Promise<void>`, `{ siteId, prefix, origin? }` |
+| `PurgeHook`, `PurgeSite` | `(paths, site?, languages?) => void \| Promise<void>`, `{ siteId, prefix, origin? }`. `languages` holds the languages whose pages are all wrong. |
 | `VitrantVisitorOptions` | See [Rules about the visitor](site.md#rules-about-the-visitor) |
 | `VitrantRequestHandler`, `VitrantRequestHandlerOptions`, `VitrantSiteHandler`, `VitrantSiteHandlerOptions`, `VitrantServerDependencies`, `VitrantSitesDependencies`, `SharedServerOptions`, `VitrantPublicConfig` | As above |
 

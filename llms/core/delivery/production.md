@@ -17,6 +17,7 @@ Each integration reads these names, but not every integration reads every one, a
 | --- | --- | --- | --- | --- |
 | `VITRANT_API_URL` | In production | `http://127.0.0.1:4400` | The API origin. Server only. | `https://vitrant.example.com` |
 | `VITRANT_SITE_ID` | In production | From the options | The site this deployment serves. | `my-site` |
+| `VITRANT_READ_DEADLINE_MS` | No | `2500` | How long a read waits for the API to answer, in milliseconds from 100 to 60000. Another value stops the build or the start. | `4000` |
 | `VITRANT_SOURCE` | No | `api` | `api` or `snapshot`. | `snapshot` |
 | `VITRANT_SNAPSHOT_DIR` | With `snapshot` | In the project | The snapshot directory. Server only. | `/srv/vitrant/data/snapshots` |
 | `VITRANT_ASSET_BASE_URL` | When the browser cannot reach the API URL | `<API URL>/assets` | The base of images and files. Reaches the browser. | `https://vitrant.example.com/assets` |

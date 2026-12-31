@@ -330,7 +330,7 @@ Read this when a build, the server, the canvas, or a page fails.
 | `The languages of site "x" could not be read from the content API at <url>: ...` | The API is down or the site is missing | Start the API, create the site, or name `locales`, `defaultLocale`, and `localePrefix` with the values of the site |
 | `... Until then this run serves English alone.` | Same, in `nuxt dev`. English is the last resort of the package, not a default | Fix and restart |
 | `The option "countries" is not valid: ...` | A wrong country entry | Fix the option |
-| `The option "country" names a country the site does not list. ...` or `... a country without a domain. ...` | `country` or `VITRANT_COUNTRY` is wrong | Add the domain under **Countries**, or remove the option |
+| `The option "country" names a country the site does not list. ...` or `... a country without a domain. ...` | `country` or `VITRANT_COUNTRY` is wrong | Add the domain under **Country versions**, or remove the option |
 | `The site URL of this build is <url>, and the address of site "x" is <url>. ...` | A warning: `siteUrl` differs from the record | Remove `siteUrl` unless you want that |
 | `The site URL must be an absolute http or https URL, such as https://www.example.com.` | A wrong `siteUrl` | Fix it |
 | `The site URL is the origin of the site alone, such as https://www.example.com. It takes no path, no query, and no fragment. Put a path in the Vitrant field "Path after the domain", and set the base path of your framework to the same value.` | A path in `siteUrl` | Remove the path |

@@ -264,7 +264,7 @@ Every field value can be missing. `required` stops publish, but a draft and a pr
 | `validators` | list of keys | none | Extra checks. The stock image has one: `embed-url`. |
 | `example` | string, 200 or less (a `number` field also takes a number) | none | An example the admin shows. |
 | `semantics` | `{ role, level?, levelField? }` | none | What the value means. See below. |
-| `searchable` | boolean or `{ weight }` from 0.1 to 10 | `text` and `richtext` are indexed with weight 1 | Controls site search. Set `false` on a text that is no content: a hint, a button text, a text for no result, a thank-you text, and a form name. Else the search page is a hit for the words of its own hint. A change applies at the next publish in each language, see [delivery/head-and-search.md](./delivery/head-and-search.md#site-search). |
+| `searchable` | boolean or `{ weight }` from 0.1 to 10 | `text` and `richtext` are indexed with weight 1 | Controls site search. Set `false` on a text that is no content: a hint, a button text, a text for no result, a thank-you text, and a form name. Else the search page is a hit for the words of its own hint. A change builds the search index again when its manifest becomes active, see [delivery/head-and-search.md](./delivery/head-and-search.md#site-search). |
 | `design` | boolean | `false` | Marks a field that changes only the look. The admin treats it as a design setting of the block. |
 | `presentation` | see [Presentations](#presentations) | plain control | A richer control. |
 | `formerName` | a field key | none | The key this field had in the previous schema version. Raise `schemaVersion` with it, and Vitrant moves each stored value from that key to this field. See [Rename a field](#rename-a-field). |

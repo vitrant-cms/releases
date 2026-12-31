@@ -700,8 +700,9 @@ import { computed } from 'vue'
 import { useBoot, useVitrantMenus, useVitrantSettings } from '../vitrant/composables.ts'
 import LanguageSwitch from './LanguageSwitch.vue'
 
-defineProps<{ versions?: readonly VitrantLanguageVersion[] }>()
+const props = defineProps<{ versions?: readonly VitrantLanguageVersion[]; route?: string }>()
 const boot = useBoot()
+const shown = computed(() => props.route ?? boot.url)
 const settings = useVitrantSettings()
 const menu = computed(() => useVitrantMenus()['primary'])
 const footerMenu = computed(() => useVitrantMenus()['footer'])
@@ -713,7 +714,7 @@ const home = sitePathUrl(boot.site, boot.locale, '/')
     <a class="site-name" :href="home">{{ settings['siteName'] ?? 'Home' }}</a>
     <nav v-if="menu" aria-label="Main">
       <ul>
-        <VitrantSnapshotView :snapshot="menu" :route="boot.url" :asset-base-url="boot.site.assetBaseUrl" />
+        <VitrantSnapshotView :snapshot="menu" :route="shown" :asset-base-url="boot.site.assetBaseUrl" />
       </ul>
     </nav>
     <LanguageSwitch v-if="versions" :versions="versions" />
@@ -725,7 +726,7 @@ const home = sitePathUrl(boot.site, boot.locale, '/')
   >
     <nav v-if="footerMenu" aria-label="Footer">
       <ul>
-        <VitrantSnapshotView :snapshot="footerMenu" :route="boot.url" :asset-base-url="boot.site.assetBaseUrl" />
+        <VitrantSnapshotView :snapshot="footerMenu" :route="shown" :asset-base-url="boot.site.assetBaseUrl" />
       </ul>
     </nav>
     <p v-if="settings['footerNote']">{{ settings['footerNote'] }}</p>
@@ -754,6 +755,7 @@ import {
   resolveSettings,
   type SessionState,
   type SiteSettings,
+  sitePathUrl,
   VitrantEditView,
 } from '@vitrant/vue'
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, useTemplateRef } from 'vue'
@@ -780,6 +782,7 @@ const site = {
 const session = shallowRef<EditSession>()
 const state = shallowRef<SessionState>()
 const draftSettings = ref<SiteSettings>()
+const shownPath = ref(path)
 const root = useTemplateRef<HTMLElement>('editRoot')
 const status = computed(() => describeSessionState(state.value, framed))
 provide(DRAFT_SETTINGS_KEY, draftSettings)
@@ -807,6 +810,7 @@ onMounted(() => {
     state.value = next
   })
   opened.subscribe((_roots, edit) => {
+    shownPath.value = edit.path ?? path
     if (edit.settings !== undefined) {
       draftSettings.value = resolveSettings(edit.settings, {
         assets: edit.assets,
@@ -831,7 +835,10 @@ onBeforeUnmount(() => session.value?.dispose())
             <VitrantEditView :session="session" :site="site" />
           </ul>
         </nav>
-        <SiteShell v-else>
+        <SiteShell
+          v-else
+          :route="sitePathUrl(config, locale, shownPath)"
+        >
           <main>
             <VitrantEditView :session="session" :site="site" />
           </main>
@@ -850,6 +857,7 @@ onBeforeUnmount(() => session.value?.dispose())
 | `describeSessionState` | The text for a person who opens the page without the admin |
 | `kind === 'menu'` | The admin edits a menu alone, so the view draws a list |
 | `draftSettings` | The settings entry on the canvas changes the shell at once |
+| `route` of `SiteShell` | The address of the page on the canvas, with its language, so the menu marks the current page. `edit.path` holds the new path after a move or a rename |
 | `session.dispose()` | Call it when the view goes away |
 
 The view reads the query parameters `route`, `locale`, `kind`, and `template`, which the admin sets. See [core/integration.md](core/integration.md#the-edit-page).
@@ -2951,7 +2959,7 @@ Verify: publish a menu with the key `primary`, the settings entry, and two artic
 
 Read this when the site has more than one language, or serves countries.
 
-The languages come from the site record, unless `vitrant.config.ts` names `locales`, `defaultLocale`, and `localePrefix`. The manifest script and the server read them at start. After a change of **Languages**, **Countries**, or **Site address**, run `npm run manifest:push`, run `npm run build`, and restart the server.
+The languages come from the site record, unless `vitrant.config.ts` names `locales`, `defaultLocale`, and `localePrefix`. The manifest script and the server read them at start. After a change of **Languages**, **Country versions**, or **Site address**, run `npm run manifest:push`, run `npm run build`, and restart the server.
 
 The server does the address work: `requestDecisionOf` redirects old language forms, and `routeSplitOf` in `content.ts` splits an address into language and path. With the default setting, the default language has no prefix, and each other language is below its tag, for example German below `/de`.
 

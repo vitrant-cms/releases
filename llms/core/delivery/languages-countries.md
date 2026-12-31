@@ -13,7 +13,7 @@ Read this when the site has more than one language, or will have more later.
 
 ### Where the settings live
 
-An administrator sets the languages of each site in the admin under **Languages**, and its countries under **Countries**. A site can have any languages and any countries. Your frontend reads them from Vitrant and works with what the administrator sets. Every language and country in these files is an example, such as English (`en`), German (`de`), and Austria (`at`). Never take one as the default or as the full list.
+An administrator sets the languages of each site in the admin under **Languages**, and its countries under **Country versions**. A site can have any languages and any countries. Your frontend reads them from Vitrant and works with what the administrator sets. Every language and country in these files is an example, such as English (`en`), German (`de`), and Austria (`at`). Never take one as the default or as the full list.
 
 The card **Language in addresses** has three choices:
 
@@ -35,9 +35,9 @@ An integration reads the languages from the site record when it builds. A change
 - When the options of your frontend name one of `locales`, `defaultLocale`, `localePrefix`, `localeParameter`, or `countries`, they are the source of all of them, and nothing is read. A missing `defaultLocale` is then `en`, and a missing `localePrefix` is `non-default`. So name `locales` and `defaultLocale` together.
 - Name them only for a build that runs before the site exists or without the API. Keep them equal to the admin yourself. The admin shows a note when they differ.
 
-`withSiteLanguages(options, run, env, say)` of `@vitrant/core` implements this for a build. `run` is `{ mode: 'skip' | 'try' | 'must', variablePrefix: string, fetch? }`. `skip` reads nothing, `try` continues with English alone when the read fails, and `must` stops the build.
+`withSiteLanguages(options, run, env, say)` of `@vitrant/core` implements this for a build. `run` is `{ mode: 'skip' | 'try' | 'must', variablePrefix: string, fetch?, basePath? }`. `skip` reads nothing, `try` continues with English alone when the read fails, and `must` stops the build. `basePath` is `{ setting, value, development }`. With it, a run that is not `skip` also compares the base path with the site, see [The base path](./addresses.md#the-base-path).
 
-English alone is a built-in last resort of the package for a run that knows no language. It is not a default to keep. A production build must read the languages of the site from the API, or name them in the configuration with `locales`, `defaultLocale`, and `localePrefix`. The files of your stack give the names of its options and variables, and says which of its runs stops. To verify a build, open one published page in each language of the site.
+English alone is a built-in last resort of the package for a run that knows no language. It is not a default to keep. A production build must read the languages of the site from the API, or name them in the configuration with `locales`, `defaultLocale`, and `localePrefix`. The files of your stack give the names of its options and variables, and say which of its runs stops. To verify a build, open one published page in each language of the site.
 
 | Message | Cause | Fix |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ Read this when the site serves different content or different domains for differ
 
 ### The model
 
-An administrator adds countries under **Countries** in the admin. Each country is `{ code, languages, defaultLanguage, domain?, timeZone? }`, with an ISO 3166 code in lower case.
+An administrator adds countries under **Country versions** in the admin. Each country is `{ code, languages, defaultLanguage, domain?, timeZone? }`, with an ISO 3166 code in lower case.
 
 - A page of a country has one tag of language and country, such as `de-at`.
 - The Global version of a page has the language alone, such as `de`. A country shows the Global page when it has no version of its own.
@@ -143,8 +143,8 @@ A request for a tag that another deployment serves answers a 301 to the full add
 
 | Message | Cause | Fix |
 | --- | --- | --- |
-| `The option "country" names a country the site does not list. Add the country to the site under Countries, or remove the option.` | Wrong code. | Correct the code or add the country. |
-| `The option "country" names a country without a domain. A deployment for one country serves its domain. Give the country a domain under Countries, or remove the option, so this deployment serves the country on the address of the site.` | The country has no domain. | Give it a domain, or remove the option. |
+| `The option "country" names a country the site does not list. Add the country to the site under Country versions, or remove the option.` | Wrong code. | Correct the code or add the country. |
+| `The option "country" names a country without a domain. A deployment with this option serves the domain of the country. Give the country a domain under Country versions, or remove the option, so this deployment serves the country on the address of the site.` | The country has no domain. | Give it a domain, or remove the option. |
 | `A site with countries names the language in the path of an address. Put the language in the path first, under Languages.` | An editor adds a country to a site with a language parameter. | Change **Language in addresses** to **In the path**. |
 | `A site with countries needs the language in its addresses. Choose "In the path" under Languages first.` | An editor adds a country to a site with `never` mode. | The same. |
 

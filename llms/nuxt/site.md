@@ -17,7 +17,7 @@ This file is one of the topic files of the Nuxt docs. Read [setup.md](setup.md) 
 
 Read this when the site has more than one language or country.
 
-Vitrant owns the languages. The build reads them from the site record. After an administrator changes **Languages** or **Countries**, build and deploy the frontend again. A restart is not enough. See [core/delivery/languages-countries.md](../core/delivery/languages-countries.md#languages) and [core/delivery/languages-countries.md](../core/delivery/languages-countries.md#countries).
+Vitrant owns the languages. The build reads them from the site record. After an administrator changes **Languages** or **Country versions**, build and deploy the frontend again. A restart is not enough. See [core/delivery/languages-countries.md](../core/delivery/languages-countries.md#languages) and [core/delivery/languages-countries.md](../core/delivery/languages-countries.md#countries).
 
 ### Addresses
 

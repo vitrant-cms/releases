@@ -186,6 +186,7 @@ Only `text` and `richtext` fields with `inline: true` edit in place. A `text` fi
 | `text`, `inline: true`, `multiline: true` | Enter adds a line. A click outside finishes. |
 | `richtext`, `inline: true`, one line without formatting | The editor types in place |
 | `richtext`, `inline: true`, with formatting or more lines | A click opens the field in the panel. While the block is selected, the pointer also shows **Edit in the panel**. |
+| `text` without `inline` | The first click selects the block. The next click opens the field in the panel, and so does the first click on an empty one. |
 | Any other field | The editor selects the block and uses the panel |
 
 Give every heading, small line, button text, and short paragraph `inline: true`. Editors expect to change visible text where they see it.

@@ -23,7 +23,7 @@ Read this when the site has more than one language or country.
 
 The build reads the languages, the default language, and the address form from the site in the admin. It logs `[vitrant] The languages of site "<id>" come from the site: ...`. They are fixed in the build.
 
-- Always build and deploy again after a change of **Languages**, **Countries**, or **Site address**.
+- Always build and deploy again after a change of **Languages**, **Country versions**, or **Site address**.
 - To build without the API, name `VITRANT_LOCALES`, and when needed `VITRANT_DEFAULT_LOCALE`, `VITRANT_LOCALE_PREFIX`, and `VITRANT_COUNTRIES`. Keep them equal to the site, and set `VITRANT_SITE_URL` to the **Site address** of the site.
 
 `next build` stops when it cannot read the languages and you name none. `next dev` warns and serves English alone. English alone is a built-in last resort of the package, not a default to keep. A production build must read the languages of the site from the API, or name them in these variables.

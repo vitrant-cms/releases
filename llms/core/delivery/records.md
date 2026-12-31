@@ -12,7 +12,7 @@ Read this when a block shows records of a system outside Vitrant, for example pr
 
 ### Sources
 
-A record source has a `label` (`{ one, other }`), a `search(text, context)` function for the picker, and a `get(ids, context)` function for the render. `defineSource<T>()` returns its input and types `T`, the values of a record. `get` returns an object that maps each id it knows to its values, or `{ items, maxAge? }`. An id it does not know is left out. `maxAge` is a whole number of seconds that a page may keep the values. `context` is `{ siteId, locale, country?, limit? }`.
+A record source has a `label` (`{ one, other }`), a `search(text, context)` function for the picker, and a `get(ids, context)` function for the render. `defineSource<T>()` returns its input and types `T`, the values of a record. `get` returns an object that maps each id it knows to its values, or `{ items, maxAge?, previews? }`. An id it does not know is left out. `maxAge` is a whole number of seconds that a page may keep the values. `previews` is what the admin shows for a picked record, see [`get`](../extensions.md#get). `context` is `{ siteId, locale, country?, limit? }`.
 
 A project keeps its sources in one file. Each export is a source, and the export name is the source id. The id uses lowercase letters, digits, `-`, and `.`. `recordSourcesOf(exports, warn)` reads the exports and leaves out an export that is no source.
 

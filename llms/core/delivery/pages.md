@@ -40,6 +40,7 @@ export function describePage(state: VitrantPageState): string {
 | `assetBaseUrl` | `string` | The base of image and file URLs. |
 | `languageVersions` | `{ locale, href }[]` | The language switch. |
 | `countryVersions` | `{ country, locale, href }[]` | The country switch. |
+| `emptyLocales?` | `string[]` | The languages of the site with no published page besides the 404 entry. A language switch that lists all languages of the site leaves them out. Absent when every language has a page, and on the not-found page. |
 
 `describeDraftIssues(issues)` gives the sentence for a preview notice. It starts with `The draft cannot render, so the published page is shown.` Never show draft issues to a visitor of the live site. They occur only in a preview.
 
