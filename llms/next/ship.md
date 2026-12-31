@@ -208,6 +208,7 @@ Read this when a build stops, a log line appears, or a page answers something yo
 | `Pushing the manifest needs the manifest token. ...` | No token | Set `VITRANT_MANIFEST_TOKEN` |
 | `The API refused the manifest with status <status>. <blockers>` | The promotion gate or the token | Fix the named schemas |
 | `The Vitrant command that follows the build failed. The sentence above names the reason.` | The push or export step failed | Read the line above |
+| `The html element names the language "<tag>" on a page in "<tag>". ...` | `RootLayout` draws a fixed `lang`, and the server could not replace it | Write `<html lang={props.language}>` in `src/vitrant/RootLayout.tsx` |
 | `The export folder <folder> holds no index.html yet. ...` | The export step ran too early | Run `vitrant-next after-build --project <folder>` |
 | `Next wrote no page for the 404 file <file>. ...` | A page of the export is missing | Check that route files are as `init --static` writes them |
 

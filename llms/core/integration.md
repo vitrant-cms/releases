@@ -939,7 +939,7 @@ export async function sitePreviewPage(context: PageContext, status: number, head
 
 The page state of a published page needs the origin of the deployment. `deploymentOriginOf()` takes the site URL, then the domain of the country, then the site address, and then the host of the request. A render that has no host, such as a cached or a static render, writes a canonical link without an origin. Set the site address in the admin.
 
-`state.head` holds the title, the meta tags, the links, and the JSON-LD script. Write all of it, and write `state.head.htmlAttrs.lang` into the `html` element. See [delivery/head-and-search.md](./delivery/head-and-search.md#the-head-of-a-page).
+`state.head` holds the title, the meta tags, the links, and the JSON-LD script. Write all of it, and write `state.head.htmlAttrs.lang` into the `html` element. For a document from a template, use `withDocumentLanguage(html, language)`. See [delivery/head-and-search.md](./delivery/head-and-search.md#the-head-of-a-page).
 
 ### Pages that your project answers
 

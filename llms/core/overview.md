@@ -290,7 +290,7 @@ Generate the token once. Run the frontend in the same shell.
 
 ```sh
 export VITRANT_MANIFEST_TOKEN="$(openssl rand -hex 32)"
-docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.40
+docker run -d --name vitrant-dev -p 127.0.0.1:4400:4400 -v vitrant-data:/data -e VITRANT_MANIFEST_TOKEN="$VITRANT_MANIFEST_TOKEN" -e VITRANT_SECURE_COOKIES=false ghcr.io/vitrant-cms/vitrant:0.41
 docker logs vitrant-dev
 export VITRANT_API_URL=http://localhost:4400
 export VITRANT_ADMIN_ORIGINS=http://localhost:4400

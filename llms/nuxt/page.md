@@ -540,9 +540,11 @@ const text = computed(() => {
   }
   return notFound.value ? copy.value.notFoundText : copy.value.errorText
 })
-useHead({ title, htmlAttrs: { lang: locale } })
+useHead({ title })
 </script>
 ```
+
+The module writes `<html lang>`, on this page too.
 
 Always give a way on from a missing page: a link to the home page, and to the search results page when the site has search, see [core/editing.md](../core/editing.md#look-and-layout).
 

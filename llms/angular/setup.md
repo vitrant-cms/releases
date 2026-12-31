@@ -74,7 +74,7 @@ This guide describes these package versions. Read the versions that you installe
 
 | Package | Version | Add it to `dependencies` when |
 | --- | --- | --- |
-| `@vitrant/angular` | 0.40.2 | `dependencies`, always. `ng add` does it. |
+| `@vitrant/angular` | 0.41.0 | `dependencies`, always. `ng add` does it. |
 | `@vitrant/devkit` | The version of `@vitrant/angular` | `devDependencies`, only for the checks in CI. |
 
 Your code imports no other Vitrant package. The main entry of `@vitrant/angular` also exports every name of `@vitrant/core`, and `@vitrant/angular/server` every name of `@vitrant/core/server`.
@@ -525,7 +525,7 @@ export const appConfig: ApplicationConfig = {
 
 | Provider | Required | What it does |
 | --- | --- | --- |
-| `provideVitrant()` | Yes | Gives the application the public settings of Vitrant: from the server, from the transfer state, or from `/_vitrant/config`. |
+| `provideVitrant()` | Yes | Gives the application the public settings of Vitrant: from the server, from the transfer state, or from `/_vitrant/config`. It also writes `<html lang>` on every page. |
 | `provideVitrantBlocks(vitrantRegistry)` | Yes | Maps each block type to your component. |
 | `provideRouter(routes)` | Yes | The routes of `vitrantRoutes()`. |
 | `provideClientHydration(withEventReplay())` | Yes | Hydration. Event replay keeps a click that came before the browser code loaded. |

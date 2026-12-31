@@ -1000,12 +1000,13 @@ export function startEditPage(settings: EditPageSettings): () => void {
   const styles = document.createElement('style')
   styles.textContent = EDIT_PAGE_STYLES
   document.head.append(styles)
+  const query = Object.fromEntries(new URLSearchParams(window.location.search))
+  const locale = editLocaleOf(settings.site, query)
+  document.documentElement.lang = locale
   if (!framed) {
     status.textContent = describeSessionState(undefined, framed)
     return () => styles.remove()
   }
-  const query = Object.fromEntries(new URLSearchParams(window.location.search))
-  const locale = editLocaleOf(settings.site, query)
   const route = editPathOf(settings.site, query)
   const session = createEditSession({
     transport: createWindowTransport({
@@ -1063,7 +1064,7 @@ File `edit.html`:
 </html>
 ```
 
-`lang="en"` in this file is an example. Write the default language of the site there, or let your server fill it from `source.describeSite()`.
+`lang="en"` in this file is an example. `startEditPage()` replaces it with the language of the draft.
 
 `/edit.js` is the bundle that your build tool makes from a module that calls `startEditPage()`. Add the styles of the site to this page, so the editor sees the real look.
 

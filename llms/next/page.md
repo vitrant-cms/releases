@@ -1175,7 +1175,7 @@ export default function PreviewNotice(props: { readonly locale: string; readonly
 
 ### RootLayout
 
-The integration has three root layouts: for the pages, for the 404 page, and for the tools. Each calls your `src/vitrant/RootLayout.tsx`. Import your global style sheet here. `language` is the language of the address on pages and the 404 answer, and the default language on tool pages. Save as `src/vitrant/RootLayout.tsx`:
+The integration has three root layouts: for the pages, for the 404 page, and for the tools. Each calls your `src/vitrant/RootLayout.tsx`. Import your global style sheet here. `language` is the language of the text on pages and on the 404 answer, and the default language on tool pages. Always write `<html lang={props.language}>`. When the layout is a client component, or draws `html` in a component of its own, the integration cannot correct a fixed `lang` in the server HTML. It then corrects it in the browser, and `next dev` prints a warning with this line. Save as `src/vitrant/RootLayout.tsx`:
 
 ```tsx file=src/vitrant/RootLayout.tsx
 import type { ReactNode } from 'react'
@@ -1353,7 +1353,7 @@ export default function EditFrame(props: EditFrameProps): ReactNode {
 - `useVitrantSettings(locale)` gives the draft values of the settings while an editor edits them, else the published values. It answers `undefined` until they arrive and `{}` on failure.
 - Always keep `children` mounted in one place, because moving it ends an inline edit.
 - Always make the frame and the page use the same elements and classes, because the editor must show what visitors get.
-- The edit page sets `document.documentElement.lang` to the language of the draft.
+- The edit page and the previews set `document.documentElement.lang` to the language of the draft.
 - Always give `main` a height of at least 240 px on the edit page. For an entry without blocks, the admin draws a box 180 px high, 24 px below your `header` element, and it covers your footer if `main` is lower. One way is a shell at least as high as the screen, with `main` filling the space between the header and the footer, such as `min-block-size: 100dvh` on the shell, `display: flex` with `flex-direction: column`, and `flex: 1 0 auto` on `main`.
 
 ### Pages that are not content

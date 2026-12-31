@@ -819,6 +819,8 @@ Paths with a trailing slash or upper case letters redirect to the canonical form
 - `ld+json` from `structuredData` when it is valid JSON
 - `<html lang>` from the language of the entry
 
+The module writes `<html lang>` on every page, also when no component calls `useHead(page.head)`: the language of the text, else the language of the address. It replaces the `lang` of `nuxt.config.ts`. A page of your own that sets another `lang` with `useHead({ htmlAttrs: { lang } })` keeps it. Write no fixed `lang` in `app.vue` or in a layout, because it stays on every page of your own.
+
 Set `titleTemplate` in `app.head` of Nuxt to add the site name. Do not add your own canonical or robots tags to pages.
 
 `seoHead(snapshot, input)` builds the same data from a snapshot, and `vitrantHeadOf(snapshot, input)` adds the language. `input` is `SeoHeadInput`: `pageUrl`, `assetBaseUrl`, `alternates`, `noindex`, `temporaryAddress`, `withoutCanonical`. `structuredDataScript(value)` returns safe JSON text or undefined. `SEO_PROPERTIES` names the property keys, `ROBOTS_OPTIONS` the values for the `robots` enum, and `PREVIEW_ROBOTS` the value of previews.

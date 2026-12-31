@@ -135,9 +135,9 @@ Read this when you install the tools.
 | `@unhead/vue` | 3 | The head of the page |
 | `sirv` | 3 | Serves the built client files |
 | `typescript` | `~6.0.3` | With `vue-tsc` 3 |
-| `@vitrant/vue` | 0.40 | This file describes this version |
-| `@vitrant/devkit` | 0.40 | The manifest script, and checks of served pages |
-| Vitrant API and admin | 0.40 | The install that these packages come with |
+| `@vitrant/vue` | 0.41 | This file describes this version |
+| `@vitrant/devkit` | 0.41 | The manifest script, and checks of served pages |
+| Vitrant API and admin | 0.41 | The install that these packages come with |
 
 Get these facts from the operator of Vitrant before you start. Do not guess them.
 
@@ -257,7 +257,7 @@ export default defineConfig({
 }
 ```
 
-`index.html` is the document. The server fills `<html>`, `</head>`, `<!--app-html-->`, and `<!--app-boot-->`. Keep these four marks as they are. Do not add a `<title>` or a robots tag here, because the head of each page writes them.
+`index.html` is the document. The server fills `<html>`, `</head>`, `<!--app-html-->`, and `<!--app-boot-->`. Keep these four marks. `<html>` can carry attributes of your own. A `lang` there is replaced by the language of the page, through `withDocumentLanguage(html, language)` of `@vitrant/vue`. Do not add a `<title>` or a robots tag here, because the head of each page writes them.
 
 ```html file=index.html
 <!doctype html>
@@ -1447,6 +1447,7 @@ import {
   resolveServed,
   SOURCE_UNAVAILABLE,
   sitePreviewAnswerOf,
+  withDocumentLanguage,
 } from '@vitrant/vue'
 import sirv from 'sirv'
 import type { ViteDevServer } from 'vite'
@@ -1522,7 +1523,7 @@ async function html(response: ServerResponse, status: number, headers: Record<st
   const page = await render(boot)
   const data = JSON.stringify(boot).replace(/</g, '\\u003c')
   const body = template
-    .replace('<html>', () => `<html${page.htmlAttrs}>`)
+    .replace(/<html[^>]*>/, (tag) => withDocumentLanguage(`<html${page.htmlAttrs}${tag.slice('<html'.length)}`, boot.locale))
     .replace('</head>', () => `${page.headTags}</head>`)
     .replace('<!--app-html-->', () => page.html)
     .replace('<!--app-boot-->', () => `<script type="application/json" id="vitrant-boot">${data}</script>`)
@@ -2969,7 +2970,8 @@ The server does the address work: `requestDecisionOf` redirects old language for
 | A link to a content path in a language | `sitePathUrl(site, locale, path)` of `@vitrant/vue` |
 | The other language versions of this page | `useVitrantPage().languageVersions`: `{ locale, href }[]` |
 | The other country versions | `useVitrantPage().countryVersions`: `{ country, locale, href }[]`, empty without countries |
-| `<html lang>` and `hreflang` links | `useHead(page.head)` writes them |
+| `<html lang>` | The server writes `boot.locale`: the language of the text, else the language of the address. For a page of your own in another language, give its `Boot` that `locale` |
+| `hreflang` links | `useHead(page.head)` writes them |
 
 ```vue file=src/components/LanguageSwitch.vue
 <script setup lang="ts">

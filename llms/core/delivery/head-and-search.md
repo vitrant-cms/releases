@@ -36,6 +36,21 @@ export function headOf(snapshot: Snapshot, input: SeoHeadInput) {
 
 `vitrantHeadOf(snapshot, input)` adds `htmlAttrs.lang` from the `locale` of the snapshot.
 
+### The language of the document
+
+`<html lang>` names the language of the text that the page shows, else the language of the address. An integration writes it on every page. Without one, write it with these two functions of `@vitrant/core`:
+
+```ts
+import { documentLanguageOf, type LocaleSite, withDocumentLanguage } from '@vitrant/core'
+
+export function documentOf(template: string, site: LocaleSite, url: URL, shown?: string): string {
+  const route = { path: url.pathname, query: Object.fromEntries(url.searchParams) }
+  return withDocumentLanguage(template, documentLanguageOf(site, route, shown))
+}
+```
+
+`shown` is `state.head.htmlAttrs.lang`. Leave it out on a page that Vitrant does not answer. `withDocumentLanguage(html, language)` replaces a `lang` that the template has and keeps the other attributes of the tag. `documentLanguageOf()` gives the language of the draft on `/_vitrant/edit`.
+
 ### The fields an editor fills
 
 The head reads these properties of the page. Declare them in your templates to give editors the controls.

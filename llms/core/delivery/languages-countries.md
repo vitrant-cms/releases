@@ -82,7 +82,7 @@ The pages of an integration already carry the result as `languageVersions` of th
 
 `languageOf(locale)` of `@vitrant/core` returns the language part of a tag: `de` for `de-at`.
 
-To verify: publish a page in two languages, open each address, and use the switch in both directions. Then set `<html lang>` from `head.htmlAttrs.lang` and check it.
+To verify: publish a page in two languages, open each address, and use the switch in both directions. `<html lang>` names the language of each page. See [The language of the document](./head-and-search.md#the-language-of-the-document).
 
 ### The words your own code writes
 

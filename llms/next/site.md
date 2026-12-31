@@ -44,7 +44,8 @@ You do not write a `[locale]` folder. The catch-all route reads the language fro
 - For money, use `currencyOfLocale(vitrantPublicConfig(), locale)` of `@vitrant/react`. It returns nothing on a Global page. Then take the currency from the content, or write the number alone.
 - For a time, use `localeTimeZone(site, locale)`. `vitrantPublicConfig()` has the countries with their zones, but not the time zone of the site. Read `timeZone` on the server with `describeSite()` of the content source, or the zone of a Global page is `UTC`.
 - A language tag can carry a country, such as `de-at`. Use `languageOf()` of `@vitrant/react` to pick your words.
-- `<html lang>` comes from `RootLayout`.
+- `<html lang>` comes from `RootLayout`: write `<html lang={props.language}>`. The integration replaces a fixed `lang`, and adds a missing one. A tag of the same language stays, such as `en-GB` on a page in `en`.
+- A route of your own has a root layout of its own, so that layout writes its `lang`. The integration does not change it.
 
 ### The language and country switch
 

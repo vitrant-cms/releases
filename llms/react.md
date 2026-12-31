@@ -157,7 +157,7 @@ Read this when you set up the machine and Vitrant.
 | Vite | 8 |
 | TypeScript | 6.0 |
 | npm | 11.21.3 or later. Node.js 24.24.0 comes with npm 11.21.3. Any package manager works. The commands in this file use npm |
-| `@vitrant/react` and `@vitrant/devkit` | 0.40.2 |
+| `@vitrant/react` and `@vitrant/devkit` | 0.41.0 |
 
 You need these values from Vitrant.
 
@@ -218,8 +218,8 @@ Create an empty folder and go into it. Write `package.json`. A gap, a comment th
 Add the packages of Vitrant at the version of the [requirements](#requirements). The list holds `isbot` because the default server entry of React Router needs it, and React Router adds it to `package.json` itself when it is missing.
 
 ```bash
-npm install --save-exact @vitrant/react@0.40.2
-npm install --save-exact --save-dev @vitrant/devkit@0.40.2
+npm install --save-exact @vitrant/react@0.41.0
+npm install --save-exact --save-dev @vitrant/devkit@0.41.0
 ```
 
 ```json file=tsconfig.json
@@ -1032,7 +1032,7 @@ export default [
 
 The `index` line is necessary. The splat route `*` alone does not match `/`.
 
-`und` below means that no language is known, for a page whose loader gives none. Never write a fixed language there, because the site settings decide the languages.
+`lang` below is the `language` of the loader data. The loader of a Vitrant page gives the language of the text. The loader of your own route returns the `language` it is written in. `und` means that no language is known, for a page whose loader gives none. Never write a fixed language there, because the site settings decide the languages. A server that fills an HTML template in place of this component writes the language with `withDocumentLanguage(html, language)` of `@vitrant/react`.
 
 ```tsx file=app/root.tsx
 import { VitrantConsentContext } from '@vitrant/react'

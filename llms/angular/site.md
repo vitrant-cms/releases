@@ -43,7 +43,7 @@ Your code needs the language in three places:
 | The page and the layout | `page().snapshot.locale`, or your `injectPageLocale()` on error pages |
 | Menus and settings | `injectVitrantMenus(locale)`, `injectVitrantSettings(locale)` |
 
-The language of the document comes from `head.htmlAttrs.lang`, which `VitrantHeadService` writes. Keep a static `lang` in `index.html` for the first byte only, with the default language of the site.
+`provideVitrant()` writes `<html lang>` on every page, on the server, in a static output, and after each navigation: the language of the text, else the language of the address. It replaces the `lang` of `index.html`. A route of your own that sets another `lang` in its component keeps it until the visitor leaves the route.
 
 ### Language switch
 

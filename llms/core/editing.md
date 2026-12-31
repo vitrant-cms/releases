@@ -790,7 +790,7 @@ Verify: at 390 px, a table with three short columns does not scroll. A table wit
 
 Read this when you write block schemas, or when **Checks** shows a warning that you think is false.
 
-The editor sees findings in **Checks**, beside blocks, as a count on a block, and in the publish window. A site sets each rule to error, warning, or off. In strict mode an error stops publishing with `Publish stopped` and `Nothing was published`. **Publish anyway** needs a reason, and it never passes a render error.
+The editor sees findings in **Checks**, beside blocks, as a count on a block, in the publish window, and as a mark beside the page in **Pages** and in **Lists**. A site sets each rule to error, warning, or off. In strict mode an error stops publishing with `Publish stopped` and `Nothing was published`. **Publish anyway** needs a reason, and it never passes a render error.
 
 The rules read the content and the declarations of your manifest. They do not read your HTML. If your HTML differs from the declarations, the findings are false. Declare `semantics` roles on fields: `heading`, `summary`, `caption`, `alt`, `decorative`, `media`, `primaryLink`, `body`, and `none`. For a heading, also declare `level` or `levelField`.
 
